@@ -64,6 +64,7 @@ msgstr "ファームウェア %s、最新です"
 msgid "%d device to update"
 msgid_plural "%d devices to update"
 msgstr[0] "更新するデバイス：%d 台"
+msgstr[1] ""
 
 #: apps/openhouse-updater/ui.cpp:577
 msgid "Dongle firmware: getting the dongle from openhouse..."
@@ -127,6 +128,7 @@ msgstr "電源が切れているデバイスも確認するには、電源を入
 msgid "%d paired device is off"
 msgid_plural "%d paired devices are off"
 msgstr[0] "ペアリング済みのデバイス %d 台の電源が切れています"
+msgstr[1] ""
 
 #: apps/openhouse-updater/ui.cpp:630
 msgid "The devices first, then the dongle"

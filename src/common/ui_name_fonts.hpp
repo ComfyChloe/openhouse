@@ -1,6 +1,7 @@
 #pragma once
 
 #include <filesystem>
+#include <string>
 
 #include <imgui.h>
 
@@ -33,7 +34,16 @@ inline void MergeTrackerNameFonts(ImFontAtlas& atlas) {
     std::error_code error;
     if (!std::filesystem::is_regular_file(path, error)) continue;
     const auto utf8 = path.u8string();
-    atlas.AddFontFromFileTTF(reinterpret_cast<const char*>(utf8.c_str()), 0.0f, &merge);
+    // CJK glyphs at the main font's size read smaller and denser than the Latin text around them. Drawn a bit
+    // larger they still fit in the main font's line height, which is what rows and buttons are sized from.
+    const auto name = path.filename().string();
+    const bool cjk = name.find("CJK") != std::string::npos || name == "msyh.ttc" || name == "mingliub.ttc" ||
+                     name == "msgothic.ttc" || name == "malgun.ttf";
+    ImFontConfig cfg = merge;
+    // a merged font's size against the main font's is the scale its glyphs are drawn at
+    if (cjk && !atlas.Fonts.empty() && !atlas.Fonts.back()->Sources.empty())
+      cfg.SizePixels = atlas.Fonts.back()->Sources[0]->SizePixels * 1.12f;
+    atlas.AddFontFromFileTTF(reinterpret_cast<const char*>(utf8.c_str()), 0.0f, &cfg);
   }
 }
 
