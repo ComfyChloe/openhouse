@@ -2,6 +2,7 @@
 """Over-the-air update of a 1.0 base station's Bluetooth chip (BCM20736, WICED Smart OTA).
 
 usage: tools/bs_ota.py ADDRESS IMAGE.ota.bin     upload, verify, the chip reboots into it
+       tools/bs_ota.py ADDRESS lhbs.bin --mcu 436  the base station's main chip (lhbs) instead
        tools/bs_ota.py ADDRESS --probe           prepare + download(size) + abort: checks the
                                                  station takes an upload; nothing is written
 Needs bleak (pip install bleak).
@@ -18,6 +19,12 @@ took answers "Invalid Handle" (1), one it refused answers success, and enabling 
 fails the same way although the station takes it. Without notifications the station still sends
 the verify indication (BlueZ confirms it), and then it switches to the new image and reboots.
 The image goes to the spare slot: until it verifies, the running app stays in place.
+
+--mcu: the main chip (LPC) is updated through the same upload, the way SteamVR's vivelink does it with a
+Link Box (HTC's Bluetooth app 2.11 needed): first the power characteristic (0000cb01) gets
+16 04 + the new MCU version as three ASCII digits, then the upload starts with command 0 instead of
+prepare (1), and after the verify answers ok, command 4 applies it (the Bluetooth chip writes it to the
+main chip). Download, data and verify are the same.
 """
 import argparse, asyncio, sys, time, zlib
 
@@ -27,6 +34,8 @@ from bleak.exc import BleakError
 CONTROL = "e3dd50bf-f7a7-4e99-838e-570a086c666b"
 DATA = "92e86c7a-d961-4091-b74f-2409e72efe36"
 APP_INFO = "347f7608-2e2d-47eb-913b-75d4edc4de3b"
+POWER = "0000cb01-0000-1000-8000-00805f9b34fb"
+PREPARE_MCU, APPLY_MCU = 0, 4
 PREPARE, DOWNLOAD, VERIFY, ABORT = 1, 2, 3, 7
 STATUS = {0: "ok", 1: "unsupported command", 2: "illegal state", 3: "verification failed", 4: "invalid image",
           5: "invalid image size", 6: "more data", 7: "invalid app id", 8: "invalid version", 9: "continue"}
@@ -74,8 +83,12 @@ async def run(a):
             if not stock: raise
             print("stock app: notifications refused as expected, going on without them")
 
-        s = await command(client, PREPARE)
-        print("prepare:", STATUS.get(s, s))
+        if a.mcu:
+            if len(a.mcu) != 3 or not a.mcu.isdigit(): sys.exit("--mcu takes a three digit version, like 436")
+            await client.write_gatt_char(POWER, bytes([0x16, 0x04]) + a.mcu.encode(), response=True)
+            print("mcu version set:", (await client.read_gatt_char(POWER)).hex(" "))
+        s = await command(client, PREPARE_MCU if a.mcu else PREPARE)
+        print("prepare" + (" (mcu)" if a.mcu else "") + ":", STATUS.get(s, s))
         if s: sys.exit(1)
         size = len(image) if image else 1024
         s = await command(client, DOWNLOAD, *size.to_bytes(4, "little"))
@@ -98,6 +111,11 @@ async def run(a):
         s = await command(client, VERIFY, *crc.to_bytes(4, "little"), timeout=30)
         print(f"verify crc {crc:08X}:", STATUS.get(s, s))
         if s: return 1
+        if a.mcu:
+            # the Bluetooth chip keeps running: command 4 has it write the stored image to the main chip
+            s = await command(client, APPLY_MCU, timeout=30)
+            print("apply (mcu):", STATUS.get(s, s))
+            return 1 if s else 0
         if stock:
             # a matching CRC: indication, then a reboot (the link drops); a wrong one: nothing
             for _ in range(100):
@@ -116,6 +134,7 @@ def main():
     ap.add_argument("address")
     ap.add_argument("image", nargs="?")
     ap.add_argument("--probe", action="store_true")
+    ap.add_argument("--mcu", metavar="VERSION", help="update the main chip (lhbs), VERSION like 436")
     a = ap.parse_args()
     if not a.probe and not a.image: ap.error("an image or --probe")
     try:

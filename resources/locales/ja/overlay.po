@@ -873,10 +873,6 @@ msgstr "リピーターとして動作中です。ドングルとして使用す
 msgid "Set up as a repeater."
 msgstr "リピーターとして設定済みです。"
 
-#: apps/openhouse-overlay/ui.cpp:1416
-msgid "Connecting"
-msgstr "接続中"
-
 #: apps/openhouse-overlay/ui.cpp:1419
 #, c-format
 msgid "Slot %d\n%d dBm at the dongle, %d at the device\n%.1f kB/s"

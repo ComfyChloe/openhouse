@@ -873,10 +873,6 @@ msgstr "正在作为中继器工作,开启其已配对设备即可将其用作�
 msgid "Set up as a repeater."
 msgstr "已设置为中继器"
 
-#: apps/openhouse-overlay/ui.cpp:1416
-msgid "Connecting"
-msgstr "正在连接"
-
 #: apps/openhouse-overlay/ui.cpp:1419
 #, c-format
 msgid "Slot %d\n%d dBm at the dongle, %d at the device\n%.1f kB/s"

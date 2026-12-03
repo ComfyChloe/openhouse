@@ -412,7 +412,7 @@ if(LH_BUILD_VIEWER)
                    apps/openhouse-installer/system.cpp apps/openhouse-installer/driver_install.cpp
                    apps/openhouse-installer/drives.cpp apps/openhouse-installer/radio.cpp
                    apps/openhouse-installer/device_type.cpp apps/openhouse-installer/self_update.cpp apps/openhouse-installer/shortcuts.cpp
-                   src/common/nordic_dfu.cpp)
+                   apps/openhouse-installer/base_bluetooth.cpp src/common/nordic_dfu.cpp)
     target_include_directories(openhouse-installer PRIVATE include src apps/openhouse-overlay)
     # The udev rule it installs (Linux), from the one file the Nix package installs too.
     file(READ "${CMAKE_SOURCE_DIR}/cmake/linux/60-openhouse.rules" LH_UDEV_RULES)
@@ -422,9 +422,10 @@ if(LH_BUILD_VIEWER)
     target_include_directories(openhouse-installer PRIVATE "${CMAKE_BINARY_DIR}/generated")
     target_link_libraries(openhouse-installer PRIVATE lh_i18n lh_imgui ${LH_HIDAPI_TARGET} nlohmann_json::nlohmann_json ZLIB::ZLIB)
     if(WIN32)
-      target_link_libraries(openhouse-installer PRIVATE shell32 ole32 uuid setupapi cfgmgr32 winhttp)
+      target_link_libraries(openhouse-installer PRIVATE shell32 ole32 uuid setupapi cfgmgr32 winhttp runtimeobject)
     else()
       target_link_options(openhouse-installer PRIVATE -static-libstdc++ -static-libgcc)
+      target_link_libraries(openhouse-installer PRIVATE ${CMAKE_DL_LIBS})   # libdbus-1 (Bluetooth), loaded at runtime
     endif()
     if(MSVC)
       target_link_options(openhouse-installer PRIVATE /ENTRY:mainCRTStartup)

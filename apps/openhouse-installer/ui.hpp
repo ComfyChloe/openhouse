@@ -13,6 +13,7 @@
 #include <thread>
 #include <vector>
 
+#include "base_bluetooth.hpp"
 #include "common/nordic_dfu.hpp"
 #include "device_type.hpp"
 #include "drives.hpp"
@@ -136,7 +137,7 @@ class Ui {
   enum class Page {
     Home, Install, Uninstall, FlashMenu, BaseStation, DoormanMenu, Dongle, RadioMenu, RadioWired, RadioWireless,
     RestoreMenu, RestoreBase, RestoreRadioMenu, RestoreRadio, RestoreRadioWireless, DeviceType,
-    DongleUpdatePick, DongleUpdate, Tools, SelfUpdate
+    DongleUpdatePick, DongleUpdate, Tools, SelfUpdate, BaseMethod, RestoreBaseMethod, BaseBluetooth, RestoreBaseBluetooth
   };
   void Go(Page page);
   void Header();
@@ -156,6 +157,8 @@ class Ui {
   void RadioMenu();
   void RestoreMenu();
   void BaseStationPage(bool restore);
+  void BaseMethodPage(bool restore);      // wired or Bluetooth
+  void BaseBluetoothPage(bool restore);
   void DonglePage();
   void RadioWiredPage(bool restore);
   void RadioWirelessPage(bool restore);
@@ -205,6 +208,21 @@ class Ui {
   Watcher<std::vector<Drive>> baseDrives_;
   Drive baseDrive_;
   bool sawUnplug_ = false;
+
+  // 1.0 base stations over Bluetooth, several at once
+  Watcher<int> btAdapter_;                       // 1: an adapter that's on
+  Watcher<std::vector<BleStation>> bleStations_;
+  std::set<std::string> bleChecked_;             // station ids
+  struct BleRun {
+    BleStation station;
+    float progress = 0;
+    int state = 0;   // 0 waiting, 1 flashing, 2 done, 3 failed
+    std::string error;
+  };
+  std::mutex bleMutex_;
+  std::vector<BleRun> bleRuns_;
+  bool bleStarted_ = false;
+  bool testAutoFlash_ = false;   // ShowForTest("basebtall")
 
   // Dongle flow
   enum class DongleStep { Board, Other, IndexWarning, Detect, Flashing, Done } dongleStep_ = DongleStep::Board;
