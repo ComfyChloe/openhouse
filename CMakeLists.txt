@@ -518,7 +518,7 @@ if(LH_BUILD_TESTS)
     tests/unit/test_slimevr_flash.cpp
     src/runtime/mixed_light.cpp)
   target_include_directories(lh_unit_tests PRIVATE src)
-  target_link_libraries(lh_unit_tests PRIVATE lh_tracking nlohmann_json::nlohmann_json GTest::gtest_main)
+  target_link_libraries(lh_unit_tests PRIVATE lh_tracking lh_i18n nlohmann_json::nlohmann_json GTest::gtest_main)
   if(WIN32)
     target_link_libraries(lh_unit_tests PRIVATE advapi32 winhttp)
   endif()

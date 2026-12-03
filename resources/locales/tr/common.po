@@ -217,6 +217,7 @@ msgid "Your room and settings are kept"
 msgstr "Odan ve ayarların silinmez"
 
 #: apps/openhouse-installer/ui.cpp:1423
+#: apps/openhouse-overlay/driver_check.cpp:319
 #: apps/openhouse-overlay/ui.cpp:555
 msgid "Uninstall"
 msgstr "Kaldır"
@@ -316,6 +317,39 @@ msgstr "Base station'ları yönet"
 #: apps/openhouse-updater/ui.cpp:786
 msgid "Repeaters"
 msgstr "Repeater'lar"
+
+#: src/common/slimevr_flash.hpp:82
+msgid "couldn't determine SoftDevice layout from INFO_UF2.TXT; refusing to flash"
+msgstr ""
+
+#: src/common/slimevr_flash.hpp:88
+msgid "this board has no packaged SoftDevice firmware variant; refusing to flash"
+msgstr ""
+
+#: src/common/slimevr_flash.hpp:89
+msgid "this board has no packaged non-SoftDevice firmware variant; refusing to flash"
+msgstr ""
+
+#: src/common/slimevr_flash.hpp:100
+#, c-format
+msgid "no verified install layout for %s on %s"
+msgstr ""
+
+#: src/common/slimevr_flash.hpp:137
+msgid "multiple UF2 bootloaders appeared at once; disconnect other dongles and try again"
+msgstr ""
+
+#: src/common/slimevr_flash.hpp:142
+msgid "UF2 bootloader SoC does not match the selected receiver PCB; refusing to flash"
+msgstr ""
+
+#: src/common/slimevr_flash.hpp:184
+msgid "multiple Nordic DFU bootloaders appeared at once; disconnect other dongles and try again"
+msgstr ""
+
+#: src/common/slimevr_flash.hpp:204
+msgid "couldn't read a USB serial or physical port for this bootloader; refusing to flash because the receiver can't be verified after restart"
+msgstr ""
 
 #: src/common/ui_language.hpp:31
 #: src/common/ui_language.hpp:38

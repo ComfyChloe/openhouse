@@ -2,6 +2,79 @@ msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 
+#: apps/doorman-dongle-manager/dongle.cpp:101
+msgid "Name saved on the dongle"
+msgstr ""
+
+#: apps/doorman-dongle-manager/dongle.cpp:101
+msgid "the dongle didn't take the name"
+msgstr ""
+
+#: apps/doorman-dongle-manager/dongle.cpp:825
+msgid "the repeater didn't answer (update its firmware by cable once)"
+msgstr ""
+
+#: apps/doorman-dongle-manager/dongle.cpp:852
+msgid "the new firmware didn't check out; it keeps its firmware"
+msgstr ""
+
+#: apps/doorman-dongle-manager/dongle.cpp:853
+msgid "Done: the repeater restarts with the new firmware"
+msgstr ""
+
+#: apps/doorman-dongle-manager/dongle.cpp:923
+#: apps/doorman-dongle-manager/dongle.cpp:935
+#: apps/doorman-dongle-manager/dongle.cpp:943
+#: apps/doorman-dongle-manager/dongle.cpp:951
+msgid "the dongle didn't answer"
+msgstr ""
+
+#: apps/doorman-dongle-manager/dongle.cpp:935
+msgid "Pairing stopped"
+msgstr ""
+
+#: apps/doorman-dongle-manager/dongle.cpp:943
+msgid "Every slot unpaired"
+msgstr ""
+
+#: apps/doorman-dongle-manager/dongle.cpp:943
+#, c-format
+msgid "Slot %d unpaired"
+msgstr ""
+
+#: apps/doorman-dongle-manager/dongle.cpp:951
+#, c-format
+msgid "Power off sent to slot %d"
+msgstr ""
+
+#: apps/doorman-dongle-manager/dongle.cpp:1227
+msgid "Dongle restarting"
+msgstr ""
+
+#: apps/doorman-dongle-manager/dongle.cpp:1234
+msgid "Dongle in update mode"
+msgstr ""
+
+#: apps/doorman-dongle-manager/dongle.cpp:1246
+msgid "the dongle didn't start the update"
+msgstr ""
+
+#: apps/doorman-dongle-manager/dongle.cpp:1250
+msgid "writing failed"
+msgstr ""
+
+#: apps/doorman-dongle-manager/dongle.cpp:1253
+msgid "the new firmware didn't check out"
+msgstr ""
+
+#: apps/doorman-dongle-manager/dongle.cpp:1254
+msgid "Done: the dongle restarts with the new firmware"
+msgstr ""
+
+#: apps/doorman-dongle-manager/dongle.cpp:1280
+msgid "the device didn't answer (is it on?)"
+msgstr ""
+
 #: apps/doorman-dongle-manager/ui.cpp:50
 msgid "Classic"
 msgstr ""

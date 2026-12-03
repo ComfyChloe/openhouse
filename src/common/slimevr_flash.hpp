@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "common/doorman_boards.hpp"
+#include "common/i18n.hpp"
 
 namespace lh::slimevr_flash {
 
@@ -78,14 +79,14 @@ inline bool ValidateUf2Layout(int boardId, const std::string& description,
   for (size_t k; (k = sd.find("VERSION ")) != std::string::npos;) sd.erase(k, 8);
   const bool softDevice = sd != "NOT FOUND" && sd != "NONE";
   if (sd.empty()) {
-    if (error) *error = "couldn't determine SoftDevice layout from INFO_UF2.TXT; refusing to flash";
+    if (error) *error = TR("couldn't determine SoftDevice layout from INFO_UF2.TXT; refusing to flash");
     return false;
   }
   const auto* exact = lh::doorman_boards::FindExact(boardId, softDevice);
   if (!exact) {
     if (error) {
-      *error = softDevice ? "this board has no packaged SoftDevice firmware variant; refusing to flash"
-                          : "this board has no packaged non-SoftDevice firmware variant; refusing to flash";
+      *error = softDevice ? TR("this board has no packaged SoftDevice firmware variant; refusing to flash")
+                          : TR("this board has no packaged non-SoftDevice firmware variant; refusing to flash");
     }
     return false;
   }
@@ -96,7 +97,7 @@ inline bool ValidateUf2Layout(int boardId, const std::string& description,
                                ? (sd == "S140 7.2.0" || sd == "S140 7.3.0")
                                : sd == "S140 6.1.1";
     if (!supported) {
-      if (error) *error = "no verified install layout for " + sd + " on " + exact->display;
+      if (error) *error = lh::i18n::Fmt(TR("no verified install layout for %s on %s"), sd.c_str(), exact->display);
       return false;
     }
   }
@@ -133,12 +134,12 @@ inline PickStatus SelectNewUf2Drive(const std::vector<Uf2Candidate>& before, con
   if (matches.empty()) return PickStatus::Wait;
 
   if (matches.size() > 1) {
-    if (error) *error = "multiple UF2 bootloaders appeared at once; disconnect other dongles and try again";
+    if (error) *error = TR("multiple UF2 bootloaders appeared at once; disconnect other dongles and try again");
     return PickStatus::Error;
   }
   const size_t idx = matches.front();
   if ((expectedSoc == "nrf52833" && now[idx].is52840) || (expectedSoc == "nrf52840" && now[idx].is52833)) {
-    if (error) *error = "UF2 bootloader SoC does not match the selected receiver PCB; refusing to flash";
+    if (error) *error = TR("UF2 bootloader SoC does not match the selected receiver PCB; refusing to flash");
     return PickStatus::Error;
   }
   if (chosenIdx) *chosenIdx = idx;
@@ -180,7 +181,7 @@ inline PickStatus SelectNewNordicDfuPort(const std::vector<SerialCandidate>& bef
   if (matches.empty()) return PickStatus::Wait;
 
   if (matches.size() > 1) {
-    if (error) *error = "multiple Nordic DFU bootloaders appeared at once; disconnect other dongles and try again";
+    if (error) *error = TR("multiple Nordic DFU bootloaders appeared at once; disconnect other dongles and try again");
     return PickStatus::Error;
   }
   if (chosenIdx) *chosenIdx = matches.front();
@@ -200,7 +201,7 @@ inline bool HasVerificationIdentity(const std::string& expectedSerial, const std
                                     const lh::doorman_boards::Board& board, std::string* error) {
   if (!NormalizeSerial(expectedSerial).empty() || !Trim(location).empty() || board.indexRadio) return true;
   if (error) {
-    *error = "couldn't read a USB serial or physical port for this bootloader; refusing to flash because the receiver can't be verified after restart";
+    *error = TR("couldn't read a USB serial or physical port for this bootloader; refusing to flash because the receiver can't be verified after restart");
   }
   return false;
 }

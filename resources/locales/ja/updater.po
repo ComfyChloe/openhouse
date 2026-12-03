@@ -13,6 +13,11 @@ msgstr "デバイスの無線ファームウェアを更新中"
 msgid "Updating your devices' radio firmware"
 msgstr "デバイスの無線ファームウェアを更新中"
 
+#: apps/openhouse-updater/ui.cpp:327
+#, c-format
+msgid "%s is missing next to the app"
+msgstr "アプリと同じフォルダーに %s が見つかりません"
+
 #: apps/openhouse-updater/ui.cpp:377
 msgid "The dongle's firmware is missing next to the app"
 msgstr "アプリと同じ場所にドングルのファームウェアがありません"

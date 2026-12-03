@@ -218,6 +218,7 @@ msgid "Your room and settings are kept"
 msgstr "ルーム情報と設定は保持されます"
 
 #: apps/openhouse-installer/ui.cpp:1423
+#: apps/openhouse-overlay/driver_check.cpp:319
 #: apps/openhouse-overlay/ui.cpp:555
 msgid "Uninstall"
 msgstr "アンインストール"
@@ -317,6 +318,39 @@ msgstr "ベースステーションを管理"
 #: apps/openhouse-updater/ui.cpp:786
 msgid "Repeaters"
 msgstr "リピーター"
+
+#: src/common/slimevr_flash.hpp:82
+msgid "couldn't determine SoftDevice layout from INFO_UF2.TXT; refusing to flash"
+msgstr "INFO_UF2.TXT から SoftDevice の配置を確認できないため、書き込みを中止しました"
+
+#: src/common/slimevr_flash.hpp:88
+msgid "this board has no packaged SoftDevice firmware variant; refusing to flash"
+msgstr "このボード用の SoftDevice 対応版が同梱されていないため、書き込みを中止しました"
+
+#: src/common/slimevr_flash.hpp:89
+msgid "this board has no packaged non-SoftDevice firmware variant; refusing to flash"
+msgstr "このボード用の SoftDevice なしの版が同梱されていないため、書き込みを中止しました"
+
+#: src/common/slimevr_flash.hpp:100
+#, c-format
+msgid "no verified install layout for %s on %s"
+msgstr "%s を %s に書き込む際のメモリ配置は未検証です"
+
+#: src/common/slimevr_flash.hpp:137
+msgid "multiple UF2 bootloaders appeared at once; disconnect other dongles and try again"
+msgstr "複数の UF2 ブートローダーを同時に検出しました。他のドングルを取り外してから、もう一度お試しください"
+
+#: src/common/slimevr_flash.hpp:142
+msgid "UF2 bootloader SoC does not match the selected receiver PCB; refusing to flash"
+msgstr "UF2 ブートローダーが報告した SoC が選択した受信機基板と一致しないため、書き込みを中止しました"
+
+#: src/common/slimevr_flash.hpp:184
+msgid "multiple Nordic DFU bootloaders appeared at once; disconnect other dongles and try again"
+msgstr "複数の Nordic DFU ブートローダーを同時に検出しました。他のドングルを取り外してから、もう一度お試しください"
+
+#: src/common/slimevr_flash.hpp:204
+msgid "couldn't read a USB serial or physical port for this bootloader; refusing to flash because the receiver can't be verified after restart"
+msgstr "ブートローダーの USB シリアル番号も物理ポートも取得できません。再起動後に受信機を識別できないため、書き込みを中止しました"
 
 #: src/common/ui_language.hpp:31
 #: src/common/ui_language.hpp:38

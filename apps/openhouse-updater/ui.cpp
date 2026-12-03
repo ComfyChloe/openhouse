@@ -324,7 +324,7 @@ void Ui::StartRadio(DongleView& v, int slot) {
   std::string error;
   const auto family = lh::radio::FamilyOf(radio);
   if (dir.empty() || !lh::radio::Parse(ReadAll(dir / lh::radio::FileName(family)), &image, &error) || image.family != family) {
-    set("failed", 0, std::string(lh::radio::FileName(family)) + " is missing next to the app");
+    set("failed", 0, lh::i18n::Fmt(TR("%s is missing next to the app"), lh::radio::FileName(family)));
     return;
   }
   set("sending", 0, "");

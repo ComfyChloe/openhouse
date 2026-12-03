@@ -5,6 +5,98 @@ msgstr ""
 "X-Language-Name: 日本語\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
+#: apps/openhouse-overlay/driver_check.cpp:105
+msgid "Run the openhouse installer again"
+msgstr "openhouse インストーラーをもう一度起動してください"
+
+#: apps/openhouse-overlay/driver_check.cpp:126
+#: apps/openhouse-overlay/driver_check.cpp:150
+msgid "Couldn't start the installer"
+msgstr "インストーラーを起動できません"
+
+#: apps/openhouse-overlay/driver_check.cpp:170
+msgid "A SteamVR update replaced the openhouse driver."
+msgstr "SteamVR の更新により、openhouse ドライバーが置き換えられました。"
+
+#: apps/openhouse-overlay/driver_check.cpp:171
+#, c-format
+msgid "These need a firmware update:\n%s"
+msgstr "次のデバイスはファームウェアの更新が必要です。\n%s"
+
+#: apps/openhouse-overlay/driver_check.cpp:172
+#, c-format
+msgid "openhouse %s is available (you have v%s)."
+msgstr "openhouse %s が利用できます（現在のバージョンは v%s）。"
+
+#: apps/openhouse-overlay/driver_check.cpp:175
+#: apps/openhouse-overlay/ui.cpp:543
+msgid "Uninstall openhouse?"
+msgstr "openhouse をアンインストールしますか？"
+
+#: apps/openhouse-overlay/driver_check.cpp:176
+#: apps/openhouse-overlay/ui.cpp:543
+msgid "Fix openhouse?"
+msgstr "openhouse ドライバーを修復しますか？"
+
+#: apps/openhouse-overlay/driver_check.cpp:177
+#: apps/openhouse-overlay/ui.cpp:543
+msgid "Update the firmware?"
+msgstr "ファームウェアを更新しますか？"
+
+#: apps/openhouse-overlay/driver_check.cpp:178
+#: apps/openhouse-overlay/ui.cpp:544
+#, c-format
+msgid "Update openhouse to %s?"
+msgstr "openhouse を %s に更新しますか？"
+
+#: apps/openhouse-overlay/driver_check.cpp:180
+msgid "The firmware updater opens on your desktop."
+msgstr "デスクトップでファームウェア更新ツールが開きます。"
+
+#: apps/openhouse-overlay/driver_check.cpp:182
+#, c-format
+msgid "VR will shut down. These will be closed:\n%s"
+msgstr "VR を終了し、次のプログラムを閉じます。\n%s"
+
+#: apps/openhouse-overlay/driver_check.cpp:183
+msgid "Your room and settings are kept."
+msgstr "ルーム設定とその他の設定は保持されます。"
+
+#: apps/openhouse-overlay/driver_check.cpp:314
+#: apps/openhouse-overlay/driver_check.cpp:315
+#: apps/openhouse-overlay/ui.cpp:466
+#: apps/openhouse-overlay/ui.cpp:470
+msgid "Ignore"
+msgstr "無視"
+
+#: apps/openhouse-overlay/driver_check.cpp:315
+#: apps/openhouse-overlay/driver_check.cpp:319
+#: apps/openhouse-overlay/ui.cpp:503
+#: apps/openhouse-overlay/ui.cpp:555
+msgid "Fix"
+msgstr "修復"
+
+#: apps/openhouse-overlay/driver_check.cpp:315
+#: apps/openhouse-overlay/ui.cpp:501
+#: apps/openhouse-overlay/ui.cpp:505
+msgid "Uninstall openhouse"
+msgstr "openhouse をアンインストール"
+
+#: apps/openhouse-overlay/driver_check.cpp:369
+#: apps/openhouse-overlay/ui.cpp:499
+msgid "A SteamVR update replaced the openhouse driver"
+msgstr "SteamVR の更新で openhouse ドライバーが置き換わりました"
+
+#: apps/openhouse-overlay/driver_check.cpp:370
+msgid "Dongle or device firmware needs an update"
+msgstr "ドングルまたはデバイスのファームウェアを更新してください"
+
+#: apps/openhouse-overlay/driver_check.cpp:371
+#: apps/openhouse-overlay/ui.cpp:529
+#, c-format
+msgid "openhouse %s is available"
+msgstr "openhouse %s が利用できます"
+
 #: apps/openhouse-overlay/ui.cpp:72
 msgid "Controller (left)"
 msgstr "コントローラー（左）"
@@ -189,62 +281,19 @@ msgstr "フォルダーを開く"
 msgid "%s available"
 msgstr "%s に更新可能"
 
-#: apps/openhouse-overlay/ui.cpp:466
-#: apps/openhouse-overlay/ui.cpp:470
-#: apps/openhouse-overlay/ui.cpp:483
-#: apps/openhouse-overlay/ui.cpp:487
-msgid "Ignore"
-msgstr "無視"
-
 #: apps/openhouse-overlay/ui.cpp:478
 msgid "Firmware update needed"
 msgstr "ファームウェアの更新が必要です"
-
-#: apps/openhouse-overlay/ui.cpp:499
-msgid "A SteamVR update replaced the openhouse driver"
-msgstr "SteamVR の更新で openhouse ドライバーが置き換わりました"
-
-#: apps/openhouse-overlay/ui.cpp:501
-#: apps/openhouse-overlay/ui.cpp:505
-msgid "Uninstall openhouse"
-msgstr "openhouse をアンインストール"
-
-#: apps/openhouse-overlay/ui.cpp:503
-#: apps/openhouse-overlay/ui.cpp:555
-msgid "Fix"
-msgstr "修復"
 
 #: apps/openhouse-overlay/ui.cpp:524
 #: apps/openhouse-overlay/ui.cpp:539
 msgid "Confirm"
 msgstr "確認"
 
-#: apps/openhouse-overlay/ui.cpp:529
-#, c-format
-msgid "openhouse %s is available"
-msgstr "openhouse %s に更新できます"
-
 #: apps/openhouse-overlay/ui.cpp:531
 #, c-format
 msgid "You have v%s"
 msgstr "現在のバージョン v%s"
-
-#: apps/openhouse-overlay/ui.cpp:543
-msgid "Uninstall openhouse?"
-msgstr "openhouse をアンインストールしますか？"
-
-#: apps/openhouse-overlay/ui.cpp:543
-msgid "Fix openhouse?"
-msgstr "openhouse を修復しますか？"
-
-#: apps/openhouse-overlay/ui.cpp:543
-msgid "Update the firmware?"
-msgstr "ファームウェアを更新しますか？"
-
-#: apps/openhouse-overlay/ui.cpp:544
-#, c-format
-msgid "Update openhouse to %s?"
-msgstr "openhouse を %s に更新しますか？"
 
 #: apps/openhouse-overlay/ui.cpp:547
 msgid "The firmware updater opens on your desktop"

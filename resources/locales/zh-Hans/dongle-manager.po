@@ -5,6 +5,79 @@ msgstr ""
 "X-Language-Name: 简体中文\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
+#: apps/doorman-dongle-manager/dongle.cpp:101
+msgid "Name saved on the dongle"
+msgstr "名称已保存到接收器"
+
+#: apps/doorman-dongle-manager/dongle.cpp:101
+msgid "the dongle didn't take the name"
+msgstr "接收器未接受此名称"
+
+#: apps/doorman-dongle-manager/dongle.cpp:825
+msgid "the repeater didn't answer (update its firmware by cable once)"
+msgstr "中继器未响应，请先通过 USB 线更新一次固件"
+
+#: apps/doorman-dongle-manager/dongle.cpp:852
+msgid "the new firmware didn't check out; it keeps its firmware"
+msgstr "新固件校验失败，中继器将继续使用原固件"
+
+#: apps/doorman-dongle-manager/dongle.cpp:853
+msgid "Done: the repeater restarts with the new firmware"
+msgstr "更新完成，中继器将使用新固件重启"
+
+#: apps/doorman-dongle-manager/dongle.cpp:923
+#: apps/doorman-dongle-manager/dongle.cpp:935
+#: apps/doorman-dongle-manager/dongle.cpp:943
+#: apps/doorman-dongle-manager/dongle.cpp:951
+msgid "the dongle didn't answer"
+msgstr "接收器未响应"
+
+#: apps/doorman-dongle-manager/dongle.cpp:935
+msgid "Pairing stopped"
+msgstr "已停止配对"
+
+#: apps/doorman-dongle-manager/dongle.cpp:943
+msgid "Every slot unpaired"
+msgstr "已解除所有槽位的配对"
+
+#: apps/doorman-dongle-manager/dongle.cpp:943
+#, c-format
+msgid "Slot %d unpaired"
+msgstr "已解除槽位 %d 的配对"
+
+#: apps/doorman-dongle-manager/dongle.cpp:951
+#, c-format
+msgid "Power off sent to slot %d"
+msgstr "已向槽位 %d 的设备发送关机指令"
+
+#: apps/doorman-dongle-manager/dongle.cpp:1227
+msgid "Dongle restarting"
+msgstr "接收器正在重启"
+
+#: apps/doorman-dongle-manager/dongle.cpp:1234
+msgid "Dongle in update mode"
+msgstr "接收器已进入更新模式"
+
+#: apps/doorman-dongle-manager/dongle.cpp:1246
+msgid "the dongle didn't start the update"
+msgstr "接收器未开始更新"
+
+#: apps/doorman-dongle-manager/dongle.cpp:1250
+msgid "writing failed"
+msgstr "写入失败"
+
+#: apps/doorman-dongle-manager/dongle.cpp:1253
+msgid "the new firmware didn't check out"
+msgstr "新固件校验失败"
+
+#: apps/doorman-dongle-manager/dongle.cpp:1254
+msgid "Done: the dongle restarts with the new firmware"
+msgstr "更新完成，接收器将使用新固件重启"
+
+#: apps/doorman-dongle-manager/dongle.cpp:1280
+msgid "the device didn't answer (is it on?)"
+msgstr "设备未响应，请确认电源已开启"
+
 #: apps/doorman-dongle-manager/ui.cpp:50
 msgid "Classic"
 msgstr "经典"
