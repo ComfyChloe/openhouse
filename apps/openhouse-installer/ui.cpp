@@ -1240,12 +1240,13 @@ void Ui::Home() {
   const std::vector<TileSpec> tiles{
       replaced ? TileSpec{Icon::Wrench, TR("Repair Driver"), installSub.c_str(), Tint::Yellow}
                : TileSpec{installed ? (newer ? Icon::Download : Icon::Refresh) : Icon::Download,
-                          installed ? (newer ? TR("Update Driver") : TR("Reinstall Driver")) : TR("Install Driver"), installSub.c_str(),
+                          installed ? (newer ? TR("Update Driver") : TRC("home tile", "Reinstall Driver")) : TR("Install Driver"),
+                          installSub.c_str(),
                           installed && !newer ? Tint::Yellow : Tint::Green},
-      {Icon::Trash, TR("Uninstall Driver"),
+      {Icon::Trash, TRC("home tile", "Uninstall Driver"),
        replaced ? TR("Cleans up what's left of openhouse") : installed ? TR("Puts the SteamVR Lighthouse driver back") : TR("openhouse isn't installed"), Tint::Red},
       {Icon::Settings, TR("Tools"), TR("Dongle manager and device converter")},
-      {Icon::Chip, TR("Install or Update Firmware"), TR("For base stations, dongles, trackers and controllers")},
+      {Icon::Chip, TRC("home tile", "Install or Update Firmware"), TR("For base stations, dongles, trackers and controllers")},
       {Icon::Restore, TR("Restore Firmware"), TR("Puts the original firmware back")},
       {Icon::Dongle, TR("Update Dongles"), dongleSub, outdated ? Tint::Yellow : Tint::None}};
   switch (TileRows(tiles, {false, !installed && !replaced, false, false, false, false})) {
