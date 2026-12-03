@@ -135,7 +135,10 @@ struct Lib {
   }
   std::string Error(const char* fallback) const {
     const char* e = lastError ? lastError() : nullptr;
-    return e && *e ? std::string(e) : fallback;
+    // its text isn't always terminated where the message ends: up to the first byte that isn't plain text
+    std::string out;
+    for (const char* c = e; c && *c && static_cast<unsigned char>(*c) >= 0x20 && static_cast<unsigned char>(*c) < 0x7f; ++c) out += *c;
+    return out.empty() ? fallback : out;
   }
   std::string Take(int32_t (*get)(Handle, const char**), Handle h) const {
     const char* s = nullptr;
@@ -441,10 +444,27 @@ class Manager {
     if (!adapter_ || now >= adapterCheck_) CheckAdapter(now);
     if (manage_ && adapter_ && now >= scanDue_) Scan(now);
     if (manage_ && adapter_ && scanned_ && autoOn_) {
+      const bool none = std::none_of(stations_.begin(), stations_.end(), [](const Station& s) { return !s.serial.empty(); });
+      // Nothing of the room heard yet (a slow adapter's first scan can come back empty): scanned again every 10 s
+      // for two minutes before giving up.
+      if (none && !bases_.empty()) {
+        if (autoOnSince_ == Clock::time_point{}) autoOnSince_ = now;
+        if (now - autoOnSince_ < std::chrono::minutes(2)) {
+          if (scanDue_ > now + std::chrono::seconds(10)) {
+            if (!autoOnRetrying_) Log("info", "no base station of this room found over Bluetooth yet, looking again");
+            autoOnRetrying_ = true;
+            scanDue_ = now + std::chrono::seconds(10);
+          }
+        } else {
+          Log("info", "no base station of this room found over Bluetooth to turn on");
+          autoOn_ = false;
+        }
+      }
+    }
+    if (manage_ && adapter_ && scanned_ && autoOn_ &&
+        (bases_.empty() || std::any_of(stations_.begin(), stations_.end(), [](const Station& s) { return !s.serial.empty(); }))) {
       autoOn_ = false;
       waking_ = true;   // the whole turn-on at start (one notification, however fast each command is)
-      const bool none = std::none_of(stations_.begin(), stations_.end(), [](const Station& s) { return !s.serial.empty(); });
-      if (none && !bases_.empty()) Log("info", "no base station of this room found over Bluetooth to turn on");
       for (auto& s : stations_)
         if (!s.serial.empty() || (bases_.empty() && s.version)) SetPower(s, "on");
       waking_ = false;
@@ -638,8 +658,18 @@ class Manager {
     Station* s = Find(who);
     if (!s) { Scan(Clock::now()); s = Find(who); }
     if (!s) { Log("warn", who + ": not found over Bluetooth"); return; }
-    if (cmd.value("cmd", std::string()) == "power") SetPower(*s, cmd.value("state", std::string("on")));
-    else SetChannel(*s, cmd.value("channel", 0));
+    const auto run = [&](Station& st) {
+      if (cmd.value("cmd", std::string()) == "power") SetPower(st, cmd.value("state", std::string("on")));
+      else SetChannel(st, cmd.value("channel", 0));
+    };
+    run(*s);
+    if (s->ok || s->busy) return;
+    // A 2.0 station that just woke up (or went to sleep) advertises anew, and the handle from the last scan can't
+    // reach it any more ("Device not found" on Windows): scanned again, then once more.
+    const std::string id = s->id;
+    Log("info", who + ": looking for it again");
+    Scan(Clock::now());
+    if ((s = Find(id))) run(*s);
   }
 
   void Begin(Station& s, const std::string& action) {
@@ -700,6 +730,8 @@ class Manager {
   std::vector<RoomBase> bases_;
   std::vector<Station> stations_;
   bool manage_ = false, scanned_ = false, scanning_ = false, autoOn_ = false, dirty_ = true, waking_ = false;
+  bool autoOnRetrying_ = false;
+  Clock::time_point autoOnSince_{};   // when auto-on first found none of the room
 #ifndef _WIN32
   std::map<std::string, std::unique_ptr<AttLink>> links_;   // by station id, the room's stations
   // Held links to the room's stations (opened in the background), none for others or with management off.
