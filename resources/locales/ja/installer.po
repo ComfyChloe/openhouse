@@ -5,37 +5,102 @@ msgstr ""
 "X-Language-Name: 日本語\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: apps/openhouse-installer/base_bluetooth.cpp:67
+#: apps/openhouse-installer/base_bluetooth.cpp:52
 msgid "the base station refused the update"
 msgstr "ベースステーションが更新を受け付けませんでした"
 
-#: apps/openhouse-installer/base_bluetooth.cpp:67
+#: apps/openhouse-installer/base_bluetooth.cpp:52
 #, c-format
 msgid "Bluetooth error %d"
 msgstr "Bluetooth エラー %d"
 
-#: apps/openhouse-installer/base_bluetooth.cpp:80
+#: apps/openhouse-installer/base_bluetooth.cpp:65
 msgid "this base station's Bluetooth firmware can't do it (needs HTC's)"
 msgstr "このベースステーションの Bluetooth ファームウェアでは更新できません（HTC 純正が必要です）"
 
-#: apps/openhouse-installer/base_bluetooth.cpp:374
-#: apps/openhouse-installer/base_bluetooth.cpp:674
-#: apps/openhouse-installer/base_bluetooth.cpp:694
+#: apps/openhouse-installer/base_bluetooth.cpp:170
+msgid "libdbus-1 not found"
+msgstr "libdbus-1 が見つかりません"
+
+#: apps/openhouse-installer/base_bluetooth.cpp:175
+msgid "no system bus"
+msgstr "D-Bus のシステムバスに接続できません"
+
+#: apps/openhouse-installer/base_bluetooth.cpp:196
+msgid "out of memory"
+msgstr "メモリが不足しています"
+
+#: apps/openhouse-installer/base_bluetooth.cpp:207
+msgid "D-Bus call failed"
+msgstr "D-Bus の呼び出しに失敗しました"
+
+#: apps/openhouse-installer/base_bluetooth.cpp:359
 msgid "the base station's update service wasn't found"
 msgstr "ベースステーションの更新サービスが見つかりませんでした"
 
-#: apps/openhouse-installer/base_bluetooth.cpp:580
+#: apps/openhouse-installer/base_bluetooth.cpp:365
+#: apps/openhouse-installer/base_bluetooth.cpp:385
+msgid "no characteristic"
+msgstr "必要な GATT キャラクタリスティックが見つかりません"
+
+#: apps/openhouse-installer/base_bluetooth.cpp:434
 msgid "the base station wasn't found"
 msgstr "ベースステーションが見つかりませんでした"
 
-#: apps/openhouse-installer/base_bluetooth.cpp:594
+#: apps/openhouse-installer/base_bluetooth.cpp:439
 msgid "couldn't read from the base station"
 msgstr "ベースステーションから読み取れませんでした"
 
-#: apps/openhouse-installer/base_bluetooth.cpp:616
-#: apps/openhouse-installer/base_bluetooth.cpp:625
+#: apps/openhouse-installer/base_bluetooth.cpp:444
 msgid "lost the connection to the base station"
 msgstr "ベースステーションとの接続が切れました"
+
+#: apps/openhouse-installer/base_bluetooth.cpp:472
+msgid "bad version"
+msgstr "ファームウェアのバージョン番号の形式が正しくありません"
+
+#: apps/openhouse-installer/drives.cpp:196
+msgid "it's too small to be base station firmware"
+msgstr "ファイルが小さすぎます。ベースステーション用の有効なファームウェアではありません"
+
+#: apps/openhouse-installer/drives.cpp:197
+msgid "it's larger than the base station's 128 KiB flash"
+msgstr "ファームウェアのサイズがベースステーションのフラッシュ容量（128 KiB）を超えています"
+
+#: apps/openhouse-installer/drives.cpp:205
+msgid "its vector checksum is wrong (it isn't base station firmware)"
+msgstr "ベクターテーブルのチェックサムが一致しません。ベースステーション用の有効なファームウェアではありません"
+
+#: apps/openhouse-installer/drives.cpp:210
+msgid "it would lock the base station's bootloader"
+msgstr "このファイルを書き込むと、ベースステーションのブートローダーが永久にロックされます"
+
+#: apps/openhouse-installer/drives.cpp:220
+#: apps/openhouse-installer/drives.cpp:237
+msgid "couldn't open the base station's firmware.bin for writing"
+msgstr "ベースステーションの firmware.bin を書き込み用に開けません"
+
+#: apps/openhouse-installer/drives.cpp:254
+msgid "writing to the base station failed"
+msgstr "ベースステーションへの書き込みに失敗しました"
+
+#: apps/openhouse-installer/drives.cpp:330
+#, c-format
+msgid "couldn't read install.uf2 from %s"
+msgstr "%s から install.uf2 を読み取れません"
+
+#: apps/openhouse-installer/drives.cpp:334
+#, c-format
+msgid "invalid UF2 image in %s"
+msgstr "%s に含まれる UF2 イメージが無効です"
+
+#: apps/openhouse-installer/drives.cpp:339
+msgid "couldn't write to the dongle's drive"
+msgstr "ドングルの USB ドライブに書き込めません"
+
+#: apps/openhouse-installer/drives.cpp:346
+msgid "the UF2 drive stopped accepting firmware blocks"
+msgstr "UF2 ドライブがファームウェアのデータブロックを受け付けなくなりました"
 
 #: apps/openhouse-installer/ui.cpp:112
 msgid "GND"

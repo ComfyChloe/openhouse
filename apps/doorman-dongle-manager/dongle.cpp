@@ -1,4 +1,5 @@
 #include "dongle.hpp"
+#include "common/i18n.hpp"
 #include "common/radio_image.hpp"
 
 #include <cmath>
@@ -97,7 +98,7 @@ void Dongle::SetName(int slot, std::string name, Done done) {
     Reply r;
     const bool ok = Command(kSetName, a, 2 + name.size(), &r) && r.status == 0;
     if (ok) { std::lock_guard lock(mutex_); state_.slots[slot].nickname = name; }
-    if (done) done(ok, ok ? "Name saved on the dongle" : "the dongle didn't take the name");
+    if (done) done(ok, ok ? TR("Name saved on the dongle") : TR("the dongle didn't take the name"));
   });
 }
 
@@ -821,7 +822,7 @@ void Dongle::RepeaterBankUpdate(int satId, std::function<std::vector<uint8_t>(in
     auto fail = [&](const std::string& why) { if (done) done(false, why); };
     // its info: board [3+57], softdevice build [3+6], running bank [3+59]
     auto info = RepeaterCommand(satId, {0x01, 0x80}, 3);
-    if (info.size() < 3 + 60 || info[2] != 0 || std::memcmp(info.data() + 3, "OHDG", 4) != 0) return fail("the repeater didn't answer (update its firmware by cable once)");
+    if (info.size() < 3 + 60 || info[2] != 0 || std::memcmp(info.data() + 3, "OHDG", 4) != 0) return fail(TR("the repeater didn't answer (update its firmware by cable once)"));
     std::vector<uint8_t> img = image(info[3 + 57], info[3 + 6] != 0, info[3 + 59]);
     if (img.size() < 1024) return fail("its firmware is missing next to the app");
     img.resize((img.size() + 3) & ~size_t(3), 0xFF);
@@ -848,8 +849,8 @@ void Dongle::RepeaterBankUpdate(int satId, std::function<std::vector<uint8_t>(in
       if (progress) progress(float(off + n) / float(size));
     }
     r = RepeaterCommand(satId, {lh::dongle_bank::kCommit, 0x82}, 5);
-    if (r.size() < 3 || r[2] != 0) return fail("the new firmware didn't check out; it keeps its firmware");
-    if (done) done(true, "Done: the repeater restarts with the new firmware");
+    if (r.size() < 3 || r[2] != 0) return fail(TR("the new firmware didn't check out; it keeps its firmware"));
+    if (done) done(true, TR("Done: the repeater restarts with the new firmware"));
   });
 }
 
@@ -919,7 +920,7 @@ void Dongle::Pair(int seconds, int slot, Done done) {
       state_.pairUntil = seconds > 0 ? Now() + seconds : 0;
     }
     if (done) {
-      if (!ok) done(false, "the dongle didn't answer");
+      if (!ok) done(false, TR("the dongle didn't answer"));
       else if (slot >= 0 && state_.firmware < 4) done(true, "Pairing (this dongle firmware pairs into the first free slot: update it to choose)");
       else done(true, slot >= 0 ? "Pairing into slot " + std::to_string(slot) : "Pairing into the first free slot");
     }
@@ -931,7 +932,7 @@ void Dongle::StopPairing(Done done) {
     const uint8_t a[2] = {0, 0};
     const bool ok = Command(kPair, a, 2, nullptr);
     if (ok) { std::lock_guard lock(mutex_); state_.pairing = false; state_.pairUntil = 0; }
-    if (done) done(ok, ok ? "Pairing stopped" : "the dongle didn't answer");
+    if (done) done(ok, ok ? TR("Pairing stopped") : TR("the dongle didn't answer"));
   });
 }
 
@@ -939,7 +940,7 @@ void Dongle::Forget(int slot, Done done) {
   Queue([=, this] {
     const uint8_t a = slot < 0 ? 0xFF : uint8_t(slot);
     const bool ok = Command(kForget, &a, 1, nullptr);
-    if (done) done(ok, ok ? (slot < 0 ? "Every slot unpaired" : "Slot " + std::to_string(slot) + " unpaired") : "the dongle didn't answer");
+    if (done) done(ok, ok ? (slot < 0 ? TR("Every slot unpaired") : lh::i18n::Fmt(TR("Slot %d unpaired"), slot)) : TR("the dongle didn't answer"));
   });
 }
 
@@ -947,7 +948,7 @@ void Dongle::PowerOff(int slot, Done done) {
   Queue([=, this] {
     const uint8_t a[2 + 7] = {uint8_t(slot), 7, 'P', 0x9f, 4, 'o', 'f', 'f', '!'};
     const bool ok = Command(kDown, a, sizeof a, nullptr);
-    if (done) done(ok, ok ? "Power off sent to slot " + std::to_string(slot) : "the dongle didn't answer");
+    if (done) done(ok, ok ? lh::i18n::Fmt(TR("Power off sent to slot %d"), slot) : TR("the dongle didn't answer"));
   });
 }
 
@@ -1170,7 +1171,7 @@ void Dongle::SetHome(uint16_t mask, Done done) {
       state_.haveHome = true;
       if (done) done(true, "Channel mask applied");
     } else if (done) {
-      done(false, !ok ? "the dongle didn't answer"
+      done(false, !ok ? TR("the dongle didn't answer")
                       : r.status == 2 ? "home needs at least 5 channels (8 before fw 0x0030)"
                                       : "this dongle firmware doesn't support home channels");
     }
@@ -1198,7 +1199,7 @@ void Dongle::SetHopTuning(const lh::DoormanChannelPolicy::HopTuning& tuning, Don
       state_.haveHopTuning = true;
       if (done) done(true, "Hop thresholds applied");
     } else if (done) {
-      done(false, !ok ? "the dongle didn't answer"
+      done(false, !ok ? TR("the dongle didn't answer")
                       : r.status == 2 ? "invalid hop threshold value"
                                       : "custom hop thresholds need firmware 0x0034+");
     }
@@ -1223,14 +1224,14 @@ void Dongle::ResetChannelStats() {
 void Dongle::Reset(Done done) {
   Queue([=, this] {
     const bool ok = Command(kReset, nullptr, 0, nullptr);
-    if (done) done(ok, ok ? "Dongle restarting" : "the dongle didn't answer");
+    if (done) done(ok, ok ? TR("Dongle restarting") : TR("the dongle didn't answer"));
   });
 }
 
 void Dongle::EnterBootloader(Done done) {
   Queue([=, this] {
     const bool ok = Command(kBootloader, nullptr, 0, nullptr);
-    if (done) done(ok, ok ? "Dongle in update mode" : "the dongle didn't answer");
+    if (done) done(ok, ok ? TR("Dongle in update mode") : TR("the dongle didn't answer"));
   });
 }
 
@@ -1242,15 +1243,15 @@ void Dongle::BankUpdate(std::vector<uint8_t> image, std::function<void(float)> p
     const uint32_t size = uint32_t(image.size());
     std::memcpy(args, &size, 4); std::memcpy(args + 4, &crc, 4);
     Reply r;
-    if (!Command(lh::dongle_bank::kBegin, args, 8, &r, 15000) || r.status) { if (done) done(false, "the dongle didn't start the update"); return; }  // erases first
+    if (!Command(lh::dongle_bank::kBegin, args, 8, &r, 15000) || r.status) { if (done) done(false, TR("the dongle didn't start the update")); return; }  // erases first
     for (uint32_t off = 0; off < size; off += lh::dongle_bank::kChunk) {
       const uint8_t n = uint8_t(std::min<uint32_t>(lh::dongle_bank::kChunk, size - off));
       std::memcpy(args, &off, 4); args[4] = n; std::memcpy(args + 5, image.data() + off, n);
-      if (!Command(lh::dongle_bank::kWrite, args, 5u + n, &r, 1000) || r.status) { if (done) done(false, "writing failed"); return; }
+      if (!Command(lh::dongle_bank::kWrite, args, 5u + n, &r, 1000) || r.status) { if (done) done(false, TR("writing failed")); return; }
       if (progress) progress(float(off + n) / float(size));
     }
-    if (!Command(lh::dongle_bank::kCommit, nullptr, 0, &r, 2000) || r.status) { if (done) done(false, "the new firmware didn't check out"); return; }
-    if (done) done(true, "Done: the dongle restarts with the new firmware");
+    if (!Command(lh::dongle_bank::kCommit, nullptr, 0, &r, 2000) || r.status) { if (done) done(false, TR("the new firmware didn't check out")); return; }
+    if (done) done(true, TR("Done: the dongle restarts with the new firmware"));
   });
 }
 
@@ -1276,7 +1277,7 @@ void Dongle::UpdateRadio(int slot, std::string image, uint32_t version, std::fun
     const std::string sig = lh::radio::Signature(image);
     image.resize((image.size() + 3) & ~size_t(3), '\xFF');
     auto r = AirRequest(slot, 'Y', "");
-    if (r.size() < 3 || r[2]) { if (done) done(false, "the device didn't answer (is it on?)"); return; }
+    if (r.size() < 3 || r[2]) { if (done) done(false, TR("the device didn't answer (is it on?)")); return; }
     constexpr size_t kBlock = 48;
     for (size_t off = 0; off < image.size(); off += kBlock) {
       const std::string block = image.substr(off, kBlock);
@@ -1347,7 +1348,7 @@ void Dongle::SetTimingMode(int mode, Done done) {
 void Dongle::ClearCrash(Done done) {
   Queue([=, this] {
     const bool ok = Command(kClearCrash, nullptr, 0, nullptr);
-    if (done) done(ok, ok ? "Crash record cleared" : "the dongle didn't answer");
+    if (done) done(ok, ok ? "Crash record cleared" : TR("the dongle didn't answer"));
   });
 }
 

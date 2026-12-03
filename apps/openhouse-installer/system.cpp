@@ -1,4 +1,5 @@
 #include "system.hpp"
+#include "platform/platform.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -42,13 +43,6 @@ std::string Utf8(const fs::path& p) {
 
 namespace {
 #ifdef _WIN32
-std::wstring Wide(const std::string& s) {
-  if (s.empty()) return {};
-  const int n = MultiByteToWideChar(CP_UTF8, 0, s.data(), int(s.size()), nullptr, 0);
-  std::wstring w(size_t(n), L'\0');
-  MultiByteToWideChar(CP_UTF8, 0, s.data(), int(s.size()), w.data(), n);
-  return w;
-}
 fs::path EnvPath(const wchar_t* name) {
   wchar_t buffer[MAX_PATH * 2];
   const DWORD n = GetEnvironmentVariableW(name, buffer, DWORD(std::size(buffer)));
@@ -295,7 +289,7 @@ int RunProcess(const std::vector<std::string>& argv, const std::function<void(co
 #ifdef _WIN32
   std::wstring command;
   for (const auto& a : argv) {
-    std::wstring w = Wide(a);
+    std::wstring w = lh::platform::ToWide(a);
     command += (command.empty() ? L"" : L" ");
     command += L"\"";
     for (wchar_t c : w) { if (c == L'"') command += L'\\'; command += c; }
@@ -312,7 +306,7 @@ int RunProcess(const std::vector<std::string>& argv, const std::function<void(co
   si.hStdOutput = si.hStdError = writeEnd;
   si.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
   PROCESS_INFORMATION pi{};
-  const std::wstring dir = Wide(Utf8(Path(argv[0]).parent_path()));
+  const std::wstring dir = lh::platform::ToWide(Utf8(Path(argv[0]).parent_path()));
   if (!CreateProcessW(nullptr, command.data(), nullptr, nullptr, TRUE, CREATE_NO_WINDOW, nullptr,
                       dir.empty() ? nullptr : dir.c_str(), &si, &pi)) {
     CloseHandle(readEnd);
@@ -380,7 +374,7 @@ bool HaveProgram(const char* name) {
 std::string PickFolder(const std::string& title) {
 #ifdef _WIN32
   CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-  const std::wstring wtitle = Wide(title);
+  const std::wstring wtitle = lh::platform::ToWide(title);
   BROWSEINFOW bi{};
   bi.lpszTitle = wtitle.c_str();
   bi.ulFlags = BIF_RETURNONLYFSDIRS | BIF_NEWDIALOGSTYLE;

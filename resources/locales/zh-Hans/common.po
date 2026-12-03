@@ -218,6 +218,7 @@ msgid "Your room and settings are kept"
 msgstr "房间和设置会保留"
 
 #: apps/openhouse-installer/ui.cpp:1423
+#: apps/openhouse-overlay/driver_check.cpp:319
 #: apps/openhouse-overlay/ui.cpp:555
 msgid "Uninstall"
 msgstr "卸载"
@@ -317,6 +318,39 @@ msgstr "管理基站"
 #: apps/openhouse-updater/ui.cpp:786
 msgid "Repeaters"
 msgstr "中继器"
+
+#: src/common/slimevr_flash.hpp:82
+msgid "couldn't determine SoftDevice layout from INFO_UF2.TXT; refusing to flash"
+msgstr "无法从 INFO_UF2.TXT 确认 SoftDevice 布局，已停止刷写"
+
+#: src/common/slimevr_flash.hpp:88
+msgid "this board has no packaged SoftDevice firmware variant; refusing to flash"
+msgstr "固件包中没有适用于此板型的 SoftDevice 版本，已停止刷写"
+
+#: src/common/slimevr_flash.hpp:89
+msgid "this board has no packaged non-SoftDevice firmware variant; refusing to flash"
+msgstr "固件包中没有适用于此板型的无 SoftDevice 版本，已停止刷写"
+
+#: src/common/slimevr_flash.hpp:100
+#, c-format
+msgid "no verified install layout for %s on %s"
+msgstr "尚未验证 %s 在 %s 上的安装布局"
+
+#: src/common/slimevr_flash.hpp:137
+msgid "multiple UF2 bootloaders appeared at once; disconnect other dongles and try again"
+msgstr "同时检测到多个 UF2 引导程序。请拔下其他接收器后重试"
+
+#: src/common/slimevr_flash.hpp:142
+msgid "UF2 bootloader SoC does not match the selected receiver PCB; refusing to flash"
+msgstr "UF2 引导程序报告的芯片与所选接收器板型不符，已停止刷写"
+
+#: src/common/slimevr_flash.hpp:184
+msgid "multiple Nordic DFU bootloaders appeared at once; disconnect other dongles and try again"
+msgstr "同时检测到多个 Nordic DFU 引导程序。请拔下其他接收器后重试"
+
+#: src/common/slimevr_flash.hpp:204
+msgid "couldn't read a USB serial or physical port for this bootloader; refusing to flash because the receiver can't be verified after restart"
+msgstr "无法获取此引导程序的 USB 序列号或物理端口，重启后将无法验证接收器，已停止刷写"
 
 #: src/common/ui_language.hpp:31
 #: src/common/ui_language.hpp:38

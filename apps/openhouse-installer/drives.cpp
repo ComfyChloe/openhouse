@@ -1,4 +1,5 @@
 #include "drives.hpp"
+#include "common/i18n.hpp"
 #include "common/nordic_dfu.hpp"
 
 #include <algorithm>
@@ -192,8 +193,8 @@ bool ReadBaseStation(const Drive& d, std::string* image) {
 }
 
 std::string CheckBaseStationImage(const std::string& image) {
-  if (image.size() < 1024) return "it's too small to be base station firmware";
-  if (image.size() > kBaseFlash) return "it's larger than the base station's 128 KiB flash";
+  if (image.size() < 1024) return TR("it's too small to be base station firmware");
+  if (image.size() > kBaseFlash) return TR("it's larger than the base station's 128 KiB flash");
   // The LPC11U37 refuses to boot an image whose first 8 words don't add up to zero.
   uint32_t sum = 0;
   for (int i = 0; i < 8; ++i) {
@@ -201,12 +202,12 @@ std::string CheckBaseStationImage(const std::string& image) {
     std::memcpy(&w, image.data() + 4 * i, 4);
     sum += w;
   }
-  if (sum != 0) return "its vector checksum is wrong (it isn't base station firmware)";
+  if (sum != 0) return TR("its vector checksum is wrong (it isn't base station firmware)");
   // A code read protection word at 0x2FC would lock out the USB bootloader for good.
   uint32_t crp;
   std::memcpy(&crp, image.data() + 0x2FC, 4);
   if (crp == 0x4E697370 || crp == 0x12345678 || crp == 0x87654321 || crp == 0x43218765)
-    return "it would lock the base station's bootloader";
+    return TR("it would lock the base station's bootloader");
   return {};
 }
 
@@ -216,7 +217,7 @@ bool WriteBaseStation(const Drive& d, const std::string& image, std::string* err
 #ifdef _WIN32
   HANDLE h = CreateFileW((d.mount / "firmware.bin").c_str(), GENERIC_WRITE, 0, nullptr, OPEN_EXISTING,
                          FILE_FLAG_WRITE_THROUGH | FILE_FLAG_NO_BUFFERING, nullptr);
-  if (h == INVALID_HANDLE_VALUE) { *error = "couldn't open the base station's firmware.bin for writing"; return false; }
+  if (h == INVALID_HANDLE_VALUE) { *error = TR("couldn't open the base station's firmware.bin for writing"); return false; }
   char* buffer = static_cast<char*>(VirtualAlloc(nullptr, padded, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE));
   std::memset(buffer, 0xFF, padded);
   std::memcpy(buffer, image.data(), image.size());
@@ -233,7 +234,7 @@ bool WriteBaseStation(const Drive& d, const std::string& image, std::string* err
 #else
   int fd = open((d.mount / "firmware.bin").c_str(), O_WRONLY | O_DIRECT);
   if (fd < 0) fd = open((d.mount / "firmware.bin").c_str(), O_WRONLY);  // never O_TRUNC: written in place
-  if (fd < 0) { *error = "couldn't open the base station's firmware.bin for writing"; return false; }
+  if (fd < 0) { *error = TR("couldn't open the base station's firmware.bin for writing"); return false; }
   void* raw = nullptr;
   if (posix_memalign(&raw, 4096, padded) != 0) { close(fd); *error = "out of memory"; return false; }
   char* buffer = static_cast<char*>(raw);
@@ -250,7 +251,7 @@ bool WriteBaseStation(const Drive& d, const std::string& image, std::string* err
   close(fd);
   sync();
 #endif
-  if (!ok) *error = "writing to the base station failed";
+  if (!ok) *error = TR("writing to the base station failed");
   return ok;
 }
 
@@ -326,23 +327,23 @@ bool CopyUf2(const Uf2Drive& d, const fs::path& boardZip, std::string* error, co
   std::vector<uint8_t> data;
   const std::string package = Utf8(boardZip);
   if (!lh::dfu::ReadZipEntry(package, "install.uf2", &data)) {
-    *error = "couldn't read install.uf2 from " + package;
+    *error = lh::i18n::Fmt(TR("couldn't read install.uf2 from %s"), package.c_str());
     return false;
   }
   if (data.empty() || data.size() % 512) {
-    *error = "invalid UF2 image in " + package;
+    *error = lh::i18n::Fmt(TR("invalid UF2 image in %s"), package.c_str());
     return false;
   }
   const fs::path target = d.mount / "FIRMWARE.UF2";
   std::ofstream out(target, std::ios::binary | std::ios::trunc);
-  if (!out) { *error = "couldn't write to the dongle's drive"; return false; }
+  if (!out) { *error = TR("couldn't write to the dongle's drive"); return false; }
   // In 512-byte blocks, as UF2 is: the bootloader writes each block as it arrives and resets
   // once the last one is in, so the end of the copy may report an error that isn't one.
   for (size_t off = 0; off < data.size(); off += 512 * 16) {
     const size_t n = std::min<size_t>(512 * 16, data.size() - off);
     out.write(reinterpret_cast<const char*>(data.data() + off), std::streamsize(n));
     out.flush();
-    if (!out && off + n < data.size()) { *error = "the UF2 drive stopped accepting firmware blocks"; return false; }
+    if (!out && off + n < data.size()) { *error = TR("the UF2 drive stopped accepting firmware blocks"); return false; }
     if (progress) progress(float(off + n) / float(data.size()));
   }
   out.close();

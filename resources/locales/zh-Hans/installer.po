@@ -5,37 +5,102 @@ msgstr ""
 "X-Language-Name: 简体中文\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: apps/openhouse-installer/base_bluetooth.cpp:67
+#: apps/openhouse-installer/base_bluetooth.cpp:52
 msgid "the base station refused the update"
 msgstr "基站拒绝了更新"
 
-#: apps/openhouse-installer/base_bluetooth.cpp:67
+#: apps/openhouse-installer/base_bluetooth.cpp:52
 #, c-format
 msgid "Bluetooth error %d"
 msgstr "蓝牙错误 %d"
 
-#: apps/openhouse-installer/base_bluetooth.cpp:80
+#: apps/openhouse-installer/base_bluetooth.cpp:65
 msgid "this base station's Bluetooth firmware can't do it (needs HTC's)"
 msgstr "此基站的蓝牙固件不支持（需要 HTC 原厂固件）"
 
-#: apps/openhouse-installer/base_bluetooth.cpp:374
-#: apps/openhouse-installer/base_bluetooth.cpp:674
-#: apps/openhouse-installer/base_bluetooth.cpp:694
+#: apps/openhouse-installer/base_bluetooth.cpp:170
+msgid "libdbus-1 not found"
+msgstr "找不到 libdbus-1 库"
+
+#: apps/openhouse-installer/base_bluetooth.cpp:175
+msgid "no system bus"
+msgstr "无法连接到 D-Bus 系统总线"
+
+#: apps/openhouse-installer/base_bluetooth.cpp:196
+msgid "out of memory"
+msgstr "内存不足"
+
+#: apps/openhouse-installer/base_bluetooth.cpp:207
+msgid "D-Bus call failed"
+msgstr "D-Bus 调用失败"
+
+#: apps/openhouse-installer/base_bluetooth.cpp:359
 msgid "the base station's update service wasn't found"
 msgstr "未找到基站的更新服务"
 
-#: apps/openhouse-installer/base_bluetooth.cpp:580
+#: apps/openhouse-installer/base_bluetooth.cpp:365
+#: apps/openhouse-installer/base_bluetooth.cpp:385
+msgid "no characteristic"
+msgstr "找不到所需的 GATT 特征"
+
+#: apps/openhouse-installer/base_bluetooth.cpp:434
 msgid "the base station wasn't found"
 msgstr "未找到基站"
 
-#: apps/openhouse-installer/base_bluetooth.cpp:594
+#: apps/openhouse-installer/base_bluetooth.cpp:439
 msgid "couldn't read from the base station"
 msgstr "无法从基站读取"
 
-#: apps/openhouse-installer/base_bluetooth.cpp:616
-#: apps/openhouse-installer/base_bluetooth.cpp:625
+#: apps/openhouse-installer/base_bluetooth.cpp:444
 msgid "lost the connection to the base station"
 msgstr "与基站的连接已断开"
+
+#: apps/openhouse-installer/base_bluetooth.cpp:472
+msgid "bad version"
+msgstr "固件版本号格式无效"
+
+#: apps/openhouse-installer/drives.cpp:196
+msgid "it's too small to be base station firmware"
+msgstr "文件太小，不是有效的基站固件"
+
+#: apps/openhouse-installer/drives.cpp:197
+msgid "it's larger than the base station's 128 KiB flash"
+msgstr "固件超过基站 128 KiB 的闪存容量"
+
+#: apps/openhouse-installer/drives.cpp:205
+msgid "its vector checksum is wrong (it isn't base station firmware)"
+msgstr "向量表校验失败，文件不是有效的基站固件"
+
+#: apps/openhouse-installer/drives.cpp:210
+msgid "it would lock the base station's bootloader"
+msgstr "写入此文件会永久锁定基站的引导程序"
+
+#: apps/openhouse-installer/drives.cpp:220
+#: apps/openhouse-installer/drives.cpp:237
+msgid "couldn't open the base station's firmware.bin for writing"
+msgstr "无法打开基站上的 firmware.bin 进行写入"
+
+#: apps/openhouse-installer/drives.cpp:254
+msgid "writing to the base station failed"
+msgstr "写入基站失败"
+
+#: apps/openhouse-installer/drives.cpp:330
+#, c-format
+msgid "couldn't read install.uf2 from %s"
+msgstr "无法从 %s 读取 install.uf2"
+
+#: apps/openhouse-installer/drives.cpp:334
+#, c-format
+msgid "invalid UF2 image in %s"
+msgstr "%s 中的 UF2 镜像无效"
+
+#: apps/openhouse-installer/drives.cpp:339
+msgid "couldn't write to the dongle's drive"
+msgstr "无法写入接收器的 USB 驱动器"
+
+#: apps/openhouse-installer/drives.cpp:346
+msgid "the UF2 drive stopped accepting firmware blocks"
+msgstr "UF2 驱动器已停止接收固件数据块"
 
 #: apps/openhouse-installer/ui.cpp:112
 msgid "GND"

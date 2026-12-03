@@ -4,6 +4,98 @@ msgstr ""
 "Language: tr\n"
 "X-Language-Name: Türkçe\n"
 
+#: apps/openhouse-overlay/driver_check.cpp:105
+msgid "Run the openhouse installer again"
+msgstr ""
+
+#: apps/openhouse-overlay/driver_check.cpp:126
+#: apps/openhouse-overlay/driver_check.cpp:150
+msgid "Couldn't start the installer"
+msgstr ""
+
+#: apps/openhouse-overlay/driver_check.cpp:170
+msgid "A SteamVR update replaced the openhouse driver."
+msgstr ""
+
+#: apps/openhouse-overlay/driver_check.cpp:171
+#, c-format
+msgid "These need a firmware update:\n%s"
+msgstr ""
+
+#: apps/openhouse-overlay/driver_check.cpp:172
+#, c-format
+msgid "openhouse %s is available (you have v%s)."
+msgstr ""
+
+#: apps/openhouse-overlay/driver_check.cpp:175
+#: apps/openhouse-overlay/ui.cpp:543
+msgid "Uninstall openhouse?"
+msgstr "openhouse kaldırılsın mı?"
+
+#: apps/openhouse-overlay/driver_check.cpp:176
+#: apps/openhouse-overlay/ui.cpp:543
+msgid "Fix openhouse?"
+msgstr "openhouse düzeltilsin mi?"
+
+#: apps/openhouse-overlay/driver_check.cpp:177
+#: apps/openhouse-overlay/ui.cpp:543
+msgid "Update the firmware?"
+msgstr "Firmware güncellensin mi?"
+
+#: apps/openhouse-overlay/driver_check.cpp:178
+#: apps/openhouse-overlay/ui.cpp:544
+#, c-format
+msgid "Update openhouse to %s?"
+msgstr "openhouse %s sürümüne güncellensin mi?"
+
+#: apps/openhouse-overlay/driver_check.cpp:180
+msgid "The firmware updater opens on your desktop."
+msgstr ""
+
+#: apps/openhouse-overlay/driver_check.cpp:182
+#, c-format
+msgid "VR will shut down. These will be closed:\n%s"
+msgstr ""
+
+#: apps/openhouse-overlay/driver_check.cpp:183
+msgid "Your room and settings are kept."
+msgstr ""
+
+#: apps/openhouse-overlay/driver_check.cpp:314
+#: apps/openhouse-overlay/driver_check.cpp:315
+#: apps/openhouse-overlay/ui.cpp:466
+#: apps/openhouse-overlay/ui.cpp:470
+msgid "Ignore"
+msgstr "Boş ver"
+
+#: apps/openhouse-overlay/driver_check.cpp:315
+#: apps/openhouse-overlay/driver_check.cpp:319
+#: apps/openhouse-overlay/ui.cpp:503
+#: apps/openhouse-overlay/ui.cpp:555
+msgid "Fix"
+msgstr "Düzelt"
+
+#: apps/openhouse-overlay/driver_check.cpp:315
+#: apps/openhouse-overlay/ui.cpp:501
+#: apps/openhouse-overlay/ui.cpp:505
+msgid "Uninstall openhouse"
+msgstr "openhouse'u kaldır"
+
+#: apps/openhouse-overlay/driver_check.cpp:369
+#: apps/openhouse-overlay/ui.cpp:499
+msgid "A SteamVR update replaced the openhouse driver"
+msgstr "Bir SteamVR güncellemesi openhouse sürücüsünün üstüne yazdı"
+
+#: apps/openhouse-overlay/driver_check.cpp:370
+msgid "Dongle or device firmware needs an update"
+msgstr ""
+
+#: apps/openhouse-overlay/driver_check.cpp:371
+#: apps/openhouse-overlay/ui.cpp:529
+#, c-format
+msgid "openhouse %s is available"
+msgstr "openhouse %s çıktı"
+
 #: apps/openhouse-overlay/ui.cpp:72
 msgid "Controller (left)"
 msgstr "Kontrolcü (sol)"
@@ -188,62 +280,19 @@ msgstr "Klasörü aç"
 msgid "%s available"
 msgstr "%s çıktı"
 
-#: apps/openhouse-overlay/ui.cpp:466
-#: apps/openhouse-overlay/ui.cpp:470
-#: apps/openhouse-overlay/ui.cpp:483
-#: apps/openhouse-overlay/ui.cpp:487
-msgid "Ignore"
-msgstr "Boş ver"
-
 #: apps/openhouse-overlay/ui.cpp:478
 msgid "Firmware update needed"
 msgstr "Firmware güncellemesi lazım"
-
-#: apps/openhouse-overlay/ui.cpp:499
-msgid "A SteamVR update replaced the openhouse driver"
-msgstr "Bir SteamVR güncellemesi openhouse sürücüsünün üstüne yazdı"
-
-#: apps/openhouse-overlay/ui.cpp:501
-#: apps/openhouse-overlay/ui.cpp:505
-msgid "Uninstall openhouse"
-msgstr "openhouse'u kaldır"
-
-#: apps/openhouse-overlay/ui.cpp:503
-#: apps/openhouse-overlay/ui.cpp:555
-msgid "Fix"
-msgstr "Düzelt"
 
 #: apps/openhouse-overlay/ui.cpp:524
 #: apps/openhouse-overlay/ui.cpp:539
 msgid "Confirm"
 msgstr "Onayla"
 
-#: apps/openhouse-overlay/ui.cpp:529
-#, c-format
-msgid "openhouse %s is available"
-msgstr "openhouse %s çıktı"
-
 #: apps/openhouse-overlay/ui.cpp:531
 #, c-format
 msgid "You have v%s"
 msgstr "Sendeki: v%s"
-
-#: apps/openhouse-overlay/ui.cpp:543
-msgid "Uninstall openhouse?"
-msgstr "openhouse kaldırılsın mı?"
-
-#: apps/openhouse-overlay/ui.cpp:543
-msgid "Fix openhouse?"
-msgstr "openhouse düzeltilsin mi?"
-
-#: apps/openhouse-overlay/ui.cpp:543
-msgid "Update the firmware?"
-msgstr "Firmware güncellensin mi?"
-
-#: apps/openhouse-overlay/ui.cpp:544
-#, c-format
-msgid "Update openhouse to %s?"
-msgstr "openhouse %s sürümüne güncellensin mi?"
 
 #: apps/openhouse-overlay/ui.cpp:547
 msgid "The firmware updater opens on your desktop"

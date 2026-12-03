@@ -167,12 +167,12 @@ DBus& D() {
 class Bus {
  public:
   Bus() {
-    if (!D().ok) { error_ = "libdbus-1 not found"; return; }
+    if (!D().ok) { error_ = TR("libdbus-1 not found"); return; }
     DError e;
     D().error_init(&e);
     conn_ = D().bus_get_private(kSystemBus, &e);
     if (!conn_) {
-      error_ = e.message ? e.message : "no system bus";
+      error_ = e.message ? e.message : TR("no system bus");
       D().error_free(&e);
       return;
     }
@@ -193,7 +193,7 @@ class Bus {
   void* Call(const std::string& path, const char* iface, const char* method, const std::function<void(DIter*)>& args,
              int timeoutMs, std::string* error, std::string* errorName = nullptr) {
     void* msg = D().new_method_call("org.bluez", path.c_str(), iface, method);
-    if (!msg) { *error = "out of memory"; return nullptr; }
+    if (!msg) { *error = TR("out of memory"); return nullptr; }
     if (args) {
       DIter it;
       D().iter_init_append(msg, &it);
@@ -204,7 +204,7 @@ class Bus {
     void* reply = D().send_block(conn_, msg, timeoutMs, &e);
     D().message_unref(msg);
     if (!reply) {
-      *error = e.message ? e.message : "D-Bus call failed";
+      *error = e.message ? e.message : TR("D-Bus call failed");
       if (errorName) *errorName = e.name ? e.name : "";
       D().error_free(&e);
     }
@@ -362,7 +362,7 @@ class LinuxLink : public Link {
 
   bool Read(const char*, const char* chr, std::string* out, std::string* error) override {
     const auto c = chars_.find(chr);
-    if (c == chars_.end()) { *error = "no characteristic"; return false; }
+    if (c == chars_.end()) { *error = TR("no characteristic"); return false; }
     void* reply = bus_.Call(c->second, "org.bluez.GattCharacteristic1", "ReadValue",
                             [](DIter* it) { AppendOptions(it, {}); }, 10000, error);
     if (!reply) return false;
@@ -382,7 +382,7 @@ class LinuxLink : public Link {
 
   int Write(const char*, const char* chr, const std::string& data, std::string* error) override {
     const auto c = chars_.find(chr);
-    if (c == chars_.end()) { *error = "no characteristic"; return -1; }
+    if (c == chars_.end()) { *error = TR("no characteristic"); return -1; }
     void* reply = bus_.Call(c->second, "org.bluez.GattCharacteristic1", "WriteValue",
                             [&](DIter* it) {
                               DIter arr;
@@ -469,7 +469,7 @@ std::string McuVersionFor(const std::string& fileName) {
 
 bool FlashBleStation(const BleStation& station, const std::string& image, const std::string& version,
                      const std::function<void(float)>& progress, std::string* error) {
-  if (version.size() != 3) { *error = "bad version"; return false; }
+  if (version.size() != 3) { *error = TR("bad version"); return false; }
   std::unique_ptr<Link> link = MakeLink(station);
   progress(0);
   if (!link->Connect(error)) return false;
