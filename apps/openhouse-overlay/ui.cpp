@@ -948,7 +948,7 @@ static json BleStation(const json& bm, const std::string& serial) {
   if (bm.is_object())
     if (const auto st = bm.find("stations"); st != bm.end() && st->is_array())
       for (const auto& x : *st)
-        if (x.value("serial", std::string()) == serial) return x;
+        if (x.is_object() && x.value("serial", std::string()) == serial) return x;
   return json::object();
 }
 // Its light reaches a device now.
@@ -980,7 +980,8 @@ void Ui::BaseManagementBar() {
   else {
     int found = 0, linked = 0;
     if (const auto st = bm.find("stations"); st != bm.end() && st->is_array())
-      for (const auto& x : *st) { ++found; linked += !x.value("serial", std::string()).empty(); }
+      for (const auto& x : *st)
+        if (x.is_object()) { ++found; linked += !x.value("serial", std::string()).empty(); }
     ImGui::TextDisabled(TR("%d found, %d in this room"), found, linked);
   }
   bool power = bm.value("autoPower", false);
@@ -1124,7 +1125,8 @@ void Ui::Bases() {
   }
   BasePowerControls(*b);
   // Managed: the channel goes through the driver's helper (above), not the overlay's own Bluetooth.
-  if (!BaseManagement(s).value("manage", false)) BaseChannelControls(*b);
+  // (no "baseStations" from an older driver: json's value() throws on anything but an object)
+  if (const json bm = BaseManagement(s); !bm.is_object() || !bm.value("manage", false)) BaseChannelControls(*b);
   ImGui::SeparatorText(TR("Seen by"));
   bool any = false;
   for (const auto& d : s.devices)
@@ -1302,7 +1304,7 @@ void Ui::CheckBaseWaking(const State& s) {
   bool waking = bm.is_object() && bm.value("waking", false);
   if (bm.is_object())
     if (const auto st = bm.find("stations"); st != bm.end() && st->is_array())
-      for (const auto& x : *st) waking |= x.value("busy", false) && x.value("action", std::string()) == "turned on";
+      for (const auto& x : *st) waking |= x.is_object() && x.value("busy", false) && x.value("action", std::string()) == "turned on";
   if (waking && !baseWaking_) alerts_.push_back(TR("Base stations waking up..."));
   baseWaking_ = waking;
 }
