@@ -34,6 +34,22 @@ msgstr ""
 msgid "DEFAULT"
 msgstr ""
 
+#: apps/doorman-dongle-manager/ui.cpp:160
+msgid "excellent"
+msgstr ""
+
+#: apps/doorman-dongle-manager/ui.cpp:160
+msgid "good"
+msgstr ""
+
+#: apps/doorman-dongle-manager/ui.cpp:160
+msgid "fair"
+msgstr ""
+
+#: apps/doorman-dongle-manager/ui.cpp:160
+msgid "weak"
+msgstr ""
+
 #: apps/doorman-dongle-manager/ui.cpp:344
 msgid "Unknown device"
 msgstr ""

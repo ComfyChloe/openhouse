@@ -18,6 +18,7 @@
 #include <ctime>
 #include <cfloat>
 #include <cstdio>
+#include <cstring>
 #include <fstream>
 #include <cstdlib>
 
@@ -366,31 +367,20 @@ ImU32 TintColor(Tint t) {
 int WrapText(ImDrawList* dl, ImVec2 topLeft, float width, ImU32 col, const char* text, bool centred = true) {
   ImFont* f = ImGui::GetFont();
   const float size = ImGui::GetFontSize();
-  const std::string all = text;
-  std::string line;
-  float y = topLeft.y;
+  const char* end = text + std::strlen(text);
   int lines = 0;
-  const auto flush = [&] {
-    if (dl) {
-      const float w = ImGui::CalcTextSize(line.c_str()).x;
-      dl->AddText(f, size, ImVec2(topLeft.x + (centred ? (width - w) / 2 : 0), y), col, line.c_str());
+  while (text < end) {
+    const char* lineEnd = f->CalcWordWrapPosition(size, text, end, width);
+    if (dl && lineEnd > text) {
+      const float w = ImGui::CalcTextSize(text, lineEnd).x;
+      const float x = centred ? std::max(0.f, (width - w) / 2) : 0;
+      dl->AddText(f, size, ImVec2(topLeft.x + x, topLeft.y + lines * size * 1.25f), col, text, lineEnd);
     }
-    y += size * 1.25f;
     ++lines;
-    line.clear();
-  };
-  size_t i = 0;
-  while (i <= all.size()) {
-    size_t j = all.find_first_of(" \n", i);
-    if (j == std::string::npos) j = all.size();
-    const std::string word = all.substr(i, j - i);
-    const std::string next = line.empty() ? word : line + " " + word;
-    if (!line.empty() && ImGui::CalcTextSize(next.c_str()).x > width) { flush(); line = word; }
-    else line = next;
-    if (j < all.size() && all[j] == '\n') flush();
-    i = j + 1;
+    text = lineEnd;
+    while (text < end && (*text == ' ' || *text == '\t')) ++text;
+    if (text < end && *text == '\n') ++text;
   }
-  if (!line.empty()) flush();
   return lines;
 }
 
@@ -1178,7 +1168,9 @@ bool Ui::RuntimesClosed() {
   }
   std::string list;
   for (const auto& n : running_) list += (list.empty() ? "" : ", ") + n;
+  ImGui::PushTextWrapPos(0);
   ImGui::TextColored(kWarn, TR("Close these first: %s"), list.c_str());
+  ImGui::PopTextWrapPos();
   ImGui::BeginDisabled(closeJob_.Running());
   if (BigButton(closeJob_.Running() ? TR("Closing...") : TR("Close them"))) {
     closeJob_.Start([](Job& j) {
