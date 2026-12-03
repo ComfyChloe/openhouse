@@ -320,36 +320,36 @@ msgstr "Repeater'lar"
 
 #: src/common/slimevr_flash.hpp:82
 msgid "couldn't determine SoftDevice layout from INFO_UF2.TXT; refusing to flash"
-msgstr ""
+msgstr "INFO_UF2.TXT'den SoftDevice düzeni anlaşılamadı, yüklenmiyor"
 
 #: src/common/slimevr_flash.hpp:88
 msgid "this board has no packaged SoftDevice firmware variant; refusing to flash"
-msgstr ""
+msgstr "Bu kart için paketlenmiş SoftDevice'lı firmware yok, yüklenmiyor"
 
 #: src/common/slimevr_flash.hpp:89
 msgid "this board has no packaged non-SoftDevice firmware variant; refusing to flash"
-msgstr ""
+msgstr "Bu kart için paketlenmiş SoftDevice'sız firmware yok, yüklenmiyor"
 
 #: src/common/slimevr_flash.hpp:100
 #, c-format
 msgid "no verified install layout for %s on %s"
-msgstr ""
+msgstr "%s için %s üzerinde doğrulanmış kurulum düzeni yok"
 
 #: src/common/slimevr_flash.hpp:137
 msgid "multiple UF2 bootloaders appeared at once; disconnect other dongles and try again"
-msgstr ""
+msgstr "Aynı anda birden fazla UF2 bootloader çıktı, diğer dongle'ları çıkarıp tekrar dene"
 
 #: src/common/slimevr_flash.hpp:142
 msgid "UF2 bootloader SoC does not match the selected receiver PCB; refusing to flash"
-msgstr ""
+msgstr "UF2 bootloader'ın SoC'u seçilen alıcı kartıyla uyuşmuyor, yüklenmiyor"
 
 #: src/common/slimevr_flash.hpp:184
 msgid "multiple Nordic DFU bootloaders appeared at once; disconnect other dongles and try again"
-msgstr ""
+msgstr "Aynı anda birden fazla Nordic DFU bootloader çıktı, diğer dongle'ları çıkarıp tekrar dene"
 
 #: src/common/slimevr_flash.hpp:204
 msgid "couldn't read a USB serial or physical port for this bootloader; refusing to flash because the receiver can't be verified after restart"
-msgstr ""
+msgstr "Bu bootloader'ın USB seri numarası ya da fiziksel portu okunamadı, alıcı yeniden başladıktan sonra doğrulanamayacağı için yüklenmiyor"
 
 #: src/common/ui_language.hpp:31
 #: src/common/ui_language.hpp:38

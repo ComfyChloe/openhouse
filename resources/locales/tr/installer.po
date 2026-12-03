@@ -19,19 +19,19 @@ msgstr "bu base station'ın Bluetooth firmware'i bunu yapamıyor (HTC'ninki laz�
 
 #: apps/openhouse-installer/base_bluetooth.cpp:170
 msgid "libdbus-1 not found"
-msgstr ""
+msgstr "libdbus-1 bulunamadı"
 
 #: apps/openhouse-installer/base_bluetooth.cpp:175
 msgid "no system bus"
-msgstr ""
+msgstr "Sistem bus'ı yok"
 
 #: apps/openhouse-installer/base_bluetooth.cpp:196
 msgid "out of memory"
-msgstr ""
+msgstr "Bellek yetmedi"
 
 #: apps/openhouse-installer/base_bluetooth.cpp:207
 msgid "D-Bus call failed"
-msgstr ""
+msgstr "D-Bus çağrısı başarısız oldu"
 
 #: apps/openhouse-installer/base_bluetooth.cpp:359
 msgid "the base station's update service wasn't found"
@@ -40,7 +40,7 @@ msgstr "base station'ın güncelleme servisi bulunamadı"
 #: apps/openhouse-installer/base_bluetooth.cpp:365
 #: apps/openhouse-installer/base_bluetooth.cpp:385
 msgid "no characteristic"
-msgstr ""
+msgstr "Characteristic yok"
 
 #: apps/openhouse-installer/base_bluetooth.cpp:434
 msgid "the base station wasn't found"
@@ -56,50 +56,50 @@ msgstr "base station ile bağlantı koptu"
 
 #: apps/openhouse-installer/base_bluetooth.cpp:472
 msgid "bad version"
-msgstr ""
+msgstr "Hatalı sürüm"
 
 #: apps/openhouse-installer/drives.cpp:196
 msgid "it's too small to be base station firmware"
-msgstr ""
+msgstr "Base station firmware'i olamayacak kadar küçük"
 
 #: apps/openhouse-installer/drives.cpp:197
 msgid "it's larger than the base station's 128 KiB flash"
-msgstr ""
+msgstr "Base station'ın 128 KiB'lık flash'ından büyük"
 
 #: apps/openhouse-installer/drives.cpp:205
 msgid "its vector checksum is wrong (it isn't base station firmware)"
-msgstr ""
+msgstr "Vektör checksum'ı yanlış (base station firmware'i değil)"
 
 #: apps/openhouse-installer/drives.cpp:210
 msgid "it would lock the base station's bootloader"
-msgstr ""
+msgstr "Base station'ın bootloader'ını kilitlerdi"
 
 #: apps/openhouse-installer/drives.cpp:220
 #: apps/openhouse-installer/drives.cpp:237
 msgid "couldn't open the base station's firmware.bin for writing"
-msgstr ""
+msgstr "Base station'ın firmware.bin dosyası yazmak için açılamadı"
 
 #: apps/openhouse-installer/drives.cpp:254
 msgid "writing to the base station failed"
-msgstr ""
+msgstr "Base station'a yazılamadı"
 
 #: apps/openhouse-installer/drives.cpp:330
 #, c-format
 msgid "couldn't read install.uf2 from %s"
-msgstr ""
+msgstr "%s içinden install.uf2 okunamadı"
 
 #: apps/openhouse-installer/drives.cpp:334
 #, c-format
 msgid "invalid UF2 image in %s"
-msgstr ""
+msgstr "%s içindeki UF2 dosyası geçersiz"
 
 #: apps/openhouse-installer/drives.cpp:339
 msgid "couldn't write to the dongle's drive"
-msgstr ""
+msgstr "Dongle'ın sürücüsüne yazılamadı"
 
 #: apps/openhouse-installer/drives.cpp:346
 msgid "the UF2 drive stopped accepting firmware blocks"
-msgstr ""
+msgstr "UF2 sürücüsü firmware bloklarını almayı bıraktı"
 
 #: apps/openhouse-installer/ui.cpp:112
 msgid "GND"

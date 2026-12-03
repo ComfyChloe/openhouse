@@ -15,7 +15,7 @@ msgstr "Cihazlarının radyo firmware'i güncelleniyor"
 #: apps/openhouse-updater/ui.cpp:327
 #, c-format
 msgid "%s is missing next to the app"
-msgstr ""
+msgstr "%s uygulamanın yanında yok"
 
 #: apps/openhouse-updater/ui.cpp:377
 msgid "The dongle's firmware is missing next to the app"

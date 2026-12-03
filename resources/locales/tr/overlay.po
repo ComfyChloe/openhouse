@@ -6,26 +6,26 @@ msgstr ""
 
 #: apps/openhouse-overlay/driver_check.cpp:105
 msgid "Run the openhouse installer again"
-msgstr ""
+msgstr "openhouse kurulum aracını tekrar çalıştır"
 
 #: apps/openhouse-overlay/driver_check.cpp:126
 #: apps/openhouse-overlay/driver_check.cpp:150
 msgid "Couldn't start the installer"
-msgstr ""
+msgstr "Kurulum aracı başlatılamadı"
 
 #: apps/openhouse-overlay/driver_check.cpp:170
 msgid "A SteamVR update replaced the openhouse driver."
-msgstr ""
+msgstr "Bir SteamVR güncellemesi openhouse sürücüsünün yerini aldı."
 
 #: apps/openhouse-overlay/driver_check.cpp:171
 #, c-format
 msgid "These need a firmware update:\n%s"
-msgstr ""
+msgstr "Bunların firmware güncellemesi lazım:\n%s"
 
 #: apps/openhouse-overlay/driver_check.cpp:172
 #, c-format
 msgid "openhouse %s is available (you have v%s)."
-msgstr ""
+msgstr "openhouse %s çıktı (sende v%s var)."
 
 #: apps/openhouse-overlay/driver_check.cpp:175
 #: apps/openhouse-overlay/ui.cpp:543
@@ -50,16 +50,16 @@ msgstr "openhouse %s sürümüne güncellensin mi?"
 
 #: apps/openhouse-overlay/driver_check.cpp:180
 msgid "The firmware updater opens on your desktop."
-msgstr ""
+msgstr "Firmware güncelleyici masaüstünde açılacak."
 
 #: apps/openhouse-overlay/driver_check.cpp:182
 #, c-format
 msgid "VR will shut down. These will be closed:\n%s"
-msgstr ""
+msgstr "VR kapanacak. Bunlar kapatılacak:\n%s"
 
 #: apps/openhouse-overlay/driver_check.cpp:183
 msgid "Your room and settings are kept."
-msgstr ""
+msgstr "Odan ve ayarların silinmez."
 
 #: apps/openhouse-overlay/driver_check.cpp:314
 #: apps/openhouse-overlay/driver_check.cpp:315
@@ -88,7 +88,7 @@ msgstr "Bir SteamVR güncellemesi openhouse sürücüsünün üstüne yazdı"
 
 #: apps/openhouse-overlay/driver_check.cpp:370
 msgid "Dongle or device firmware needs an update"
-msgstr ""
+msgstr "Dongle ya da cihaz firmware'inin güncellenmesi lazım"
 
 #: apps/openhouse-overlay/driver_check.cpp:371
 #: apps/openhouse-overlay/ui.cpp:529

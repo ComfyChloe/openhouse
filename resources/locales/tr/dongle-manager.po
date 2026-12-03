@@ -6,76 +6,76 @@ msgstr ""
 
 #: apps/doorman-dongle-manager/dongle.cpp:101
 msgid "Name saved on the dongle"
-msgstr ""
+msgstr "İsim dongle'a kaydedildi"
 
 #: apps/doorman-dongle-manager/dongle.cpp:101
 msgid "the dongle didn't take the name"
-msgstr ""
+msgstr "Dongle ismi almadı"
 
 #: apps/doorman-dongle-manager/dongle.cpp:825
 msgid "the repeater didn't answer (update its firmware by cable once)"
-msgstr ""
+msgstr "Repeater cevap vermedi (firmware'ini bir kere kabloyla güncelle)"
 
 #: apps/doorman-dongle-manager/dongle.cpp:852
 msgid "the new firmware didn't check out; it keeps its firmware"
-msgstr ""
+msgstr "Yeni firmware doğrulanamadı, eski firmware'i kalıyor"
 
 #: apps/doorman-dongle-manager/dongle.cpp:853
 msgid "Done: the repeater restarts with the new firmware"
-msgstr ""
+msgstr "Tamam: repeater yeni firmware ile yeniden başlıyor"
 
 #: apps/doorman-dongle-manager/dongle.cpp:923
 #: apps/doorman-dongle-manager/dongle.cpp:935
 #: apps/doorman-dongle-manager/dongle.cpp:943
 #: apps/doorman-dongle-manager/dongle.cpp:951
 msgid "the dongle didn't answer"
-msgstr ""
+msgstr "Dongle cevap vermedi"
 
 #: apps/doorman-dongle-manager/dongle.cpp:935
 msgid "Pairing stopped"
-msgstr ""
+msgstr "Eşleştirme durduruldu"
 
 #: apps/doorman-dongle-manager/dongle.cpp:943
 msgid "Every slot unpaired"
-msgstr ""
+msgstr "Bütün slotların eşleşmesi kaldırıldı"
 
 #: apps/doorman-dongle-manager/dongle.cpp:943
 #, c-format
 msgid "Slot %d unpaired"
-msgstr ""
+msgstr "Slot %d'nin eşleşmesi kaldırıldı"
 
 #: apps/doorman-dongle-manager/dongle.cpp:951
 #, c-format
 msgid "Power off sent to slot %d"
-msgstr ""
+msgstr "Slot %d'ye kapatma gönderildi"
 
 #: apps/doorman-dongle-manager/dongle.cpp:1227
 msgid "Dongle restarting"
-msgstr ""
+msgstr "Dongle yeniden başlıyor"
 
 #: apps/doorman-dongle-manager/dongle.cpp:1234
 msgid "Dongle in update mode"
-msgstr ""
+msgstr "Dongle güncelleme modunda"
 
 #: apps/doorman-dongle-manager/dongle.cpp:1246
 msgid "the dongle didn't start the update"
-msgstr ""
+msgstr "Dongle güncellemeyi başlatmadı"
 
 #: apps/doorman-dongle-manager/dongle.cpp:1250
 msgid "writing failed"
-msgstr ""
+msgstr "Yazılamadı"
 
 #: apps/doorman-dongle-manager/dongle.cpp:1253
 msgid "the new firmware didn't check out"
-msgstr ""
+msgstr "Yeni firmware doğrulanamadı"
 
 #: apps/doorman-dongle-manager/dongle.cpp:1254
 msgid "Done: the dongle restarts with the new firmware"
-msgstr ""
+msgstr "Tamam: dongle yeni firmware ile yeniden başlıyor"
 
 #: apps/doorman-dongle-manager/dongle.cpp:1280
 msgid "the device didn't answer (is it on?)"
-msgstr ""
+msgstr "Cihaz cevap vermedi (açık mı?)"
 
 #: apps/doorman-dongle-manager/ui.cpp:50
 msgid "Classic"
@@ -111,19 +111,19 @@ msgstr "VARSAYILAN"
 
 #: apps/doorman-dongle-manager/ui.cpp:160
 msgid "excellent"
-msgstr ""
+msgstr "çok iyi"
 
 #: apps/doorman-dongle-manager/ui.cpp:160
 msgid "good"
-msgstr ""
+msgstr "iyi"
 
 #: apps/doorman-dongle-manager/ui.cpp:160
 msgid "fair"
-msgstr ""
+msgstr "idare eder"
 
 #: apps/doorman-dongle-manager/ui.cpp:160
 msgid "weak"
-msgstr ""
+msgstr "zayıf"
 
 #: apps/doorman-dongle-manager/ui.cpp:344
 msgid "Unknown device"
@@ -1184,6 +1184,10 @@ msgstr ""
 "Son cevap %s\n"
 "Sorulan %.0f/sn\n"
 "Cevaplanan %.0f/sn\n"
+"Alınan %.0f/sn%s%s%s\n"
+"Son cevap %s\n"
+"Sorulan %.0f/sn\n"
+"Cevaplanan %.0f/sn\n"
 "Alınan %.0f/sn%s%s"
 
 #: apps/doorman-dongle-manager/ui.cpp:2528
@@ -1191,6 +1195,9 @@ msgstr ""
 msgid "\nJoined on its own\nHears the main at %d dBm\nHeard at %d dBm%s"
 msgstr ""
 "\n"
+"Kendiliğinden katıldı\n"
+"Ana dongle'ı %d dBm duyuyor\n"
+"%d dBm ile duyuluyor%s\n"
 "Kendi kendine katıldı\n"
 "Anayı %d dBm'de duyuyor\n"
 "O %d dBm'de duyuluyor%s"
@@ -1279,6 +1286,10 @@ msgstr "LED"
 msgid "Channel %d\n%.0f cycles/s\nAsked %.0f/s\nAnswered %.0f/s\nNet 0x%08X"
 msgstr ""
 "Kanal %d\n"
+"%.0f döngü/sn\n"
+"Sorulan %.0f/sn\n"
+"Cevaplanan %.0f/sn\n"
+"Ağ 0x%08XKanal %d\n"
 "%.0f döngü/sn\n"
 "Sorulan %.0f/sn\n"
 "Cevaplanan %.0f/sn\n"
@@ -1402,6 +1413,10 @@ msgstr "%.0f sn önce okundu"
 msgid "%d  %s\nSlot width %s\nExchange %s\nLongest %s\nAnswer up to %d B"
 msgstr ""
 "%d  %s\n"
+"Slot genişliği %s\n"
+"Alışveriş %s\n"
+"En uzun %s\n"
+"Cevap en fazla %d B%d  %s\n"
 "Slot genişliği %s\n"
 "Alışveriş %s\n"
 "En uzun %s\n"
