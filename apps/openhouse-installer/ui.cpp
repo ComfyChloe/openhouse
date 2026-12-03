@@ -2006,7 +2006,7 @@ void Ui::DonglePage() {
     }
     case DongleStep::IndexWarning: {
       Warning(TR("ONLY for the Valve Index!"),
-              TR("This is not fully tested and will probably brick any headset other than the Valve Index.\n"
+              TR("It can brick any headset other than the Valve Index.\n"
               "Do not use it if you are not certain you want to flash your Index, or if you use a wired headset other than the Index!"));
       ImGui::Spacing();
       ImGui::Checkbox(TR("I understand, this is a Valve Index"), &confirmedIndex_);
@@ -2126,7 +2126,6 @@ void Ui::DonglePage() {
         ImGui::TextColored(kWarn, TR("Only for the Valve Index. Don't use it on any other headset"));
         if (!indexRestoreOnly_)
         {
-          ImGui::TextColored(kWarn, TR("A dongle is safer than the Index"));
           ImGui::TextColored(kWarn, TR("You can restore it from Restore Firmware"));
         }
         ImGui::Spacing();
@@ -2202,11 +2201,11 @@ void Ui::DonglePage() {
           ImGui::PushTextWrapPos(fs * 30);
           ImGui::TextColored(kWarn, TR("This is only for the Valve Index, not for any other headset."));
           if (indexRestore_)
-            ImGui::TextUnformatted(TR("The radio gets SteamVR's firmware back. If it fails, the headset has to be opened to fix it. Continue?"));
+            ImGui::TextUnformatted(TR("The radio gets SteamVR's firmware back. If it's interrupted, just do it again. Continue?"));
           else {
-            ImGui::TextColored(kBad, TR("Not tested on other headsets: it will likely brick them"));
+            ImGui::TextColored(kBad, TR("Don't use it on other headsets: it can brick them"));
             ImGui::TextUnformatted(TR("SteamVR can't turn base stations on and off through the headset afterwards."));
-            ImGui::TextUnformatted(TR("A dongle is safer. If it fails, the headset has to be opened to fix it. Continue?"));
+            ImGui::TextUnformatted(TR("If it's interrupted, just flash it again. Continue?"));
           }
           ImGui::PopTextWrapPos();
           ImGui::Spacing();
