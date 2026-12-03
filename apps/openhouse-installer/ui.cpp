@@ -18,6 +18,7 @@
 #include <ctime>
 #include <cfloat>
 #include <cstdio>
+#include <cstring>
 #include <fstream>
 #include <cstdlib>
 
@@ -366,31 +367,20 @@ ImU32 TintColor(Tint t) {
 int WrapText(ImDrawList* dl, ImVec2 topLeft, float width, ImU32 col, const char* text, bool centred = true) {
   ImFont* f = ImGui::GetFont();
   const float size = ImGui::GetFontSize();
-  const std::string all = text;
-  std::string line;
-  float y = topLeft.y;
+  const char* end = text + std::strlen(text);
   int lines = 0;
-  const auto flush = [&] {
-    if (dl) {
-      const float w = ImGui::CalcTextSize(line.c_str()).x;
-      dl->AddText(f, size, ImVec2(topLeft.x + (centred ? (width - w) / 2 : 0), y), col, line.c_str());
+  while (text < end) {
+    const char* lineEnd = f->CalcWordWrapPosition(size, text, end, width);
+    if (dl && lineEnd > text) {
+      const float w = ImGui::CalcTextSize(text, lineEnd).x;
+      const float x = centred ? std::max(0.f, (width - w) / 2) : 0;
+      dl->AddText(f, size, ImVec2(topLeft.x + x, topLeft.y + lines * size * 1.25f), col, text, lineEnd);
     }
-    y += size * 1.25f;
     ++lines;
-    line.clear();
-  };
-  size_t i = 0;
-  while (i <= all.size()) {
-    size_t j = all.find_first_of(" \n", i);
-    if (j == std::string::npos) j = all.size();
-    const std::string word = all.substr(i, j - i);
-    const std::string next = line.empty() ? word : line + " " + word;
-    if (!line.empty() && ImGui::CalcTextSize(next.c_str()).x > width) { flush(); line = word; }
-    else line = next;
-    if (j < all.size() && all[j] == '\n') flush();
-    i = j + 1;
+    text = lineEnd;
+    while (text < end && (*text == ' ' || *text == '\t')) ++text;
+    if (text < end && *text == '\n') ++text;
   }
-  if (!line.empty()) flush();
   return lines;
 }
 
@@ -1178,7 +1168,9 @@ bool Ui::RuntimesClosed() {
   }
   std::string list;
   for (const auto& n : running_) list += (list.empty() ? "" : ", ") + n;
+  ImGui::PushTextWrapPos(0);
   ImGui::TextColored(kWarn, TR("Close these first: %s"), list.c_str());
+  ImGui::PopTextWrapPos();
   ImGui::BeginDisabled(closeJob_.Running());
   if (BigButton(closeJob_.Running() ? TR("Closing...") : TR("Close them"))) {
     closeJob_.Start([](Job& j) {
@@ -1248,12 +1240,13 @@ void Ui::Home() {
   const std::vector<TileSpec> tiles{
       replaced ? TileSpec{Icon::Wrench, TR("Repair Driver"), installSub.c_str(), Tint::Yellow}
                : TileSpec{installed ? (newer ? Icon::Download : Icon::Refresh) : Icon::Download,
-                          installed ? (newer ? TR("Update Driver") : TR("Reinstall Driver")) : TR("Install Driver"), installSub.c_str(),
+                          installed ? (newer ? TR("Update Driver") : TRC("home tile", "Reinstall Driver")) : TR("Install Driver"),
+                          installSub.c_str(),
                           installed && !newer ? Tint::Yellow : Tint::Green},
-      {Icon::Trash, TR("Uninstall Driver"),
+      {Icon::Trash, TRC("home tile", "Uninstall Driver"),
        replaced ? TR("Cleans up what's left of openhouse") : installed ? TR("Puts the SteamVR Lighthouse driver back") : TR("openhouse isn't installed"), Tint::Red},
       {Icon::Settings, TR("Tools"), TR("Dongle manager and device converter")},
-      {Icon::Chip, TR("Install or Update Firmware"), TR("For base stations, dongles, trackers and controllers")},
+      {Icon::Chip, TRC("home tile", "Install or Update Firmware"), TR("For base stations, dongles, trackers and controllers")},
       {Icon::Restore, TR("Restore Firmware"), TR("Puts the original firmware back")},
       {Icon::Dongle, TR("Update Dongles"), dongleSub, outdated ? Tint::Yellow : Tint::None}};
   switch (TileRows(tiles, {false, !installed && !replaced, false, false, false, false})) {

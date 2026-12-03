@@ -262,8 +262,8 @@ msgstr "Sürücüyü onar"
 msgid "Update Driver"
 msgstr "Sürücüyü güncelle"
 
-#: apps/openhouse-installer/ui.cpp:1251
-#: apps/openhouse-installer/ui.cpp:1303
+#: apps/openhouse-installer/ui.cpp:1243
+msgctxt "home tile"
 msgid "Reinstall Driver"
 msgstr "Sürücüyü yeniden kur"
 
@@ -272,8 +272,8 @@ msgstr "Sürücüyü yeniden kur"
 msgid "Install Driver"
 msgstr "Sürücüyü kur"
 
-#: apps/openhouse-installer/ui.cpp:1253
-#: apps/openhouse-installer/ui.cpp:1312
+#: apps/openhouse-installer/ui.cpp:1246
+msgctxt "home tile"
 msgid "Uninstall Driver"
 msgstr "Sürücüyü kaldır"
 
@@ -299,8 +299,8 @@ msgstr "Araçlar"
 msgid "Dongle manager and device converter"
 msgstr "Dongle yöneticisi ve cihaz dönüştürücü"
 
-#: apps/openhouse-installer/ui.cpp:1256
-#: apps/openhouse-installer/ui.cpp:1497
+#: apps/openhouse-installer/ui.cpp:1249
+msgctxt "home tile"
 msgid "Install or Update Firmware"
 msgstr "Firmware kur ya da güncelle"
 
@@ -346,6 +346,10 @@ msgstr "Kur"
 #: apps/openhouse-installer/ui.cpp:1302
 msgid "Repair"
 msgstr "Onar"
+
+#: apps/openhouse-installer/ui.cpp:1296
+msgid "Reinstall Driver"
+msgstr "Sürücüyü yeniden kur"
 
 #: apps/openhouse-installer/ui.cpp:1304
 msgid "Installing openhouse..."
@@ -396,6 +400,10 @@ msgstr "Yeniden kurulum olmadı"
 #: apps/openhouse-installer/ui.cpp:1308
 msgid "Repair failed"
 msgstr "Onarım olmadı"
+
+#: apps/openhouse-installer/ui.cpp:1305
+msgid "Uninstall Driver"
+msgstr "Sürücüyü kaldır"
 
 #: apps/openhouse-installer/ui.cpp:1320
 msgid "openhouse has been uninstalled"
@@ -500,6 +508,10 @@ msgstr "Başlıyor"
 #: apps/openhouse-installer/ui.cpp:1493
 msgid "Only if your devices already run Doorman radio firmware and are paired to a Doorman dongle"
 msgstr "Sadece cihazlarında zaten Doorman radyo firmware'i varsa ve bir Doorman dongle'a eşleşmişlerse"
+
+#: apps/openhouse-installer/ui.cpp:1490
+msgid "Install or Update Firmware"
+msgstr "Firmware kur ya da güncelle"
 
 #: apps/openhouse-installer/ui.cpp:1499
 #: apps/openhouse-installer/ui.cpp:1615

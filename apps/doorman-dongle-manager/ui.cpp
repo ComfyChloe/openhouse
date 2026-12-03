@@ -157,7 +157,7 @@ ImVec4 RssiColor(int rssi) {
 
 const char* SignalWord(int rssi) {
   if (!rssi) return "-";
-  return rssi > -55 ? "excellent" : rssi > -65 ? "good" : rssi > -78 ? "fair" : "weak";
+  return rssi > -55 ? TR("excellent") : rssi > -65 ? TR("good") : rssi > -78 ? TR("fair") : TR("weak");
 }
 
 int Bars(int rssi) { return !rssi ? 0 : rssi > -55 ? 4 : rssi > -65 ? 3 : rssi > -78 ? 2 : 1; }
@@ -890,10 +890,14 @@ void Ui::Radio(const DongleState& d) {
   Title(TR("Radio"), lh::ui::Icon::Wireless);
   // every slot, one row each
   if (ImGui::BeginTable("radio", 9, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp)) {
-    ImGui::TableSetupColumn(TR("Slot"), ImGuiTableColumnFlags_WidthFixed, ImGui::GetFontSize() * 3);
+    const float fs = ImGui::GetFontSize();
+    const char* slot = TR("Slot");
+    ImGui::TableSetupColumn(slot, ImGuiTableColumnFlags_WidthFixed, std::max(fs * 3, ImGui::CalcTextSize(slot).x));
     ImGui::TableSetupColumn(TR("Device"));
-    for (const char* c : {TR("Polls/s"), TR("Loss"), TR("Resent/s"), TR("Frames/s"), TR("Data"), TR("On air"), TR("Signal d / t")})
-      ImGui::TableSetupColumn(c, ImGuiTableColumnFlags_WidthFixed, ImGui::GetFontSize() * (c[0] == 'S' ? 7.5f : 5.2f));
+    for (const char* c : {TR("Polls/s"), TR("Loss"), TR("Resent/s"), TR("Frames/s"), TR("Data"), TR("On air")})
+      ImGui::TableSetupColumn(c, ImGuiTableColumnFlags_WidthFixed, std::max(fs * 5.2f, ImGui::CalcTextSize(c).x));
+    const char* signal = TR("Signal d / t");
+    ImGui::TableSetupColumn(signal, ImGuiTableColumnFlags_WidthFixed, std::max(fs * 7.5f, ImGui::CalcTextSize(signal).x));
     ImGui::TableHeadersRow();
     for (int i = 0; i < d.slotCount; ++i) {
       const auto& s = d.slots[i];
@@ -924,7 +928,7 @@ void Ui::Radio(const DongleState& d) {
   const auto& s = d.slots[selectedSlot_];
   ImGui::Spacing();
   char head[160];
-  std::snprintf(head, sizeof head, TR("Slot %d: %s"), selectedSlot_, s.used ? DeviceLabel(s).c_str() : "empty");
+  std::snprintf(head, sizeof head, TR("Slot %d: %s"), selectedSlot_, s.used ? DeviceLabel(s).c_str() : TR("Empty"));
   ImGui::SeparatorText(head);
   if (!s.active) { ImGui::TextDisabled(s.used ? TR("Not connected") : TR("Nothing paired")); return; }
   const float gap = ImGui::GetStyle().ItemSpacing.x;

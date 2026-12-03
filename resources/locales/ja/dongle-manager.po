@@ -1,0 +1,1543 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: ja\n"
+"X-Language-Name: 日本語\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: apps/doorman-dongle-manager/ui.cpp:50
+msgid "Classic"
+msgstr "クラシック"
+
+#: apps/doorman-dongle-manager/ui.cpp:50
+msgid "Adaptive"
+msgstr "アダプティブ"
+
+#: apps/doorman-dongle-manager/ui.cpp:50
+msgid "Custom"
+msgstr "カスタム"
+
+#: apps/doorman-dongle-manager/ui.cpp:51
+msgid "Everyday use"
+msgstr "通常使用"
+
+#: apps/doorman-dongle-manager/ui.cpp:51
+msgid "Troubleshooting"
+msgstr "トラブルシューティング"
+
+#: apps/doorman-dongle-manager/ui.cpp:52
+msgid "1 Classic"
+msgstr "1 クラシック"
+
+#: apps/doorman-dongle-manager/ui.cpp:52
+msgid "3 Adaptive"
+msgstr "3 アダプティブ"
+
+#: apps/doorman-dongle-manager/ui.cpp:56
+msgid "DEFAULT"
+msgstr "デフォルト"
+
+#: apps/doorman-dongle-manager/ui.cpp:160
+msgid "excellent"
+msgstr "非常に良好"
+
+#: apps/doorman-dongle-manager/ui.cpp:160
+msgid "good"
+msgstr "良好"
+
+#: apps/doorman-dongle-manager/ui.cpp:160
+msgid "fair"
+msgstr "やや弱い"
+
+#: apps/doorman-dongle-manager/ui.cpp:160
+msgid "weak"
+msgstr "弱い"
+
+#: apps/doorman-dongle-manager/ui.cpp:344
+msgid "Unknown device"
+msgstr "不明なデバイス"
+
+#: apps/doorman-dongle-manager/ui.cpp:436
+#, c-format
+msgid "Can't use this dongle: %s"
+msgstr "このドングルを使用できません：%s"
+
+#: apps/doorman-dongle-manager/ui.cpp:467
+#: apps/doorman-dongle-manager/ui.cpp:2250
+#: apps/doorman-dongle-manager/ui.cpp:2441
+#: apps/doorman-dongle-manager/ui.cpp:2695
+msgid "MAIN"
+msgstr "メイン"
+
+#: apps/doorman-dongle-manager/ui.cpp:467
+#: apps/doorman-dongle-manager/ui.cpp:3336
+msgid "REPEATER"
+msgstr "リピーター"
+
+#: apps/doorman-dongle-manager/ui.cpp:467
+#: apps/doorman-dongle-manager/ui.cpp:2265
+msgid "SPARE"
+msgstr "スペア"
+
+#: apps/doorman-dongle-manager/ui.cpp:504
+msgid "LIVE"
+msgstr "通信中"
+
+#: apps/doorman-dongle-manager/ui.cpp:505
+msgid "STANDBY"
+msgstr "待機中"
+
+#: apps/doorman-dongle-manager/ui.cpp:506
+msgid "WEAK"
+msgstr "信号弱"
+
+#: apps/doorman-dongle-manager/ui.cpp:507
+msgid "NO ANSWER"
+msgstr "応答なし"
+
+#: apps/doorman-dongle-manager/ui.cpp:508
+#: apps/doorman-dongle-manager/ui.cpp:2507
+#: apps/doorman-dongle-manager/ui.cpp:2612
+msgid "OFF"
+msgstr "オフ"
+
+#: apps/doorman-dongle-manager/ui.cpp:530
+msgid "Dongle manager"
+msgstr "ドングルマネージャー"
+
+#: apps/doorman-dongle-manager/ui.cpp:564
+#: apps/doorman-dongle-manager/ui.cpp:721
+#: apps/doorman-dongle-manager/ui.cpp:868
+msgid "Slots"
+msgstr "スロット"
+
+#: apps/doorman-dongle-manager/ui.cpp:565
+#: apps/doorman-dongle-manager/ui.cpp:890
+msgid "Radio"
+msgstr "無線"
+
+#: apps/doorman-dongle-manager/ui.cpp:565
+#: apps/doorman-dongle-manager/ui.cpp:1022
+msgid "Channels"
+msgstr "チャンネル"
+
+#: apps/doorman-dongle-manager/ui.cpp:566
+#: apps/doorman-dongle-manager/ui.cpp:763
+#: apps/doorman-dongle-manager/ui.cpp:2993
+msgid "Timing"
+msgstr "タイミング"
+
+#: apps/doorman-dongle-manager/ui.cpp:567
+#: apps/doorman-dongle-manager/ui.cpp:3362
+#: apps/doorman-dongle-manager/ui.cpp:3374
+msgid "Firmware"
+msgstr "ファームウェア"
+
+#: apps/doorman-dongle-manager/ui.cpp:596
+msgid "Dongle connected"
+msgstr "ドングル接続済み"
+
+#: apps/doorman-dongle-manager/ui.cpp:596
+msgid "No dongle"
+msgstr "ドングル未接続"
+
+#: apps/doorman-dongle-manager/ui.cpp:598
+msgid "Driver running"
+msgstr "ドライバー稼働中"
+
+#: apps/doorman-dongle-manager/ui.cpp:598
+msgid "Driver not running"
+msgstr "ドライバー未稼働"
+
+#: apps/doorman-dongle-manager/ui.cpp:606
+#: apps/doorman-dongle-manager/ui.cpp:3548
+#, c-format
+msgid "openhouse %s"
+msgstr "openhouse %s"
+
+#: apps/doorman-dongle-manager/ui.cpp:620
+msgid "No Doorman Dongle"
+msgstr "Doorman ドングルがありません"
+
+#: apps/doorman-dongle-manager/ui.cpp:621
+msgid "Plug in a Doorman Dongle"
+msgstr "Doorman ドングルを接続してください"
+
+#: apps/doorman-dongle-manager/ui.cpp:624
+msgid "Needs the openhouse udev rule (see the README)"
+msgstr "openhouse の udev ルールが必要です。README を参照してください"
+
+#: apps/doorman-dongle-manager/ui.cpp:635
+#, c-format
+msgid "Pairing into slot %d"
+msgstr "スロット %d にペアリング中"
+
+#: apps/doorman-dongle-manager/ui.cpp:635
+msgid "Pairing into the first free slot"
+msgstr "最初の空きスロットでペアリング中"
+
+#: apps/doorman-dongle-manager/ui.cpp:636
+#, c-format
+msgid "%d s left"
+msgstr "残り %d 秒"
+
+#: apps/doorman-dongle-manager/ui.cpp:655
+#: apps/doorman-dongle-manager/ui.cpp:655
+msgid "Stop pairing"
+msgstr "ペアリングを停止"
+
+#: apps/doorman-dongle-manager/ui.cpp:664
+msgid "Pair a device"
+msgstr "デバイスをペアリング"
+
+#: apps/doorman-dongle-manager/ui.cpp:664
+#: apps/doorman-dongle-manager/ui.cpp:803
+#: apps/doorman-dongle-manager/ui.cpp:860
+msgid "Pairing"
+msgstr "ペアリング中"
+
+#: apps/doorman-dongle-manager/ui.cpp:667
+msgid "All slots paired"
+msgstr "空きスロットがありません"
+
+#: apps/doorman-dongle-manager/ui.cpp:690
+msgid "Devices connected"
+msgstr "接続済みデバイス"
+
+#: apps/doorman-dongle-manager/ui.cpp:693
+msgid "Slots paired"
+msgstr "ペアリング済みスロット"
+
+#: apps/doorman-dongle-manager/ui.cpp:695
+#: apps/doorman-dongle-manager/ui.cpp:752
+#: apps/doorman-dongle-manager/ui.cpp:913
+#: apps/doorman-dongle-manager/ui.cpp:915
+#, c-format
+msgid "%.1f kB/s"
+msgstr "%.1f kB/s"
+
+#: apps/doorman-dongle-manager/ui.cpp:696
+msgid "data from devices"
+msgstr "デバイスからの受信量"
+
+#: apps/doorman-dongle-manager/ui.cpp:699
+msgid "radio loss (resent)"
+msgstr "通信損失（再送）"
+
+#: apps/doorman-dongle-manager/ui.cpp:705
+#, c-format
+msgid "Answers %d B"
+msgstr "応答 %d B"
+
+#: apps/doorman-dongle-manager/ui.cpp:717
+msgid "Link full: move some devices to a second dongle"
+msgstr "リンクが満杯です：一部のデバイスを 2 台目のドングルに移動してください"
+
+#: apps/doorman-dongle-manager/ui.cpp:728
+#: apps/doorman-dongle-manager/ui.cpp:895
+msgid "Data"
+msgstr "通信量"
+
+#: apps/doorman-dongle-manager/ui.cpp:745
+#: apps/doorman-dongle-manager/ui.cpp:919
+#: apps/doorman-dongle-manager/ui.cpp:1806
+#: apps/doorman-dongle-manager/ui.cpp:3276
+#, c-format
+msgid "%d dBm"
+msgstr "%d dBm"
+
+#: apps/doorman-dongle-manager/ui.cpp:759
+#, c-format
+msgid "Radio on %d of %d channels, now at %d MHz  |  firmware %d  |  up %s"
+msgstr "使用 %d / %d チャンネル、現在 %d MHz  |  ファームウェア %d  |  稼働 %s"
+
+#: apps/doorman-dongle-manager/ui.cpp:762
+#, c-format
+msgid "Timing mode %d"
+msgstr "タイミングモード %d"
+
+#: apps/doorman-dongle-manager/ui.cpp:803
+msgid "Pair to this slot"
+msgstr "このスロットにペアリング"
+
+#: apps/doorman-dongle-manager/ui.cpp:811
+#, c-format
+msgid "radio id %s%s"
+msgstr "無線 ID %s%s"
+
+#: apps/doorman-dongle-manager/ui.cpp:811
+msgid "remembered"
+msgstr "記憶済み"
+
+#: apps/doorman-dongle-manager/ui.cpp:811
+msgid "from driver"
+msgstr "ドライバーから取得"
+
+#: apps/doorman-dongle-manager/ui.cpp:815
+#, c-format
+msgid "%d dBm %s"
+msgstr "%d dBm %s"
+
+#: apps/doorman-dongle-manager/ui.cpp:819
+#, c-format
+msgid "%.1f %% loss"
+msgstr "損失率 %.1f %%"
+
+#: apps/doorman-dongle-manager/ui.cpp:820
+#, c-format
+msgid "%.1f kB/s   IMU %.0f Hz   light %.0f/s"
+msgstr "%.1f kB/s   IMU %.0f Hz   受光 %.0f/s"
+
+#: apps/doorman-dongle-manager/ui.cpp:822
+msgid "Turned off or out of range"
+msgstr "電源オフ、または通信範囲外"
+
+#: apps/doorman-dongle-manager/ui.cpp:829
+msgid "Replace"
+msgstr "置き換え"
+
+#: apps/doorman-dongle-manager/ui.cpp:829
+#: apps/doorman-dongle-manager/ui.cpp:860
+msgid "Replace?"
+msgstr "置き換えますか？"
+
+#: apps/doorman-dongle-manager/ui.cpp:832
+#: apps/doorman-dongle-manager/ui.cpp:862
+msgid "Unpair"
+msgstr "解除"
+
+#: apps/doorman-dongle-manager/ui.cpp:832
+#: apps/doorman-dongle-manager/ui.cpp:862
+msgid "Unpair?"
+msgstr "ペアリングを解除しますか？"
+
+#: apps/doorman-dongle-manager/ui.cpp:835
+msgid "More..."
+msgstr "その他…"
+
+#: apps/doorman-dongle-manager/ui.cpp:842
+#: apps/doorman-dongle-manager/ui.cpp:842
+msgid "Turn off"
+msgstr "電源を切る"
+
+#: apps/doorman-dongle-manager/ui.cpp:843
+msgid "Identify (read its name)"
+msgstr "名前を読み取る"
+
+#: apps/doorman-dongle-manager/ui.cpp:843
+msgid "Identify"
+msgstr "名前を取得"
+
+#: apps/doorman-dongle-manager/ui.cpp:851
+msgid "Rename"
+msgstr "名前を変更"
+
+#: apps/doorman-dongle-manager/ui.cpp:855
+msgid "Enter to save"
+msgstr "Enter キーで保存"
+
+#: apps/doorman-dongle-manager/ui.cpp:859
+#, c-format
+msgid "Pair a new device into slot %d? %s will be forgotten."
+msgstr "スロット %d に新しいデバイスをペアリングしますか？ %s の登録は解除されます。"
+
+#: apps/doorman-dongle-manager/ui.cpp:861
+#, c-format
+msgid "Unpair %s from slot %d? It can't connect until it's paired again."
+msgstr "%s をスロット %d から解除しますか？ 再ペアリングするまで接続できません。"
+
+#: apps/doorman-dongle-manager/ui.cpp:874
+#: apps/doorman-dongle-manager/ui.cpp:878
+msgid "Unpair all"
+msgstr "すべて解除"
+
+#: apps/doorman-dongle-manager/ui.cpp:874
+#: apps/doorman-dongle-manager/ui.cpp:877
+msgid "Unpair all?"
+msgstr "すべて解除しますか？"
+
+#: apps/doorman-dongle-manager/ui.cpp:877
+msgid "Every device will need to be paired again"
+msgstr "すべてのデバイスで再ペアリングが必要になります"
+
+#: apps/doorman-dongle-manager/ui.cpp:895
+msgid "Polls/s"
+msgstr "照会/秒"
+
+#: apps/doorman-dongle-manager/ui.cpp:895
+msgid "Resent/s"
+msgstr "再送/秒"
+
+#: apps/doorman-dongle-manager/ui.cpp:895
+msgid "Frames/s"
+msgstr "フレーム/秒"
+
+#: apps/doorman-dongle-manager/ui.cpp:895
+msgid "On air"
+msgstr "無線通信量"
+
+#: apps/doorman-dongle-manager/ui.cpp:895
+msgid "Signal d / t"
+msgstr "信号（両側）"
+
+#: apps/doorman-dongle-manager/ui.cpp:927
+#, c-format
+msgid "Slot %d: %s"
+msgstr "スロット %d：%s"
+
+#: apps/doorman-dongle-manager/ui.cpp:933
+#, c-format
+msgid "loss %.1f %%"
+msgstr "損失率 %.1f %%"
+
+#: apps/doorman-dongle-manager/ui.cpp:936
+#, c-format
+msgid "signal %d dBm"
+msgstr "信号 %d dBm"
+
+#: apps/doorman-dongle-manager/ui.cpp:943
+msgid "last two minutes"
+msgstr "直近 2 分間"
+
+#: apps/doorman-dongle-manager/ui.cpp:954
+#, c-format
+msgid "%.0f Hz"
+msgstr "%.0f Hz"
+
+#: apps/doorman-dongle-manager/ui.cpp:955
+msgid "IMU"
+msgstr "IMU"
+
+#: apps/doorman-dongle-manager/ui.cpp:955
+msgid "Light frames"
+msgstr "受光フレーム"
+
+#: apps/doorman-dongle-manager/ui.cpp:957
+msgid "Corrupted answers"
+msgstr "応答データの破損"
+
+#: apps/doorman-dongle-manager/ui.cpp:957
+msgid "No answer"
+msgstr "応答なし"
+
+#: apps/doorman-dongle-manager/ui.cpp:959
+msgid "Polls the device missed"
+msgstr "デバイスが受信できなかった照会"
+
+#: apps/doorman-dongle-manager/ui.cpp:959
+msgid "Corrupted polls (device)"
+msgstr "照会データの破損（デバイス側）"
+
+#: apps/doorman-dongle-manager/ui.cpp:961
+#, c-format
+msgid "%d .. %d dBm"
+msgstr "%d .. %d dBm"
+
+#: apps/doorman-dongle-manager/ui.cpp:962
+msgid "Dropped on the dongle"
+msgstr "ドングル側で欠落"
+
+#: apps/doorman-dongle-manager/ui.cpp:962
+msgid "Signal range"
+msgstr "信号強度の範囲"
+
+#: apps/doorman-dongle-manager/ui.cpp:965
+msgid "Saturation"
+msgstr "飽和"
+
+#: apps/doorman-dongle-manager/ui.cpp:968
+msgid "Dropped on the device"
+msgstr "デバイス側で欠落"
+
+#: apps/doorman-dongle-manager/ui.cpp:968
+msgid "Replies dropped"
+msgstr "応答の欠落"
+
+#: apps/doorman-dongle-manager/ui.cpp:970
+#, c-format
+msgid "%.0f %% smaller"
+msgstr "%.0f %% 削減"
+
+#: apps/doorman-dongle-manager/ui.cpp:972
+msgid "Compression"
+msgstr "圧縮"
+
+#: apps/doorman-dongle-manager/ui.cpp:972
+msgid "Frames since start"
+msgstr "開始からのフレーム数"
+
+#: apps/doorman-dongle-manager/ui.cpp:990
+#, c-format
+msgid "Couldn't save settings.json: %s"
+msgstr "settings.json を保存できませんでした: %s"
+
+#: apps/doorman-dongle-manager/ui.cpp:1051
+#, c-format
+msgid "At least %d channels must stay allowed"
+msgstr "少なくとも %d チャンネルは許可したままにする必要があります"
+
+#: apps/doorman-dongle-manager/ui.cpp:1065
+#, c-format
+msgid "Click a channel to block or allow it (min %d)"
+msgstr "チャンネルをクリックしてブロックまたは許可（最小 %d）"
+
+#: apps/doorman-dongle-manager/ui.cpp:1072
+msgid "Mode:"
+msgstr "モード:"
+
+#: apps/doorman-dongle-manager/ui.cpp:1080
+msgid "Using global channel policy"
+msgstr "グローバルのチャンネルポリシーを使用中"
+
+#: apps/doorman-dongle-manager/ui.cpp:1083
+msgid "Manual blacklist enabled for this dongle"
+msgstr "このドングルでは手動ブラックリストが有効です"
+
+#: apps/doorman-dongle-manager/ui.cpp:1086
+msgid "Manual whitelist enabled for this dongle"
+msgstr "このドングルでは手動ホワイトリストが有効です"
+
+#: apps/doorman-dongle-manager/ui.cpp:1091
+msgid "Auto (global)"
+msgstr "自動（グローバル）"
+
+#: apps/doorman-dongle-manager/ui.cpp:1093
+msgid "Manual Blacklist"
+msgstr "手動ブラックリスト"
+
+#: apps/doorman-dongle-manager/ui.cpp:1095
+msgid "Manual Whitelist"
+msgstr "手動ホワイトリスト"
+
+#: apps/doorman-dongle-manager/ui.cpp:1097
+msgid "Allow all"
+msgstr "すべて許可"
+
+#: apps/doorman-dongle-manager/ui.cpp:1097
+msgid "Allowed all 16 channels"
+msgstr "16 チャンネルすべてを許可しました"
+
+#: apps/doorman-dongle-manager/ui.cpp:1100
+msgid "Reset all"
+msgstr "すべてリセット"
+
+#: apps/doorman-dongle-manager/ui.cpp:1102
+msgid "Reset channel policy and thresholds to defaults"
+msgstr "チャンネルポリシーとしきい値をデフォルトにリセット"
+
+#: apps/doorman-dongle-manager/ui.cpp:1107
+#, c-format
+msgid "Firmware 0x%04X can't restrict channels: update it"
+msgstr "ファームウェア 0x%04X ではチャンネルを制限できません。更新してください"
+
+#: apps/doorman-dongle-manager/ui.cpp:1167
+#: apps/doorman-dongle-manager/ui.cpp:1168
+#: apps/doorman-dongle-manager/ui.cpp:2586
+#: apps/doorman-dongle-manager/ui.cpp:2770
+msgid "off"
+msgstr "オフ"
+
+#: apps/doorman-dongle-manager/ui.cpp:1177
+msgid "Status: Blocked by user policy"
+msgstr "状態: ユーザーポリシーによりブロック中"
+
+#: apps/doorman-dongle-manager/ui.cpp:1178
+msgid "Status: Outside this dongle's home (multi-dongle split)"
+msgstr "状態: このドングルの担当範囲外（マルチドングル分割）"
+
+#: apps/doorman-dongle-manager/ui.cpp:1179
+msgid "Status: Active"
+msgstr "状態: アクティブ"
+
+#: apps/doorman-dongle-manager/ui.cpp:1180
+msgid "Status: Paused by dongle adaptive hopping"
+msgstr "状態: ドングルの適応ホッピングにより一時停止中"
+
+#: apps/doorman-dongle-manager/ui.cpp:1181
+#, c-format
+msgid "Current loss (2 s): %d%%"
+msgstr "現在の損失率 (2 秒): %d%%"
+
+#: apps/doorman-dongle-manager/ui.cpp:1184
+#, c-format
+msgid "\nRolling ~%d s: avg %.1f%%, peak %d%%"
+msgstr "\n直近約 %d 秒: 平均 %.1f%%、ピーク %d%%"
+
+#: apps/doorman-dongle-manager/ui.cpp:1190
+#, c-format
+msgid "\nFirmware auto-drops: %u (%u s paused)"
+msgstr "\nファームウェアの自動除外: %u (%u秒一時停止)"
+
+#: apps/doorman-dongle-manager/ui.cpp:1196
+#, c-format
+msgid "\nDongle RF: %s (peak %d dBm, avg %d dBm, busy %d%%)"
+msgstr "\nドングル RF: %s (ピーク %d dBm、平均 %d dBm、ビジー率 %d%%)"
+
+#: apps/doorman-dongle-manager/ui.cpp:1200
+msgid "\nClick to block"
+msgstr "\nクリックしてブロック"
+
+#: apps/doorman-dongle-manager/ui.cpp:1200
+msgid "\nClick to allow"
+msgstr "\nクリックして許可"
+
+#: apps/doorman-dongle-manager/ui.cpp:1207
+#: apps/doorman-dongle-manager/ui.cpp:1465
+#, c-format
+msgid "%s %d MHz (%d/%d allowed)"
+msgstr "%s %d MHz (%d/%d 許可)"
+
+#: apps/doorman-dongle-manager/ui.cpp:1207
+#: apps/doorman-dongle-manager/ui.cpp:1465
+msgid "Blocked"
+msgstr "ブロック中"
+
+#: apps/doorman-dongle-manager/ui.cpp:1207
+#: apps/doorman-dongle-manager/ui.cpp:1465
+msgid "Allowed"
+msgstr "許可中"
+
+#: apps/doorman-dongle-manager/ui.cpp:1220
+#, c-format
+msgid "%d of %d home channels active (%d/%d allowed)  |  no device connected"
+msgstr "ホームチャンネル %d/%d 有効 (%d/%d 許可)  |  デバイス未接続"
+
+#: apps/doorman-dongle-manager/ui.cpp:1223
+#, c-format
+msgid "%d of %d home channels active (%d/%d allowed)  |  bars = 2 s loss, ticks = %d s peak"
+msgstr "ホームチャンネル %d/%d 有効 (%d/%d 許可)  |  バー = 2秒ロス、目盛り = %d秒ピーク"
+
+#: apps/doorman-dongle-manager/ui.cpp:1226
+#, c-format
+msgid "%d of %d home channels active (%d/%d allowed)  |  MHz, loss over the last 2 s"
+msgstr "ホームチャンネル %d/%d 有効 (%d/%d 許可)  |  MHz、直近2秒間のロス"
+
+#: apps/doorman-dongle-manager/ui.cpp:1230
+msgid "Reset stats"
+msgstr "統計をリセット"
+
+#: apps/doorman-dongle-manager/ui.cpp:1233
+msgid "Block high-loss"
+msgstr "高ロスをブロック"
+
+#: apps/doorman-dongle-manager/ui.cpp:1238
+msgid "No channel is over the loss cutoff"
+msgstr "ロス上限を超えるチャンネルはありません"
+
+#: apps/doorman-dongle-manager/ui.cpp:1242
+#, c-format
+msgid "Blocked %d high-loss channel (%d/%d allowed)"
+msgid_plural "Blocked %d high-loss channels (%d/%d allowed)"
+msgstr[0] "高ロスチャンネルを%d個ブロックしました (%d/%d 許可)"
+
+#: apps/doorman-dongle-manager/ui.cpp:1251
+#, c-format
+msgid "Paused by the dongle: %d now, %d this session"
+msgstr "ドングルによる一時停止: 現在 %d、このセッション %d"
+
+#: apps/doorman-dongle-manager/ui.cpp:1263
+#, c-format
+msgid "Overlaps %s on %d channels"
+msgstr "%sと%dチャンネルで重複"
+
+#: apps/doorman-dongle-manager/ui.cpp:1276
+msgid "Channel diagnostics (debug mode)"
+msgstr "チャンネル診断 (デバッグモード)"
+
+#: apps/doorman-dongle-manager/ui.cpp:1280
+msgid "Debug mode:"
+msgstr "デバッグモード:"
+
+#: apps/doorman-dongle-manager/ui.cpp:1288
+msgid "Hybrid (RF + loss)"
+msgstr "ハイブリッド (RF + ロス)"
+
+#: apps/doorman-dongle-manager/ui.cpp:1290
+msgid "Tracking loss only"
+msgstr "トラッキングロスのみ"
+
+#: apps/doorman-dongle-manager/ui.cpp:1292
+msgid "Continuous RF scan"
+msgstr "連続RFスキャン"
+
+#: apps/doorman-dongle-manager/ui.cpp:1297
+msgid "Start debug scan"
+msgstr "デバッグスキャン開始"
+
+#: apps/doorman-dongle-manager/ui.cpp:1300
+msgid "Stop & summarize"
+msgstr "停止して集計"
+
+#: apps/doorman-dongle-manager/ui.cpp:1305
+#, c-format
+msgid "Debug scan running: %d s  |  %d RF passes, %d s tracking samples"
+msgstr "デバッグスキャン実行中: %d秒  |  RFスキャン %d回、トラッキング計測 %d秒"
+
+#: apps/doorman-dongle-manager/ui.cpp:1308
+msgid "No devices connected: turn trackers on, or use an RF mode"
+msgstr "デバイス未接続: トラッカーの電源を入れるか、RFモードを使用してください"
+
+#: apps/doorman-dongle-manager/ui.cpp:1311
+msgid "Start a scan, then see each channel's summary"
+msgstr "スキャンを開始すると、各チャンネルのサマリーが表示されます"
+
+#: apps/doorman-dongle-manager/ui.cpp:1313
+msgid "Last debug scan ready below."
+msgstr "前回のデバッグスキャン結果を下に表示しています。"
+
+#: apps/doorman-dongle-manager/ui.cpp:1336
+#, c-format
+msgid "Diagnostic summary (%d s, %d RF passes, %d s tracking): %d Clean, %d Fair, %d Busy, %d Crowded"
+msgstr "診断サマリー (%d秒、RFスキャン %d回、トラッキング %d秒): 良好 %d、普通 %d、混雑 %d、過密 %d"
+
+#: apps/doorman-dongle-manager/ui.cpp:1339
+msgid "Auto-block recommended"
+msgstr "推奨を自動ブロック"
+
+#: apps/doorman-dongle-manager/ui.cpp:1343
+msgid "Already matches the recommendation"
+msgstr "すでに推奨設定と一致しています"
+
+#: apps/doorman-dongle-manager/ui.cpp:1347
+#, c-format
+msgid "Applied diagnostic recommendation (%d/%d allowed, %d blocked)"
+msgstr "診断の推奨設定を適用しました (%d/%d 許可、%d ブロック)"
+
+#: apps/doorman-dongle-manager/ui.cpp:1354
+msgid "Copy summary"
+msgstr "サマリーをコピー"
+
+#: apps/doorman-dongle-manager/ui.cpp:1376
+msgid "Diagnostic summary copied to clipboard"
+msgstr "診断サマリーをクリップボードにコピーしました"
+
+#: apps/doorman-dongle-manager/ui.cpp:1379
+msgid "Sort: Worst first"
+msgstr "並び替え: 悪い順"
+
+#: apps/doorman-dongle-manager/ui.cpp:1379
+msgid "Sort: By MHz"
+msgstr "並び替え: MHz順"
+
+#: apps/doorman-dongle-manager/ui.cpp:1383
+msgid "Clear summary"
+msgstr "サマリーをクリア"
+
+#: apps/doorman-dongle-manager/ui.cpp:1401
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+#: apps/doorman-dongle-manager/ui.cpp:1402
+msgid "RF congestion"
+msgstr "RF混雑度"
+
+#: apps/doorman-dongle-manager/ui.cpp:1403
+msgid "Real loss"
+msgstr "実測ロス"
+
+#: apps/doorman-dongle-manager/ui.cpp:1404
+msgid "Auto-drops"
+msgstr "自動除外"
+
+#: apps/doorman-dongle-manager/ui.cpp:1405
+msgid "Verdict"
+msgstr "判定"
+
+#: apps/doorman-dongle-manager/ui.cpp:1406
+msgid "Action"
+msgstr "操作"
+
+#: apps/doorman-dongle-manager/ui.cpp:1416
+#, c-format
+msgid "%d MHz"
+msgstr "%d MHz"
+
+#: apps/doorman-dongle-manager/ui.cpp:1422
+#, c-format
+msgid "%s (%d/%d dBm, %d%%)"
+msgstr "%s (%d/%d dBm, %d%%)"
+
+#: apps/doorman-dongle-manager/ui.cpp:1431
+#, c-format
+msgid "avg %.1f%%, peak %d%%"
+msgstr "平均 %.1f%%、ピーク %d%%"
+
+#: apps/doorman-dongle-manager/ui.cpp:1445
+#, c-format
+msgid "(%u s paused)"
+msgstr "(%u秒一時停止)"
+
+#: apps/doorman-dongle-manager/ui.cpp:1452
+msgid "No data"
+msgstr "データなし"
+
+#: apps/doorman-dongle-manager/ui.cpp:1454
+msgid "Clean (keep)"
+msgstr "良好 (維持)"
+
+#: apps/doorman-dongle-manager/ui.cpp:1455
+msgid "Fair (keep)"
+msgstr "普通 (維持)"
+
+#: apps/doorman-dongle-manager/ui.cpp:1456
+msgid "Busy (block)"
+msgstr "混雑 (ブロック)"
+
+#: apps/doorman-dongle-manager/ui.cpp:1457
+msgid "Crowded (block)"
+msgstr "過密 (ブロック)"
+
+#: apps/doorman-dongle-manager/ui.cpp:1462
+msgid "Block"
+msgstr "ブロック"
+
+#: apps/doorman-dongle-manager/ui.cpp:1462
+msgid "Allow"
+msgstr "許可"
+
+#: apps/doorman-dongle-manager/ui.cpp:1479
+msgid "Firmware adaptive-hopping thresholds"
+msgstr "ファームウェアの適応ホッピングしきい値"
+
+#: apps/doorman-dongle-manager/ui.cpp:1481
+#, c-format
+msgid "Firmware 0x%04X has fixed thresholds: update it to tune them"
+msgstr "ファームウェア 0x%04X はしきい値が固定されています: 調整するには更新してください"
+
+#: apps/doorman-dongle-manager/ui.cpp:1488
+msgid "Lock allowed channels (pause firmware auto-drop)"
+msgstr "許可チャンネルをロック (ファームウェアの自動除外を一時停止)"
+
+#: apps/doorman-dongle-manager/ui.cpp:1489
+msgid "Locked allowed channels (auto-drop paused)"
+msgstr "許可チャンネルをロック中 (自動除外を一時停止)"
+
+#: apps/doorman-dongle-manager/ui.cpp:1489
+msgid "Firmware auto-drop resumed"
+msgstr "ファームウェアの自動除外を再開しました"
+
+#: apps/doorman-dongle-manager/ui.cpp:1493
+msgid "Use clean-channel baseline (25th percentile instead of median)"
+msgstr "クリーンチャネル基準値を使用 (中央値ではなく25パーセンタイル)"
+
+#: apps/doorman-dongle-manager/ui.cpp:1494
+msgid "Clean-channel 25th-pct baseline enabled"
+msgstr "クリーンチャネルの25パーセンタイル基準値を有効にしました"
+
+#: apps/doorman-dongle-manager/ui.cpp:1494
+msgid "Median baseline restored"
+msgstr "中央値基準値に戻しました"
+
+#: apps/doorman-dongle-manager/ui.cpp:1500
+#, no-c-format
+msgid "Drop threshold (+% above baseline)"
+msgstr "除外しきい値（基準値からの増加率）"
+
+#: apps/doorman-dongle-manager/ui.cpp:1503
+#, c-format
+msgid "Drop threshold set to +%d%%"
+msgstr "除外しきい値を +%d%% に設定しました"
+
+#: apps/doorman-dongle-manager/ui.cpp:1510
+msgid "Default (8 / 4)"
+msgstr "デフォルト (8 / 4)"
+
+#: apps/doorman-dongle-manager/ui.cpp:1510
+#, c-format
+msgid "%d channels"
+msgstr "%d チャネル"
+
+#: apps/doorman-dongle-manager/ui.cpp:1511
+msgid "Minimum active channels"
+msgstr "最小有効チャネル数"
+
+#: apps/doorman-dongle-manager/ui.cpp:1515
+msgid "Min active channels reset to firmware default"
+msgstr "最小有効チャネル数をファームウェアのデフォルトに戻しました"
+
+#: apps/doorman-dongle-manager/ui.cpp:1516
+#, c-format
+msgid "Min active channels set to %d"
+msgstr "最小有効チャネル数を %d に設定しました"
+
+#: apps/doorman-dongle-manager/ui.cpp:1522
+msgid "All-band loss cutoff (occlusion guard)"
+msgstr "全帯域ロスカットオフ (遮蔽ガード)"
+
+#: apps/doorman-dongle-manager/ui.cpp:1525
+#, c-format
+msgid "All-band cutoff set to %d%%"
+msgstr "全帯域カットオフを %d%% に設定しました"
+
+#: apps/doorman-dongle-manager/ui.cpp:1532
+msgid "Reset thresholds"
+msgstr "しきい値をリセット"
+
+#: apps/doorman-dongle-manager/ui.cpp:1534
+msgid "Reset firmware hop thresholds to defaults"
+msgstr "ファームウェアのホップしきい値をデフォルトに戻します"
+
+#: apps/doorman-dongle-manager/ui.cpp:1542
+#, c-format
+msgid "Active on dongle: +%u%%, min %s, cutoff %u%%%s%s"
+msgstr "ドングルで有効: +%u%%、最小 %s、カットオフ %u%%%s%s"
+
+#: apps/doorman-dongle-manager/ui.cpp:1551
+msgid "2.4 GHz RF congestion (dongle scanner)"
+msgstr "2.4 GHz RF 混雑状況 (ドングルスキャナー)"
+
+#: apps/doorman-dongle-manager/ui.cpp:1553
+msgid "Scan RF"
+msgstr "RF スキャン"
+
+#: apps/doorman-dongle-manager/ui.cpp:1553
+msgid "Scan"
+msgstr "スキャン"
+
+#: apps/doorman-dongle-manager/ui.cpp:1555
+msgid "Deep RF scan (12x)"
+msgstr "詳細 RF スキャン (12x)"
+
+#: apps/doorman-dongle-manager/ui.cpp:1555
+msgid "Deep RF scan"
+msgstr "詳細 RF スキャン"
+
+#: apps/doorman-dongle-manager/ui.cpp:1559
+msgid "Auto-pick cleanest"
+msgstr "最良チャネルを自動選択"
+
+#: apps/doorman-dongle-manager/ui.cpp:1563
+#, c-format
+msgid "Picked %d cleanest channels from RF scan (%d blocked)"
+msgstr "RF スキャンから最良の %d チャネルを選択しました (%d 個ブロック)"
+
+#: apps/doorman-dongle-manager/ui.cpp:1569
+#, c-format
+msgid "Scanning 2.4 GHz: pass %d / %d..."
+msgstr "2.4 GHz をスキャン中: パス %d / %d..."
+
+#: apps/doorman-dongle-manager/ui.cpp:1571
+msgid "Not scanned yet"
+msgstr "未スキャン"
+
+#: apps/doorman-dongle-manager/ui.cpp:1574
+#, c-format
+msgid "Scanned %.0f s ago  |  Clean %d, Fair %d, Busy %d, Crowded %d"
+msgstr "%.0f 秒前にスキャン  |  良好 %d、普通 %d、混雑 %d、過密 %d"
+
+#: apps/doorman-dongle-manager/ui.cpp:1595
+#, c-format
+msgid "Wi-Fi %d"
+msgstr "Wi-Fi %d"
+
+#: apps/doorman-dongle-manager/ui.cpp:1642
+#, c-format
+msgid "\nPeak: -%d dBm  |  Avg: -%d dBm  |  Busy: %d%%"
+msgstr "\nピーク: -%d dBm  |  平均: -%d dBm  |  ビジー: %d%%"
+
+#: apps/doorman-dongle-manager/ui.cpp:1645
+#, c-format
+msgid "\nRF noise: -%d dBm"
+msgstr "\nRF ノイズ: -%d dBm"
+
+#: apps/doorman-dongle-manager/ui.cpp:1652
+msgid "Solid: average, faded: peak"
+msgstr "濃色: 平均、淡色: ピーク"
+
+#: apps/doorman-dongle-manager/ui.cpp:1653
+msgid "Blue: on, grey: paused, red: blocked"
+msgstr "青: 有効、灰: 一時停止、赤: ブロック"
+
+#: apps/doorman-dongle-manager/ui.cpp:1709
+msgid "FOLLOWING"
+msgstr "追従中"
+
+#: apps/doorman-dongle-manager/ui.cpp:1709
+msgid "SEARCHING"
+msgstr "検索中"
+
+#: apps/doorman-dongle-manager/ui.cpp:1709
+msgid "OFF AT MAIN"
+msgstr "メイン側オフ"
+
+#: apps/doorman-dongle-manager/ui.cpp:1709
+msgid "STARTING"
+msgstr "起動中"
+
+#: apps/doorman-dongle-manager/ui.cpp:1989
+#, c-format
+msgid "This dongle firmware has no %s."
+msgstr "このドングルのファームウェアには%sがありません。"
+
+#: apps/doorman-dongle-manager/ui.cpp:1991
+msgid "Open firmware page"
+msgstr "ファームウェアページを開く"
+
+#: apps/doorman-dongle-manager/ui.cpp:2134
+#, c-format
+msgid "%s on"
+msgstr "%s オン"
+
+#: apps/doorman-dongle-manager/ui.cpp:2166
+msgid "Link failed: dongle unplugged"
+msgstr "リンク失敗: ドングルが抜かれました"
+
+#: apps/doorman-dongle-manager/ui.cpp:2196
+msgid "Back to normal"
+msgstr "通常モードに戻す"
+
+#: apps/doorman-dongle-manager/ui.cpp:2216
+msgid "repeater role"
+msgstr "リピーター機能"
+
+#: apps/doorman-dongle-manager/ui.cpp:2233
+msgid "Disable repeater mode"
+msgstr "リピーターモードを無効にする"
+
+#: apps/doorman-dongle-manager/ui.cpp:2233
+msgid "Enable repeater mode"
+msgstr "リピーターモードを有効にする"
+
+#: apps/doorman-dongle-manager/ui.cpp:2242
+#: apps/doorman-dongle-manager/ui.cpp:2257
+msgid "Link as repeater"
+msgstr "リピーターとしてリンク"
+
+#: apps/doorman-dongle-manager/ui.cpp:2243
+#: apps/doorman-dongle-manager/ui.cpp:2270
+msgid "Return to normal##confirm"
+msgstr "通常モードに戻す##confirm"
+
+#: apps/doorman-dongle-manager/ui.cpp:2249
+#: apps/doorman-dongle-manager/ui.cpp:2264
+msgid "Dongle unplugged."
+msgstr "ドングルが抜かれました。"
+
+#: apps/doorman-dongle-manager/ui.cpp:2252
+#, c-format
+msgid "%s becomes %s of %s."
+msgstr "%s は %s (対象: %s) になります。"
+
+#: apps/doorman-dongle-manager/ui.cpp:2253
+msgid "Main is full"
+msgstr "メインに空きがありません"
+
+#: apps/doorman-dongle-manager/ui.cpp:2255
+#, c-format
+msgid "Its %d paired device stops working with it."
+msgid_plural "Its %d paired devices stop working with it."
+msgstr[0] "このドングルとペアリング済みの %d 台のデバイスは動作しなくなります。"
+
+#: apps/doorman-dongle-manager/ui.cpp:2257
+msgid "Link"
+msgstr "リンク"
+
+#: apps/doorman-dongle-manager/ui.cpp:2265
+#, c-format
+msgid "REPEATER %s"
+msgstr "リピーター %s"
+
+#: apps/doorman-dongle-manager/ui.cpp:2267
+#, c-format
+msgid "%s runs on its own again."
+msgstr "%s は再び単独で動作します。"
+
+#: apps/doorman-dongle-manager/ui.cpp:2268
+#, c-format
+msgid "Then switch %s off on the main."
+msgstr "その後、メイン側で %s をオフにしてください。"
+
+#: apps/doorman-dongle-manager/ui.cpp:2270
+msgid "Return"
+msgstr "戻す"
+
+#: apps/doorman-dongle-manager/ui.cpp:2278
+msgid "DONGLES"
+msgstr "ドングル"
+
+#: apps/doorman-dongle-manager/ui.cpp:2329
+#, c-format
+msgid "%s\nFirmware 0x%04X"
+msgstr "%s\nファームウェア 0x%04X"
+
+#: apps/doorman-dongle-manager/ui.cpp:2354
+msgid "Can't open"
+msgstr "開けません"
+
+#: apps/doorman-dongle-manager/ui.cpp:2364
+#: apps/doorman-dongle-manager/ui.cpp:3338
+msgid "Main unplugged"
+msgstr "メイン未接続"
+
+#: apps/doorman-dongle-manager/ui.cpp:2424
+msgid "No repeater"
+msgstr "リピーターなし"
+
+#: apps/doorman-dongle-manager/ui.cpp:2428
+#: apps/doorman-dongle-manager/ui.cpp:2684
+msgid "LINK MAP"
+msgstr "リンクマップ"
+
+#: apps/doorman-dongle-manager/ui.cpp:2444
+#, c-format
+msgid "Net 0x%08X\nCost %d us  %.0f %%"
+msgstr "Net 0x%08X\nコスト %d us  %.0f %%"
+
+#: apps/doorman-dongle-manager/ui.cpp:2445
+#, c-format
+msgid "Net 0x%08X\nCost %d us"
+msgstr "Net 0x%08X\nコスト %d us"
+
+#: apps/doorman-dongle-manager/ui.cpp:2498
+msgid "WIRELESS"
+msgstr "ワイヤレス"
+
+#: apps/doorman-dongle-manager/ui.cpp:2503
+#, c-format
+msgid "Switch failed: %s"
+msgstr "切り替え失敗: %s"
+
+#: apps/doorman-dongle-manager/ui.cpp:2507
+#: apps/doorman-dongle-manager/ui.cpp:3090
+msgid "ON"
+msgstr "オン"
+
+#: apps/doorman-dongle-manager/ui.cpp:2520
+#, c-format
+msgid "%s\nLast answer %s\nAsked %.0f/s\nAnswered %.0f/s\nTaken %.0f/s%s%s"
+msgstr "%s\n最終応答 %s\n要求 %.0f/s\n応答 %.0f/s\n採用 %.0f/s%s%s"
+
+#: apps/doorman-dongle-manager/ui.cpp:2524
+#, c-format
+msgid "\nJoined on its own\nHears the main at %d dBm\nHeard at %d dBm%s"
+msgstr "\n自動で参加\nメインを受信 %d dBm\nメイン側で受信 %d dBm%s"
+
+#: apps/doorman-dongle-manager/ui.cpp:2525
+msgid "\nNot helping: it hears too little of the devices. Move it"
+msgstr "\n効果なし: デバイスの受信が弱すぎます。移動してください"
+
+#: apps/doorman-dongle-manager/ui.cpp:2525
+msgid "\nStandby: nothing is lost, so it isn't asked"
+msgstr "\n待機中: 損失がないため要求されていません"
+
+#: apps/doorman-dongle-manager/ui.cpp:2546
+msgid "at main"
+msgstr "メイン側"
+
+#: apps/doorman-dongle-manager/ui.cpp:2547
+#: apps/doorman-dongle-manager/ui.cpp:3265
+msgid "loss"
+msgstr "損失"
+
+#: apps/doorman-dongle-manager/ui.cpp:2548
+msgid "at repeater"
+msgstr "リピーター側"
+
+#: apps/doorman-dongle-manager/ui.cpp:2554
+msgid "No devices paired"
+msgstr "ペアリング済みのデバイスがありません"
+
+#: apps/doorman-dongle-manager/ui.cpp:2603
+#, c-format
+msgid "Main alone %.1f %%"
+msgstr "メインのみ %.1f %%"
+
+#: apps/doorman-dongle-manager/ui.cpp:2606
+#, c-format
+msgid "\nWith repeater %.1f %%\nSaved %.0f of %.0f /s"
+msgstr "\nリピーターあり %.1f %%\n回復 %.0f / %.0f /s"
+
+#: apps/doorman-dongle-manager/ui.cpp:2612
+#, c-format
+msgid "\nMean %s %.1f %%"
+msgstr "\n平均 %s %.1f %%"
+
+#: apps/doorman-dongle-manager/ui.cpp:2612
+msgid "ON "
+msgstr "オン "
+
+#: apps/doorman-dongle-manager/ui.cpp:2649
+msgid "main alone"
+msgstr "メインのみ"
+
+#: apps/doorman-dongle-manager/ui.cpp:2651
+msgid "still lost"
+msgstr "損失のまま"
+
+#: apps/doorman-dongle-manager/ui.cpp:2655
+#, c-format
+msgid "0 to 30 %%"
+msgstr "0 ～ 30 %%"
+
+#: apps/doorman-dongle-manager/ui.cpp:2671
+msgid "Nothing connected"
+msgstr "何も接続されていません"
+
+#: apps/doorman-dongle-manager/ui.cpp:2672
+msgid "Nothing connected. Repeater mode is off."
+msgstr "何も接続されていません。リピーターモードはオフです。"
+
+#: apps/doorman-dongle-manager/ui.cpp:2695
+msgid "Unplugged"
+msgstr "未接続"
+
+#: apps/doorman-dongle-manager/ui.cpp:2697
+#, c-format
+msgid "Net 0x%08X"
+msgstr "Net 0x%08X"
+
+#: apps/doorman-dongle-manager/ui.cpp:2728
+#: apps/doorman-dongle-manager/ui.cpp:2864
+msgid "LED"
+msgstr "LED"
+
+#: apps/doorman-dongle-manager/ui.cpp:2731
+#, c-format
+msgid "Channel %d\n%.0f cycles/s\nAsked %.0f/s\nAnswered %.0f/s\nNet 0x%08X"
+msgstr "チャンネル %d\n%.0f サイクル/s\n要求 %.0f/s\n応答 %.0f/s\nNet 0x%08X"
+
+#: apps/doorman-dongle-manager/ui.cpp:2776
+#, c-format
+msgid "%.0f of %.0f /s"
+msgstr "%.0f / %.0f /s"
+
+#: apps/doorman-dongle-manager/ui.cpp:2803
+msgid "PLACE IT"
+msgstr "配置"
+
+#: apps/doorman-dongle-manager/ui.cpp:2838
+msgid "Unplug"
+msgstr "取り外す"
+
+#: apps/doorman-dongle-manager/ui.cpp:2846
+msgid "Charger"
+msgstr "充電器"
+
+#: apps/doorman-dongle-manager/ui.cpp:2859
+msgid "head high"
+msgstr "頭の高さ"
+
+#: apps/doorman-dongle-manager/ui.cpp:2860
+msgid "Too far"
+msgstr "遠すぎます"
+
+#: apps/doorman-dongle-manager/ui.cpp:2860
+msgid "Across room"
+msgstr "部屋の反対側"
+
+#: apps/doorman-dongle-manager/ui.cpp:2867
+msgid "Following"
+msgstr "追従中"
+
+#: apps/doorman-dongle-manager/ui.cpp:2869
+msgid "Searching"
+msgstr "検索中"
+
+#: apps/doorman-dongle-manager/ui.cpp:2871
+msgid "Not a repeater"
+msgstr "リピーターではありません"
+
+#: apps/doorman-dongle-manager/ui.cpp:2886
+#, c-format
+msgid "%u %03u us"
+msgstr "%u %03u us"
+
+#: apps/doorman-dongle-manager/ui.cpp:2887
+#, c-format
+msgid "%u us"
+msgstr "%u us"
+
+#: apps/doorman-dongle-manager/ui.cpp:2996
+msgid "timing modes"
+msgstr "タイミングモード"
+
+#: apps/doorman-dongle-manager/ui.cpp:3017
+msgid "LOADOUT"
+msgstr "構成"
+
+#: apps/doorman-dongle-manager/ui.cpp:3044
+#: apps/doorman-dongle-manager/ui.cpp:3128
+#, c-format
+msgid "Mode %d"
+msgstr "モード %d"
+
+#: apps/doorman-dongle-manager/ui.cpp:3048
+msgid "This dongle firmware has no timing modes"
+msgstr "このドングルのファームウェアにはタイミングモードがありません"
+
+#: apps/doorman-dongle-manager/ui.cpp:3093
+msgid "SWITCHING"
+msgstr "切り替え中"
+
+#: apps/doorman-dongle-manager/ui.cpp:3099
+#: apps/doorman-dongle-manager/ui.cpp:3133
+msgid "Pin removed"
+msgstr "ピン留めを解除しました"
+
+#: apps/doorman-dongle-manager/ui.cpp:3103
+msgid "Set again whenever this dongle connects"
+msgstr "このドングルが接続されるたびに再設定されます"
+
+#: apps/doorman-dongle-manager/ui.cpp:3118
+msgid "Custom timing, set by another tool."
+msgstr "別のツールによりカスタムタイミングが設定されています。"
+
+#: apps/doorman-dongle-manager/ui.cpp:3118
+msgid "Custom timing requested by another tool."
+msgstr "別のツールによりカスタムタイミングが要求されています。"
+
+#: apps/doorman-dongle-manager/ui.cpp:3123
+#, c-format
+msgid "Reset to mode %d"
+msgstr "モード %d にリセット"
+
+#: apps/doorman-dongle-manager/ui.cpp:3130
+#, c-format
+msgid "%s. Pin removed."
+msgstr "%s。ピン留めを解除しました。"
+
+#: apps/doorman-dongle-manager/ui.cpp:3143
+msgid "LIVE CYCLE"
+msgstr "ライブサイクル"
+
+#: apps/doorman-dongle-manager/ui.cpp:3158
+msgid "cycles/s"
+msgstr "サイクル/s"
+
+#: apps/doorman-dongle-manager/ui.cpp:3175
+#, c-format
+msgid "Read %.0f s ago"
+msgstr "%.0f 秒前に読み取り"
+
+#: apps/doorman-dongle-manager/ui.cpp:3192
+#, c-format
+msgid "%d  %s\nSlot width %s\nExchange %s\nLongest %s\nAnswer up to %d B"
+msgstr "%d  %s\nスロット幅 %s\n送受信 %s\n最長 %s\n最大応答 %d B"
+
+#: apps/doorman-dongle-manager/ui.cpp:3199
+#, c-format
+msgid "Join window %s"
+msgstr "参加ウィンドウ %s"
+
+#: apps/doorman-dongle-manager/ui.cpp:3226
+msgid "dongle"
+msgstr "ドングル"
+
+#: apps/doorman-dongle-manager/ui.cpp:3226
+msgid "device answers"
+msgstr "デバイス応答"
+
+#: apps/doorman-dongle-manager/ui.cpp:3226
+msgid "longest"
+msgstr "最長"
+
+#: apps/doorman-dongle-manager/ui.cpp:3226
+msgid "new devices"
+msgstr "新規デバイス"
+
+#: apps/doorman-dongle-manager/ui.cpp:3226
+msgid "repeater"
+msgstr "リピーター"
+
+#: apps/doorman-dongle-manager/ui.cpp:3251
+msgid "DEVICES"
+msgstr "デバイス"
+
+#: apps/doorman-dongle-manager/ui.cpp:3264
+msgid "signal"
+msgstr "信号"
+
+#: apps/doorman-dongle-manager/ui.cpp:3302
+#, c-format
+msgid "Loss %.1f %%"
+msgstr "ロス %.1f %%"
+
+#: apps/doorman-dongle-manager/ui.cpp:3307
+#, c-format
+msgid "\nMode %d average %.1f %%  (%d s)"
+msgstr "\nモード %d 平均 %.1f %%  (%d 秒)"
+
+#: apps/doorman-dongle-manager/ui.cpp:3345
+msgid "follows the cycle"
+msgstr "サイクルに追従"
+
+#: apps/doorman-dongle-manager/ui.cpp:3353
+msgid "Show main's timing"
+msgstr "メインのタイミングを表示"
+
+#: apps/doorman-dongle-manager/ui.cpp:3355
+msgid "Timing is set on the main."
+msgstr "タイミングはメインで設定されています。"
+
+#: apps/doorman-dongle-manager/ui.cpp:3375
+msgid "Up for"
+msgstr "稼働時間"
+
+#: apps/doorman-dongle-manager/ui.cpp:3377
+msgid "Last reset"
+msgstr "前回のリセット原因"
+
+#: apps/doorman-dongle-manager/ui.cpp:3377
+msgid "power on"
+msgstr "電源投入"
+
+#: apps/doorman-dongle-manager/ui.cpp:3377
+msgid "reset pin"
+msgstr "リセット端子"
+
+#: apps/doorman-dongle-manager/ui.cpp:3379
+msgid "Join requests heard"
+msgstr "受信した接続要求"
+
+#: apps/doorman-dongle-manager/ui.cpp:3381
+#, c-format
+msgid "%u (last: type %u at 0x%08X)"
+msgstr "%u（直近：種類 %u、アドレス 0x%08X）"
+
+#: apps/doorman-dongle-manager/ui.cpp:3382
+#: apps/doorman-dongle-manager/ui.cpp:3384
+msgid "Crashes"
+msgstr "クラッシュ"
+
+#: apps/doorman-dongle-manager/ui.cpp:3384
+msgid "none"
+msgstr "なし"
+
+#: apps/doorman-dongle-manager/ui.cpp:3389
+msgid "Restart dongle"
+msgstr "ドングルを再起動"
+
+#: apps/doorman-dongle-manager/ui.cpp:3389
+#: apps/doorman-dongle-manager/ui.cpp:3394
+msgid "Restart?"
+msgstr "再起動しますか？"
+
+#: apps/doorman-dongle-manager/ui.cpp:3392
+#: apps/doorman-dongle-manager/ui.cpp:3392
+msgid "Clear crash record"
+msgstr "クラッシュ記録を消去"
+
+#: apps/doorman-dongle-manager/ui.cpp:3394
+msgid "Every device drops for a moment"
+msgstr "すべてのデバイスが一時的に切断されます"
+
+#: apps/doorman-dongle-manager/ui.cpp:3394
+msgid "Restart"
+msgstr "再起動"
+
+#: apps/doorman-dongle-manager/ui.cpp:3400
+msgid "Waiting for dongle information"
+msgstr "ドングル情報を待機中"
+
+#: apps/doorman-dongle-manager/ui.cpp:3402
+msgid "Update it from openhouse-installer: Update Dongles"
+msgstr "openhouse-installer の「ドングルを更新」から更新してください"
+
+#: apps/doorman-dongle-manager/ui.cpp:3407
+#, c-format
+msgid "No firmware package for board #%d (SoftDevice)"
+msgstr "ボード #%d（SoftDevice）用のファームウェアパッケージがありません"
+
+#: apps/doorman-dongle-manager/ui.cpp:3408
+#, c-format
+msgid "No firmware package for board #%d"
+msgstr "ボード #%d 用のファームウェアパッケージがありません"
+
+#: apps/doorman-dongle-manager/ui.cpp:3409
+msgid "Firmware not found next to the app"
+msgstr "アプリと同じ場所にファームウェアが見つかりません"
+
+#: apps/doorman-dongle-manager/ui.cpp:3412
+#: apps/doorman-dongle-manager/ui.cpp:3414
+#: apps/doorman-dongle-manager/ui.cpp:3425
+#: apps/doorman-dongle-manager/ui.cpp:3427
+msgid "Update?"
+msgstr "更新しますか？"
+
+#: apps/doorman-dongle-manager/ui.cpp:3414
+msgid "Every device drops for a few seconds"
+msgstr "すべてのデバイスが数秒間切断されます"
+
+#: apps/doorman-dongle-manager/ui.cpp:3419
+#, c-format
+msgid "Pick %s from %s"
+msgstr "%s を %s から選択"
+
+#: apps/doorman-dongle-manager/ui.cpp:3421
+msgid "path to the .hex file"
+msgstr ".hex ファイルのパス"
+
+#: apps/doorman-dongle-manager/ui.cpp:3421
+msgid "path to the .uf2 file"
+msgstr ".uf2 ファイルのパス"
+
+#: apps/doorman-dongle-manager/ui.cpp:3427
+msgid "Every device drops for about 10 s"
+msgstr "すべてのデバイスが約 10 秒間切断されます"
+
+#: apps/doorman-dongle-manager/ui.cpp:3465
+#, c-format
+msgid "Can't read %s from %s"
+msgstr "%s を %s から読み取れません"
+
+#: apps/doorman-dongle-manager/ui.cpp:3469
+msgid "Writing the firmware..."
+msgstr "ファームウェアを書き込み中…"
+
+#: apps/doorman-dongle-manager/ui.cpp:3471
+#, c-format
+msgid "Writing the firmware... %d%%"
+msgstr "ファームウェアを書き込み中… %d%%"
+
+#: apps/doorman-dongle-manager/ui.cpp:3484
+msgid "Putting the dongle in update mode..."
+msgstr "ドングルを更新モードに切り替え中…"
+
+#: apps/doorman-dongle-manager/ui.cpp:3490
+msgid "This file isn't built for this dongle."
+msgstr "このファイルはこのドングルに対応していません。"
+
+#: apps/doorman-dongle-manager/ui.cpp:3490
+#, c-format
+msgid "Can't use this file: %s"
+msgstr "このファイルは使用できません: %s"
+
+#: apps/doorman-dongle-manager/ui.cpp:3502
+msgid "The DFU bootloader didn't show up. Press the dongle's RESET button and try again."
+msgstr "DFU ブートローダーが見つかりません。ドングルの RESET ボタンを押して再試行してください。"
+
+#: apps/doorman-dongle-manager/ui.cpp:3506
+#, c-format
+msgid "Sending firmware... %d%%"
+msgstr "ファームウェアを転送中… %d%%"
+
+#: apps/doorman-dongle-manager/ui.cpp:3509
+#: apps/doorman-dongle-manager/ui.cpp:3536
+msgid "Done: the dongle restarts with the new firmware."
+msgstr "完了しました。新しいファームウェアで再起動します。"
+
+#: apps/doorman-dongle-manager/ui.cpp:3525
+msgid "The update drive didn't show up. If it appeared but isn't mounted, mount it and copy the file onto it yourself."
+msgstr "更新用ドライブが見つかりません。認識されていてマウントされていない場合は、マウントしてファイルを手動でコピーしてください。"
+
+#: apps/doorman-dongle-manager/ui.cpp:3529
+#, c-format
+msgid "Copying onto %s..."
+msgstr "%s にコピー中…"
+
+#: apps/doorman-dongle-manager/ui.cpp:3534
+#, c-format
+msgid "Copy failed: %s"
+msgstr "コピーに失敗しました: %s"
+
+#: apps/doorman-dongle-manager/ui.cpp:3544
+msgid "Doorman Dongle Manager"
+msgstr "Doorman ドングルマネージャー"
+
+#: apps/doorman-dongle-manager/ui.cpp:3546
+msgid "One device per slot"
+msgstr "1 スロットにつき 1 デバイス"
+
+#: apps/doorman-dongle-manager/ui.cpp:3549
+msgid "Release page"
+msgstr "リリースページ"
