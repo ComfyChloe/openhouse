@@ -1,5 +1,9 @@
-// Bluetooth LE GATT on Windows through WinRT (MinGW's ABI headers), for the installer (1.0 base station firmware)
-// and openhouse-basestations (power). Windows 10 1709 or newer.
+// Bluetooth LE GATT on Windows through WinRT, for the installer (1.0 base station firmware over Bluetooth).
+// Windows 10 1709 or newer.
+//
+// The WinRT interfaces used here are declared below (their IIDs and methods in vtable order, up to the last one used)
+// instead of coming from MinGW's windows.devices.*.h: older MinGW (Ubuntu's, which CI builds with) doesn't have them.
+// tests/winrt_abi_check.cpp compares every declaration with MinGW's own headers where they exist.
 //
 // Async calls are waited for by polling IAsyncInfo (no completion handlers); every thread that uses this calls
 // InitThread() first (the multithreaded apartment).
@@ -10,69 +14,236 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+#include <inspectable.h>
 #include <objbase.h>
 #include <roapi.h>
-// MinGW's IReference<BYTE> (GATT) and IReference<boolean> (foundation) are both IReference<unsigned char>: the GATT
-// one is skipped (only get_Value is used, the same in both).
-#define ____FIReference_1_BYTE_INTERFACE_DEFINED__
 #include <winstring.h>
-#include <windows.foundation.h>
-#include <windows.devices.bluetooth.h>
-#include <windows.devices.bluetooth.advertisement.h>
-#include <windows.devices.bluetooth.genericattributeprofile.h>
-#include <windows.devices.radios.h>
-#include <windows.security.cryptography.h>
 
 #include <atomic>
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
+#include <cwchar>
 #include <map>
 #include <mutex>
 #include <string>
 
 namespace lh::winrt {
 
-// IAsyncOperation<T*> and IVectorView<T*> as any T (their methods don't depend on it)
-struct IAsyncOperationRaw : public IInspectable {
+// ---- the interfaces (IInspectable's three methods come first in each) ----
+namespace abi {
+
+// The values of the WinRT enums used
+enum AsyncStatus : int { Started = 0, Completed = 1, Canceled = 2, Error = 3 };
+enum GattCommunicationStatus : int { GattSuccess = 0, GattUnreachable = 1, GattProtocolError = 2, GattAccessDenied = 3 };
+enum GattWriteOption : int { WriteWithResponse = 0, WriteWithoutResponse = 1 };
+enum BluetoothCacheMode : int { Cached = 0, Uncached = 1 };
+enum BluetoothLEScanningMode : int { Passive = 0, Active = 1 };
+enum RadioState : int { RadioUnknown = 0, RadioOn = 1, RadioOff = 2, RadioDisabled = 3 };
+struct EventToken { INT64 value; };
+
+#define LH_IID(a, b, c, d0, d1, d2, d3, d4, d5, d6, d7) \
+  static constexpr GUID iid{a, b, c, {d0, d1, d2, d3, d4, d5, d6, d7}};
+
+// Windows.Foundation
+struct IAsyncInfo : IInspectable {
+  LH_IID(0x00000036, 0x0000, 0x0000, 0xc0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x46)
+  virtual HRESULT STDMETHODCALLTYPE get_Id(UINT32*) = 0;
+  virtual HRESULT STDMETHODCALLTYPE get_Status(AsyncStatus*) = 0;
+  virtual HRESULT STDMETHODCALLTYPE get_ErrorCode(HRESULT*) = 0;
+  virtual HRESULT STDMETHODCALLTYPE Cancel() = 0;
+};
+// IAsyncOperation<T> for any T: put_Completed, get_Completed, GetResults (T's result written through the pointer)
+struct IAsyncOperation : IInspectable {
   virtual HRESULT STDMETHODCALLTYPE put_Completed(void*) = 0;
   virtual HRESULT STDMETHODCALLTYPE get_Completed(void**) = 0;
-  virtual HRESULT STDMETHODCALLTYPE GetResults(IInspectable**) = 0;
+  virtual HRESULT STDMETHODCALLTYPE GetResults(void*) = 0;
 };
-struct IVectorViewRaw : public IInspectable {
+// IVectorView<T*> for any T
+struct IVectorView : IInspectable {
   virtual HRESULT STDMETHODCALLTYPE GetAt(UINT32, IInspectable**) = 0;
   virtual HRESULT STDMETHODCALLTYPE get_Size(UINT32*) = 0;
 };
-// IBluetoothLEDevice3 isn't in MinGW's headers: only GetGattServicesForUuidWithCacheModeAsync is used (the older
-// GetGattService only knows services Windows has already cached).
-MIDL_INTERFACE("aee9e493-44ac-40dc-af33-b2c13c01ca46")
-IBluetoothLEDevice3Raw : public IInspectable {
+// IReference<BYTE> (and any IReference<8-bit>)
+struct IReferenceByte : IInspectable {
+  virtual HRESULT STDMETHODCALLTYPE get_Value(BYTE*) = 0;
+};
+struct IClosable : IInspectable {
+  LH_IID(0x30d5a829, 0x7fa4, 0x4026, 0x83, 0xbb, 0xd7, 0x5b, 0xae, 0x4e, 0xa9, 0x9e)
+  virtual HRESULT STDMETHODCALLTYPE Close() = 0;
+};
+// IAgileObject (a marker: no methods of its own)
+struct IAgile {
+  LH_IID(0x94ea2b94, 0xe9cc, 0x49e0, 0xc0, 0xff, 0xee, 0x64, 0xca, 0x8f, 0x5b, 0x90)
+};
+
+// Windows.Devices.Bluetooth
+struct IBluetoothLEDeviceStatics : IInspectable {
+  LH_IID(0xc8cf1a19, 0xf0b6, 0x4bf0, 0x86, 0x89, 0x41, 0x30, 0x3d, 0xe2, 0xd9, 0xf4)
+  virtual HRESULT STDMETHODCALLTYPE FromIdAsync(HSTRING, IAsyncOperation**) = 0;
+  virtual HRESULT STDMETHODCALLTYPE FromBluetoothAddressAsync(UINT64, IAsyncOperation**) = 0;
+};
+struct IBluetoothLEDevice : IInspectable {
+  LH_IID(0xb5ee2f7b, 0x4ad8, 0x4642, 0xac, 0x48, 0x80, 0xa0, 0xb5, 0x00, 0xe8, 0x87)
+  virtual HRESULT STDMETHODCALLTYPE get_DeviceId(HSTRING*) = 0;
+  virtual HRESULT STDMETHODCALLTYPE get_Name(HSTRING*) = 0;
+  virtual HRESULT STDMETHODCALLTYPE get_GattServices(IInspectable**) = 0;
+  virtual HRESULT STDMETHODCALLTYPE get_ConnectionStatus(int*) = 0;
+  virtual HRESULT STDMETHODCALLTYPE get_BluetoothAddress(UINT64*) = 0;
+  virtual HRESULT STDMETHODCALLTYPE GetGattService(GUID, IInspectable**) = 0;
+};
+struct IBluetoothLEDevice3 : IInspectable {
+  LH_IID(0xaee9e493, 0x44ac, 0x40dc, 0xaf, 0x33, 0xb2, 0xc1, 0x3c, 0x01, 0xca, 0x46)
   virtual HRESULT STDMETHODCALLTYPE get_DeviceAccessInformation(IInspectable**) = 0;
-  virtual HRESULT STDMETHODCALLTYPE RequestAccessAsync(IInspectable**) = 0;
-  virtual HRESULT STDMETHODCALLTYPE GetGattServicesAsync(IInspectable**) = 0;
-  virtual HRESULT STDMETHODCALLTYPE GetGattServicesWithCacheModeAsync(int, IInspectable**) = 0;
-  virtual HRESULT STDMETHODCALLTYPE GetGattServicesForUuidAsync(GUID, IInspectable**) = 0;
-  virtual HRESULT STDMETHODCALLTYPE GetGattServicesForUuidWithCacheModeAsync(GUID, int, IAsyncOperationRaw**) = 0;
+  virtual HRESULT STDMETHODCALLTYPE RequestAccessAsync(IAsyncOperation**) = 0;
+  virtual HRESULT STDMETHODCALLTYPE GetGattServicesAsync(IAsyncOperation**) = 0;
+  virtual HRESULT STDMETHODCALLTYPE GetGattServicesWithCacheModeAsync(BluetoothCacheMode, IAsyncOperation**) = 0;
+  virtual HRESULT STDMETHODCALLTYPE GetGattServicesForUuidAsync(GUID, IAsyncOperation**) = 0;
+  virtual HRESULT STDMETHODCALLTYPE GetGattServicesForUuidWithCacheModeAsync(GUID, BluetoothCacheMode, IAsyncOperation**) = 0;
 };
-MIDL_INTERFACE("171dd3ee-016d-419d-838a-576cf475a3d8")
-IGattDeviceServicesResultRaw : public IInspectable {
+struct IBluetoothAdapterStatics : IInspectable {
+  LH_IID(0x8b02fb6a, 0xac4c, 0x4741, 0x86, 0x61, 0x8e, 0xab, 0x7d, 0x17, 0xea, 0x9f)
+  virtual HRESULT STDMETHODCALLTYPE GetDeviceSelector(HSTRING*) = 0;
+  virtual HRESULT STDMETHODCALLTYPE FromIdAsync(HSTRING, IAsyncOperation**) = 0;
+  virtual HRESULT STDMETHODCALLTYPE GetDefaultAsync(IAsyncOperation**) = 0;
+};
+struct IBluetoothAdapter : IInspectable {
+  LH_IID(0x7974f04c, 0x5f7a, 0x4a34, 0x92, 0x25, 0xa8, 0x55, 0xf8, 0x4b, 0x1a, 0x8b)
+  virtual HRESULT STDMETHODCALLTYPE get_DeviceId(HSTRING*) = 0;
+  virtual HRESULT STDMETHODCALLTYPE get_BluetoothAddress(UINT64*) = 0;
+  virtual HRESULT STDMETHODCALLTYPE get_IsClassicSupported(boolean*) = 0;
+  virtual HRESULT STDMETHODCALLTYPE get_IsLowEnergySupported(boolean*) = 0;
+  virtual HRESULT STDMETHODCALLTYPE get_IsPeripheralRoleSupported(boolean*) = 0;
+  virtual HRESULT STDMETHODCALLTYPE get_IsCentralRoleSupported(boolean*) = 0;
+  virtual HRESULT STDMETHODCALLTYPE get_IsAdvertisementOffloadSupported(boolean*) = 0;
+  virtual HRESULT STDMETHODCALLTYPE GetRadioAsync(IAsyncOperation**) = 0;
+};
+
+// Windows.Devices.Radios
+struct IRadio : IInspectable {
+  LH_IID(0x252118df, 0xb33e, 0x416a, 0x87, 0x5f, 0x1c, 0xf3, 0x8a, 0xe2, 0xd8, 0x3e)
+  virtual HRESULT STDMETHODCALLTYPE SetStateAsync(RadioState, IAsyncOperation**) = 0;
+  virtual HRESULT STDMETHODCALLTYPE add_StateChanged(IInspectable*, EventToken*) = 0;
+  virtual HRESULT STDMETHODCALLTYPE remove_StateChanged(EventToken) = 0;
+  virtual HRESULT STDMETHODCALLTYPE get_State(RadioState*) = 0;
+};
+
+// Windows.Devices.Bluetooth.GenericAttributeProfile
+struct IGattDeviceServicesResult : IInspectable {
+  LH_IID(0x171dd3ee, 0x016d, 0x419d, 0x83, 0x8a, 0x57, 0x6c, 0xf4, 0x75, 0xa3, 0xd8)
+  virtual HRESULT STDMETHODCALLTYPE get_Status(GattCommunicationStatus*) = 0;
+  virtual HRESULT STDMETHODCALLTYPE get_ProtocolError(IReferenceByte**) = 0;
+  virtual HRESULT STDMETHODCALLTYPE get_Services(IVectorView**) = 0;
+};
+struct IGattDeviceService : IInspectable {
+  LH_IID(0xac7b7c05, 0xb33c, 0x47cf, 0x99, 0x0f, 0x6b, 0x8f, 0x55, 0x77, 0xdf, 0x71)
+};
+struct IGattDeviceService3 : IInspectable {
+  LH_IID(0xb293a950, 0x0c53, 0x437c, 0xa9, 0xb3, 0x5c, 0x32, 0x10, 0xc6, 0xe5, 0x69)
+  virtual HRESULT STDMETHODCALLTYPE get_DeviceAccessInformation(IInspectable**) = 0;
+  virtual HRESULT STDMETHODCALLTYPE get_Session(IInspectable**) = 0;
+  virtual HRESULT STDMETHODCALLTYPE get_SharingMode(int*) = 0;
+  virtual HRESULT STDMETHODCALLTYPE RequestAccessAsync(IAsyncOperation**) = 0;
+  virtual HRESULT STDMETHODCALLTYPE OpenAsync(int, IAsyncOperation**) = 0;
+  virtual HRESULT STDMETHODCALLTYPE GetCharacteristicsAsync(IAsyncOperation**) = 0;
+  virtual HRESULT STDMETHODCALLTYPE GetCharacteristicsWithCacheModeAsync(BluetoothCacheMode, IAsyncOperation**) = 0;
+  virtual HRESULT STDMETHODCALLTYPE GetCharacteristicsForUuidAsync(GUID, IAsyncOperation**) = 0;
+  virtual HRESULT STDMETHODCALLTYPE GetCharacteristicsForUuidWithCacheModeAsync(GUID, BluetoothCacheMode, IAsyncOperation**) = 0;
+};
+struct IGattCharacteristicsResult : IInspectable {
+  LH_IID(0x1194945c, 0xb257, 0x4f3e, 0x9d, 0xb7, 0xf6, 0x8b, 0xc9, 0xa9, 0xae, 0xf2)
+  virtual HRESULT STDMETHODCALLTYPE get_Status(GattCommunicationStatus*) = 0;
+  virtual HRESULT STDMETHODCALLTYPE get_ProtocolError(IReferenceByte**) = 0;
+  virtual HRESULT STDMETHODCALLTYPE get_Characteristics(IVectorView**) = 0;
+};
+struct IGattCharacteristic : IInspectable {
+  LH_IID(0x59cb50c1, 0x5934, 0x4f68, 0xa1, 0x98, 0xeb, 0x86, 0x4f, 0xa4, 0x4e, 0x6b)
+  virtual HRESULT STDMETHODCALLTYPE GetDescriptors(GUID, IInspectable**) = 0;
+  virtual HRESULT STDMETHODCALLTYPE get_CharacteristicProperties(int*) = 0;
+  virtual HRESULT STDMETHODCALLTYPE get_ProtectionLevel(int*) = 0;
+  virtual HRESULT STDMETHODCALLTYPE put_ProtectionLevel(int) = 0;
+  virtual HRESULT STDMETHODCALLTYPE get_UserDescription(HSTRING*) = 0;
+  virtual HRESULT STDMETHODCALLTYPE get_Uuid(GUID*) = 0;
+  virtual HRESULT STDMETHODCALLTYPE get_AttributeHandle(UINT16*) = 0;
+  virtual HRESULT STDMETHODCALLTYPE get_PresentationFormats(IInspectable**) = 0;
+  virtual HRESULT STDMETHODCALLTYPE ReadValueAsync(IAsyncOperation**) = 0;
+  virtual HRESULT STDMETHODCALLTYPE ReadValueWithCacheModeAsync(BluetoothCacheMode, IAsyncOperation**) = 0;
+  virtual HRESULT STDMETHODCALLTYPE WriteValueAsync(IInspectable*, IAsyncOperation**) = 0;
+  virtual HRESULT STDMETHODCALLTYPE WriteValueWithOptionAsync(IInspectable*, GattWriteOption, IAsyncOperation**) = 0;
+};
+struct IGattCharacteristic3 : IInspectable {
+  LH_IID(0x3f3c663e, 0x93d4, 0x406b, 0xb8, 0x17, 0xdb, 0x81, 0xf8, 0xed, 0x53, 0xb3)
+  virtual HRESULT STDMETHODCALLTYPE GetDescriptorsAsync(IAsyncOperation**) = 0;
+  virtual HRESULT STDMETHODCALLTYPE GetDescriptorsWithCacheModeAsync(BluetoothCacheMode, IAsyncOperation**) = 0;
+  virtual HRESULT STDMETHODCALLTYPE GetDescriptorsForUuidAsync(GUID, IAsyncOperation**) = 0;
+  virtual HRESULT STDMETHODCALLTYPE GetDescriptorsForUuidWithCacheModeAsync(GUID, BluetoothCacheMode, IAsyncOperation**) = 0;
+  virtual HRESULT STDMETHODCALLTYPE WriteValueWithResultAsync(IInspectable*, IAsyncOperation**) = 0;
+  virtual HRESULT STDMETHODCALLTYPE WriteValueWithResultAndOptionAsync(IInspectable*, GattWriteOption, IAsyncOperation**) = 0;
+};
+struct IGattReadResult : IInspectable {
+  LH_IID(0x63a66f08, 0x1aea, 0x4c4c, 0xa5, 0x0f, 0x97, 0xba, 0xe4, 0x74, 0xb3, 0x48)
+  virtual HRESULT STDMETHODCALLTYPE get_Status(GattCommunicationStatus*) = 0;
+  virtual HRESULT STDMETHODCALLTYPE get_Value(IInspectable**) = 0;
+};
+struct IGattWriteResult : IInspectable {
+  LH_IID(0x4991ddb1, 0xcb2b, 0x44f7, 0x99, 0xfc, 0xd2, 0x9a, 0x28, 0x71, 0xdc, 0x9b)
+  virtual HRESULT STDMETHODCALLTYPE get_Status(GattCommunicationStatus*) = 0;
+  virtual HRESULT STDMETHODCALLTYPE get_ProtocolError(IReferenceByte**) = 0;
+};
+
+// Windows.Devices.Bluetooth.Advertisement
+struct IBluetoothLEAdvertisement : IInspectable {
+  LH_IID(0x066fb2b7, 0x33d1, 0x4e7d, 0x83, 0x67, 0xcf, 0x81, 0xd0, 0xf7, 0x96, 0x53)
+  virtual HRESULT STDMETHODCALLTYPE get_Flags(IInspectable**) = 0;
+  virtual HRESULT STDMETHODCALLTYPE put_Flags(IInspectable*) = 0;
+  virtual HRESULT STDMETHODCALLTYPE get_LocalName(HSTRING*) = 0;
+};
+struct IBluetoothLEAdvertisementReceivedEventArgs : IInspectable {
+  LH_IID(0x27987ddf, 0xe596, 0x41be, 0x8d, 0x43, 0x9e, 0x67, 0x31, 0xd4, 0xa9, 0x13)
+  virtual HRESULT STDMETHODCALLTYPE get_RawSignalStrengthInDBm(INT16*) = 0;
+  virtual HRESULT STDMETHODCALLTYPE get_BluetoothAddress(UINT64*) = 0;
+  virtual HRESULT STDMETHODCALLTYPE get_AdvertisementType(int*) = 0;
+  virtual HRESULT STDMETHODCALLTYPE get_Timestamp(INT64*) = 0;
+  virtual HRESULT STDMETHODCALLTYPE get_Advertisement(IBluetoothLEAdvertisement**) = 0;
+};
+struct IBluetoothLEAdvertisementWatcher : IInspectable {
+  LH_IID(0xa6ac336f, 0xf3d3, 0x4297, 0x8d, 0x6c, 0xc8, 0x1e, 0xa6, 0x62, 0x3f, 0x40)
+  virtual HRESULT STDMETHODCALLTYPE get_MinSamplingInterval(INT64*) = 0;
+  virtual HRESULT STDMETHODCALLTYPE get_MaxSamplingInterval(INT64*) = 0;
+  virtual HRESULT STDMETHODCALLTYPE get_MinOutOfRangeTimeout(INT64*) = 0;
+  virtual HRESULT STDMETHODCALLTYPE get_MaxOutOfRangeTimeout(INT64*) = 0;
   virtual HRESULT STDMETHODCALLTYPE get_Status(int*) = 0;
-  virtual HRESULT STDMETHODCALLTYPE get_ProtocolError(IInspectable**) = 0;
-  virtual HRESULT STDMETHODCALLTYPE get_Services(IInspectable**) = 0;
+  virtual HRESULT STDMETHODCALLTYPE get_ScanningMode(BluetoothLEScanningMode*) = 0;
+  virtual HRESULT STDMETHODCALLTYPE put_ScanningMode(BluetoothLEScanningMode) = 0;
+  virtual HRESULT STDMETHODCALLTYPE get_SignalStrengthFilter(IInspectable**) = 0;
+  virtual HRESULT STDMETHODCALLTYPE put_SignalStrengthFilter(IInspectable*) = 0;
+  virtual HRESULT STDMETHODCALLTYPE get_AdvertisementFilter(IInspectable**) = 0;
+  virtual HRESULT STDMETHODCALLTYPE put_AdvertisementFilter(IInspectable*) = 0;
+  virtual HRESULT STDMETHODCALLTYPE Start() = 0;
+  virtual HRESULT STDMETHODCALLTYPE Stop() = 0;
+  virtual HRESULT STDMETHODCALLTYPE add_Received(IUnknown*, EventToken*) = 0;
+  virtual HRESULT STDMETHODCALLTYPE remove_Received(EventToken) = 0;
+};
+// TypedEventHandler<BluetoothLEAdvertisementWatcher, BluetoothLEAdvertisementReceivedEventArgs>
+struct IReceivedHandler : IUnknown {
+  LH_IID(0x90eb4eca, 0xd465, 0x5ea0, 0xa6, 0x1c, 0x03, 0x3c, 0x8c, 0x5e, 0xce, 0xf2)
+  virtual HRESULT STDMETHODCALLTYPE Invoke(IBluetoothLEAdvertisementWatcher*, IBluetoothLEAdvertisementReceivedEventArgs*) = 0;
 };
 
-}  // namespace lh::winrt
-__CRT_UUID_DECL(lh::winrt::IBluetoothLEDevice3Raw, 0xaee9e493, 0x44ac, 0x40dc, 0xaf, 0x33, 0xb2, 0xc1, 0x3c, 0x01, 0xca, 0x46)
-__CRT_UUID_DECL(lh::winrt::IGattDeviceServicesResultRaw, 0x171dd3ee, 0x016d, 0x419d, 0x83, 0x8a, 0x57, 0x6c, 0xf4, 0x75, 0xa3, 0xd8)
+// Windows.Security.Cryptography (bytes to and from IBuffer)
+struct ICryptographicBufferStatics : IInspectable {
+  LH_IID(0x320b7e22, 0x3cb0, 0x4cdf, 0x86, 0x63, 0x1d, 0x28, 0x91, 0x00, 0x65, 0xeb)
+  virtual HRESULT STDMETHODCALLTYPE Compare(IInspectable*, IInspectable*, boolean*) = 0;
+  virtual HRESULT STDMETHODCALLTYPE GenerateRandom(UINT32, IInspectable**) = 0;
+  virtual HRESULT STDMETHODCALLTYPE GenerateRandomNumber(UINT32*) = 0;
+  virtual HRESULT STDMETHODCALLTYPE CreateFromByteArray(UINT32, BYTE*, IInspectable**) = 0;
+  virtual HRESULT STDMETHODCALLTYPE CopyToByteArray(IInspectable*, UINT32*, BYTE**) = 0;
+};
 
-namespace lh::winrt {
+#undef LH_IID
+}  // namespace abi
 
-namespace wf = ABI::Windows::Foundation;
-namespace wfc = ABI::Windows::Foundation::Collections;
-namespace bt = ABI::Windows::Devices::Bluetooth;
-namespace adv = ABI::Windows::Devices::Bluetooth::Advertisement;
-namespace gatt = ABI::Windows::Devices::Bluetooth::GenericAttributeProfile;
-using ABI::Windows::Storage::Streams::IBuffer;
+// ---- helpers ----
 
 template <class T>
 struct Ptr {
@@ -93,13 +264,19 @@ struct Ptr {
   explicit operator bool() const { return p != nullptr; }
   template <class U>
   bool As(Ptr<U>* out) const {
-    return p && SUCCEEDED(p->QueryInterface(__uuidof(U), reinterpret_cast<void**>(out->Put())));
+    return p && SUCCEEDED(p->QueryInterface(U::iid, reinterpret_cast<void**>(out->Put())));
   }
 };
 
+// QueryInterface of any object for one of the interfaces above
+template <class U>
+bool Query(IUnknown* object, Ptr<U>* out) {
+  return object && SUCCEEDED(object->QueryInterface(U::iid, reinterpret_cast<void**>(out->Put())));
+}
+
 struct HStr {
   HSTRING h = nullptr;
-  explicit HStr(const wchar_t* s) { WindowsCreateString(s, UINT32(wcslen(s)), &h); }
+  explicit HStr(const wchar_t* s) { WindowsCreateString(s, UINT32(std::wcslen(s)), &h); }
   ~HStr() { if (h) WindowsDeleteString(h); }
 };
 
@@ -108,24 +285,33 @@ inline void InitThread() { RoInitialize(RO_INIT_MULTITHREADED); }   // already d
 template <class I>
 bool Factory(const wchar_t* cls, Ptr<I>* out) {
   HStr name(cls);
-  return SUCCEEDED(RoGetActivationFactory(name.h, __uuidof(I), reinterpret_cast<void**>(out->Put())));
+  return SUCCEEDED(RoGetActivationFactory(name.h, I::iid, reinterpret_cast<void**>(out->Put())));
 }
 
-// Waits for an IAsyncOperation and takes its result (releases op).
-template <class Op, class R>
-bool Await(Op* op, R** result, int timeoutMs = 30000) {
+// Waits for an IAsyncOperation and takes its result (an interface pointer or a value, through result); releases op.
+inline bool Await(abi::IAsyncOperation* op, void* result, int timeoutMs = 30000) {
   if (!op) return false;
-  Ptr<::IAsyncInfo> info;
-  if (FAILED(op->QueryInterface(__uuidof(::IAsyncInfo), reinterpret_cast<void**>(info.Put())))) { op->Release(); return false; }
-  AsyncStatus status = AsyncStatus::Started;
+  Ptr<abi::IAsyncInfo> info;
+  if (!Query(op, &info)) { op->Release(); return false; }
+  abi::AsyncStatus status = abi::Started;
   for (int waited = 0; waited < timeoutMs; waited += 5) {
-    if (FAILED(info->get_Status(&status)) || status != AsyncStatus::Started) break;
+    if (FAILED(info->get_Status(&status)) || status != abi::Started) break;
     Sleep(5);
   }
   bool ok = false;
-  if (status == AsyncStatus::Completed) ok = SUCCEEDED(op->GetResults(result));
-  else info->Cancel();
+  if (status == abi::Completed) ok = SUCCEEDED(op->GetResults(result));
+  else if (status == abi::Started) info->Cancel();
   op->Release();
+  return ok;
+}
+
+// An async operation's object result as interface U
+template <class U>
+bool AwaitAs(abi::IAsyncOperation* op, Ptr<U>* out, int timeoutMs = 30000) {
+  IInspectable* object = nullptr;
+  if (!Await(op, &object, timeoutMs) || !object) return false;
+  const bool ok = Query(object, out);
+  object->Release();
   return ok;
 }
 
@@ -141,14 +327,14 @@ inline bool ParseGuid(const char* s, GUID* g) {
   return true;
 }
 
-inline bool ToBuffer(const std::string& data, IBuffer** out) {
-  Ptr<ABI::Windows::Security::Cryptography::ICryptographicBufferStatics> cb;
+inline bool ToBuffer(const std::string& data, IInspectable** out) {
+  Ptr<abi::ICryptographicBufferStatics> cb;
   if (!Factory(L"Windows.Security.Cryptography.CryptographicBuffer", &cb)) return false;
   return SUCCEEDED(cb->CreateFromByteArray(UINT32(data.size()), reinterpret_cast<BYTE*>(const_cast<char*>(data.data())), out));
 }
 
-inline bool FromBuffer(IBuffer* buffer, std::string* out) {
-  Ptr<ABI::Windows::Security::Cryptography::ICryptographicBufferStatics> cb;
+inline bool FromBuffer(IInspectable* buffer, std::string* out) {
+  Ptr<abi::ICryptographicBufferStatics> cb;
   if (!buffer || !Factory(L"Windows.Security.Cryptography.CryptographicBuffer", &cb)) return false;
   UINT32 n = 0;
   BYTE* bytes = nullptr;
@@ -163,21 +349,18 @@ inline bool FromBuffer(IBuffer* buffer, std::string* out) {
 // A Bluetooth adapter that does Bluetooth LE, with its radio on.
 inline bool AdapterOn() {
   InitThread();
-  Ptr<bt::IBluetoothAdapterStatics> statics;
+  Ptr<abi::IBluetoothAdapterStatics> statics;
   if (!Factory(L"Windows.Devices.Bluetooth.BluetoothAdapter", &statics)) return false;
-  wf::IAsyncOperation<bt::BluetoothAdapter*>* op = nullptr;
+  abi::IAsyncOperation* op = nullptr;
   statics->GetDefaultAsync(&op);
-  Ptr<bt::IBluetoothAdapter> adapter;
+  Ptr<abi::IBluetoothAdapter> adapter;
   boolean le = false;
-  if (!Await(op, adapter.Put(), 5000) || !adapter || FAILED(adapter->get_IsLowEnergySupported(&le)) || !le) return false;
-  namespace radios = ABI::Windows::Devices::Radios;
-  wf::IAsyncOperation<radios::Radio*>* rop = nullptr;
+  if (!AwaitAs(op, &adapter, 5000) || FAILED(adapter->get_IsLowEnergySupported(&le)) || !le) return false;
+  abi::IAsyncOperation* rop = nullptr;
   adapter->GetRadioAsync(&rop);
-  Ptr<radios::IRadio> radio;
-  radios::RadioState state = radios::RadioState_Unknown;
-  // MinGW declares get_State with one * too many; it writes the enum all the same
-  if (Await(rop, radio.Put(), 5000) && radio && SUCCEEDED(radio->get_State(reinterpret_cast<decltype(&state)*>(&state))))
-    return state == radios::RadioState_On;
+  Ptr<abi::IRadio> radio;
+  abi::RadioState state = abi::RadioUnknown;
+  if (AwaitAs(rop, &radio, 5000) && SUCCEEDED(radio->get_State(&state))) return state == abi::RadioOn;
   return true;   // no radio to ask: assume it's on
 }
 
@@ -207,7 +390,7 @@ class Scanner {
       watcher_.Reset();
       return;
     }
-    watcher_->put_ScanningMode(adv::BluetoothLEScanningMode_Active);
+    watcher_->put_ScanningMode(abi::Active);
     auto* handler = new Received(this);
     watcher_->add_Received(handler, &token_);
     handler->Release();
@@ -231,13 +414,12 @@ class Scanner {
   }
 
  private:
-  using Handler = wf::ITypedEventHandler<adv::BluetoothLEAdvertisementWatcher*, adv::BluetoothLEAdvertisementReceivedEventArgs*>;
-  class Received : public Handler {
+  class Received : public abi::IReceivedHandler {
    public:
     explicit Received(Scanner* s) : s_(s) {}
     HRESULT STDMETHODCALLTYPE QueryInterface(REFIID iid, void** out) override {
-      if (iid == __uuidof(IUnknown) || iid == __uuidof(IAgileObject) || iid == __uuidof(Handler)) {
-        *out = this;
+      if (IsEqualGUID(iid, IID_IUnknown) || IsEqualGUID(iid, abi::IAgile::iid) || IsEqualGUID(iid, abi::IReceivedHandler::iid)) {
+        *out = static_cast<abi::IReceivedHandler*>(this);
         AddRef();
         return S_OK;
       }
@@ -250,13 +432,13 @@ class Scanner {
       if (!n) delete this;
       return n;
     }
-    HRESULT STDMETHODCALLTYPE Invoke(adv::IBluetoothLEAdvertisementWatcher*, adv::IBluetoothLEAdvertisementReceivedEventArgs* args) override {
+    HRESULT STDMETHODCALLTYPE Invoke(abi::IBluetoothLEAdvertisementWatcher*, abi::IBluetoothLEAdvertisementReceivedEventArgs* args) override {
       UINT64 address = 0;
       INT16 rssi = 0;
       args->get_BluetoothAddress(&address);
       args->get_RawSignalStrengthInDBm(&rssi);
       std::string name;
-      Ptr<adv::IBluetoothLEAdvertisement> ad;
+      Ptr<abi::IBluetoothLEAdvertisement> ad;
       HSTRING h = nullptr;
       if (SUCCEEDED(args->get_Advertisement(ad.Put())) && ad && SUCCEEDED(ad->get_LocalName(&h)) && h) {
         UINT32 n = 0;
@@ -278,8 +460,8 @@ class Scanner {
   };
 
   std::mutex m_, heardM_;
-  Ptr<adv::IBluetoothLEAdvertisementWatcher> watcher_;
-  EventRegistrationToken token_{};
+  Ptr<abi::IBluetoothLEAdvertisementWatcher> watcher_;
+  abi::EventToken token_{};
   std::map<uint64_t, Heard> heard_;
 };
 
@@ -295,26 +477,26 @@ class Device {
   bool Open(uint64_t address, std::string* error) {
     InitThread();
     Close();
-    Ptr<bt::IBluetoothLEDeviceStatics> statics;
+    Ptr<abi::IBluetoothLEDeviceStatics> statics;
     if (!Factory(L"Windows.Devices.Bluetooth.BluetoothLEDevice", &statics)) { *error = "Bluetooth LE isn't available"; return false; }
-    wf::IAsyncOperation<bt::BluetoothLEDevice*>* op = nullptr;
+    abi::IAsyncOperation* op = nullptr;
     statics->FromBluetoothAddressAsync(address, &op);
-    if (!Await(op, device_.Put()) || !device_) { *error = "Lighthouse not found"; return false; }
+    if (!AwaitAs(op, &device_)) { *error = "Lighthouse not found"; return false; }
     return true;
   }
 
   bool Read(const char* service, const char* chr, int cache, std::string* out, std::string* error) {
-    gatt::IGattCharacteristic* c = Characteristic(service, chr, cache, error);
+    abi::IGattCharacteristic* c = Characteristic(service, chr, cache, error);
     if (!c) return false;
-    wf::IAsyncOperation<gatt::GattReadResult*>* op = nullptr;
-    c->ReadValueWithCacheModeAsync(bt::BluetoothCacheMode_Uncached, &op);
-    Ptr<gatt::IGattReadResult> result;
-    gatt::GattCommunicationStatus status = gatt::GattCommunicationStatus_Unreachable;
-    if (!Await(op, result.Put()) || !result || FAILED(result->get_Status(&status)) || status != gatt::GattCommunicationStatus_Success) {
+    abi::IAsyncOperation* op = nullptr;
+    c->ReadValueWithCacheModeAsync(abi::Uncached, &op);
+    Ptr<abi::IGattReadResult> result;
+    abi::GattCommunicationStatus status = abi::GattUnreachable;
+    if (!AwaitAs(op, &result) || FAILED(result->get_Status(&status)) || status != abi::GattSuccess) {
       *error = "read failed";
       return false;
     }
-    Ptr<IBuffer> value;
+    Ptr<IInspectable> value;
     result->get_Value(value.Put());
     if (!FromBuffer(value.p, out)) { *error = "read failed"; return false; }
     return true;
@@ -322,36 +504,35 @@ class Device {
 
   // 0: written; an ATT error code; -1: failed some other way (error says how). withResponse: the device confirms it.
   int Write(const char* service, const char* chr, int cache, const std::string& data, bool withResponse, std::string* error) {
-    gatt::IGattCharacteristic* c = Characteristic(service, chr, cache, error);
+    abi::IGattCharacteristic* c = Characteristic(service, chr, cache, error);
     if (!c) return -1;
-    Ptr<gatt::IGattCharacteristic3> c3;
-    Ptr<IBuffer> buffer;
+    Ptr<IInspectable> buffer;
     if (!ToBuffer(data, buffer.Put())) { *error = "out of memory"; return -1; }
-    if (FAILED(c->QueryInterface(__uuidof(gatt::IGattCharacteristic3), reinterpret_cast<void**>(c3.Put())))) {
+    const abi::GattWriteOption option = withResponse ? abi::WriteWithResponse : abi::WriteWithoutResponse;
+    Ptr<abi::IGattCharacteristic3> c3;
+    if (!Query(c, &c3)) {
       // before Windows 10 1709: no ATT error code, only success or not
-      wf::IAsyncOperation<gatt::GattCommunicationStatus>* op = nullptr;
-      c->WriteValueWithOptionAsync(buffer.p, withResponse ? gatt::GattWriteOption_WriteWithResponse : gatt::GattWriteOption_WriteWithoutResponse, &op);
-      gatt::GattCommunicationStatus status = gatt::GattCommunicationStatus_Unreachable;
-      if (!AwaitValue(op, &status)) { *error = "write failed"; return -1; }
-      if (status == gatt::GattCommunicationStatus_Success) return 0;
-      *error = "write failed";
-      return -1;
+      abi::IAsyncOperation* op = nullptr;
+      c->WriteValueWithOptionAsync(buffer.p, option, &op);
+      abi::GattCommunicationStatus status = abi::GattUnreachable;
+      if (!Await(op, &status) || status != abi::GattSuccess) { *error = "write failed"; return -1; }
+      return 0;
     }
-    wf::IAsyncOperation<gatt::GattWriteResult*>* op = nullptr;
-    c3->WriteValueWithResultAndOptionAsync(buffer.p, withResponse ? gatt::GattWriteOption_WriteWithResponse : gatt::GattWriteOption_WriteWithoutResponse, &op);
-    Ptr<gatt::IGattWriteResult> result;
-    gatt::GattCommunicationStatus status = gatt::GattCommunicationStatus_Unreachable;
-    if (!Await(op, result.Put()) || !result || FAILED(result->get_Status(&status))) {
+    abi::IAsyncOperation* op = nullptr;
+    c3->WriteValueWithResultAndOptionAsync(buffer.p, option, &op);
+    Ptr<abi::IGattWriteResult> result;
+    abi::GattCommunicationStatus status = abi::GattUnreachable;
+    if (!AwaitAs(op, &result) || FAILED(result->get_Status(&status))) {
       *error = "lost the connection";
       return -1;
     }
-    if (status == gatt::GattCommunicationStatus_Success) return 0;
-    if (status == gatt::GattCommunicationStatus_ProtocolError) {
-      Ptr<wf::IReference<BYTE>> code;
+    if (status == abi::GattSuccess) return 0;
+    if (status == abi::GattProtocolError) {
+      Ptr<abi::IReferenceByte> code;
       BYTE att = 0;
       if (SUCCEEDED(result->get_ProtocolError(code.Put())) && code && SUCCEEDED(code->get_Value(&att))) return att;
     }
-    *error = status == gatt::GattCommunicationStatus_AccessDenied ? "access denied" : "unreachable";
+    *error = status == abi::GattAccessDenied ? "access denied" : "unreachable";
     return -1;
   }
 
@@ -365,57 +546,29 @@ class Device {
   }
 
  private:
-  template <class Op, class V>
-  static bool AwaitValue(Op* op, V* value, int timeoutMs = 30000) {
-    if (!op) return false;
-    Ptr<::IAsyncInfo> info;
-    if (FAILED(op->QueryInterface(__uuidof(::IAsyncInfo), reinterpret_cast<void**>(info.Put())))) { op->Release(); return false; }
-    AsyncStatus status = AsyncStatus::Started;
-    for (int waited = 0; waited < timeoutMs; waited += 5) {
-      if (FAILED(info->get_Status(&status)) || status != AsyncStatus::Started) break;
-      Sleep(5);
-    }
-    const bool ok = status == AsyncStatus::Completed && SUCCEEDED(op->GetResults(value));
-    if (status == AsyncStatus::Started) info->Cancel();
-    op->Release();
-    return ok;
+  static void CloseObject(IUnknown* object) {
+    Ptr<abi::IClosable> closable;
+    if (Query(object, &closable)) closable->Close();
   }
 
-  template <class T>
-  static void CloseObject(T* object) {
-    Ptr<wf::IClosable> closable;
-    if (object && SUCCEEDED(object->QueryInterface(__uuidof(wf::IClosable), reinterpret_cast<void**>(closable.Put())))) closable->Close();
-  }
-
-  gatt::IGattDeviceService* Service(const char* uuid, int cache, std::string* error) {
+  IInspectable* Service(const char* uuid, int cache, std::string* error) {
     auto have = services_.find(uuid);
     if (have != services_.end()) return have->second.p;
     if (!device_) { *error = "not open"; return nullptr; }
     GUID g;
     ParseGuid(uuid, &g);
-    Ptr<gatt::IGattDeviceService>& s = services_[uuid];
-    Ptr<IBluetoothLEDevice3Raw> d3;
+    Ptr<IInspectable>& s = services_[uuid];
+    Ptr<abi::IBluetoothLEDevice3> d3;
     if (device_.As(&d3)) {
-      IAsyncOperationRaw* op = nullptr;
-      d3->GetGattServicesForUuidWithCacheModeAsync(g, cache, &op);
-      Ptr<IGattDeviceServicesResultRaw> result;
-      IInspectable* r = nullptr;
-      if (Await(op, &r) && r) {
-        r->QueryInterface(__uuidof(IGattDeviceServicesResultRaw), reinterpret_cast<void**>(result.Put()));
-        r->Release();
-      }
-      int status = -1;
-      IInspectable* list = nullptr;
-      if (result && SUCCEEDED(result->get_Status(&status)) && status == 0 && SUCCEEDED(result->get_Services(&list)) && list) {
-        auto* view = reinterpret_cast<IVectorViewRaw*>(list);
-        UINT32 n = 0;
-        IInspectable* first = nullptr;
-        if (SUCCEEDED(view->get_Size(&n)) && n && SUCCEEDED(view->GetAt(0, &first)) && first) {
-          first->QueryInterface(__uuidof(gatt::IGattDeviceService), reinterpret_cast<void**>(s.Put()));
-          first->Release();
-        }
-        list->Release();
-      }
+      abi::IAsyncOperation* op = nullptr;
+      d3->GetGattServicesForUuidWithCacheModeAsync(g, cache ? abi::Uncached : abi::Cached, &op);
+      Ptr<abi::IGattDeviceServicesResult> result;
+      abi::GattCommunicationStatus status = abi::GattUnreachable;
+      Ptr<abi::IVectorView> list;
+      UINT32 n = 0;
+      if (AwaitAs(op, &result) && SUCCEEDED(result->get_Status(&status)) && status == abi::GattSuccess &&
+          SUCCEEDED(result->get_Services(list.Put())) && list && SUCCEEDED(list->get_Size(&n)) && n)
+        list->GetAt(0, s.Put());
     }
     if (!s) device_->GetGattService(g, s.Put());   // older Windows: from what's cached
     if (!s) {
@@ -426,25 +579,27 @@ class Device {
     return s.p;
   }
 
-  gatt::IGattCharacteristic* Characteristic(const char* service, const char* chr, int cache, std::string* error) {
+  abi::IGattCharacteristic* Characteristic(const char* service, const char* chr, int cache, std::string* error) {
     auto have = chars_.find(chr);
     if (have != chars_.end()) return have->second.p;
-    gatt::IGattDeviceService* s = Service(service, cache, error);
+    IInspectable* s = Service(service, cache, error);
     if (!s) return nullptr;
     GUID g;
     ParseGuid(chr, &g);
-    Ptr<gatt::IGattDeviceService3> s3;
-    Ptr<gatt::IGattCharacteristic>& c = chars_[chr];
-    if (SUCCEEDED(s->QueryInterface(__uuidof(gatt::IGattDeviceService3), reinterpret_cast<void**>(s3.Put())))) {
-      wf::IAsyncOperation<gatt::GattCharacteristicsResult*>* op = nullptr;
-      s3->GetCharacteristicsForUuidWithCacheModeAsync(g, cache ? bt::BluetoothCacheMode_Uncached : bt::BluetoothCacheMode_Cached, &op);
-      Ptr<gatt::IGattCharacteristicsResult> result;
-      gatt::GattCommunicationStatus status = gatt::GattCommunicationStatus_Unreachable;
-      Ptr<wfc::IVectorView<gatt::GattCharacteristic*>> list;
+    Ptr<abi::IGattDeviceService3> s3;
+    Ptr<abi::IGattCharacteristic>& c = chars_[chr];
+    if (Query(s, &s3)) {
+      abi::IAsyncOperation* op = nullptr;
+      s3->GetCharacteristicsForUuidWithCacheModeAsync(g, cache ? abi::Uncached : abi::Cached, &op);
+      Ptr<abi::IGattCharacteristicsResult> result;
+      abi::GattCommunicationStatus status = abi::GattUnreachable;
+      Ptr<abi::IVectorView> list;
       UINT32 n = 0;
-      if (Await(op, result.Put()) && result && SUCCEEDED(result->get_Status(&status)) && status == gatt::GattCommunicationStatus_Success &&
-          SUCCEEDED(result->get_Characteristics(list.Put())) && list && SUCCEEDED(list->get_Size(&n)) && n)
-        list->GetAt(0, c.Put());
+      Ptr<IInspectable> first;
+      if (AwaitAs(op, &result) && SUCCEEDED(result->get_Status(&status)) && status == abi::GattSuccess &&
+          SUCCEEDED(result->get_Characteristics(list.Put())) && list && SUCCEEDED(list->get_Size(&n)) && n &&
+          SUCCEEDED(list->GetAt(0, first.Put())))
+        Query(first.p, &c);
     }
     if (!c) {
       chars_.erase(chr);
@@ -454,9 +609,9 @@ class Device {
     return c.p;
   }
 
-  Ptr<bt::IBluetoothLEDevice> device_;
-  std::map<std::string, Ptr<gatt::IGattDeviceService>> services_;
-  std::map<std::string, Ptr<gatt::IGattCharacteristic>> chars_;
+  Ptr<abi::IBluetoothLEDevice> device_;
+  std::map<std::string, Ptr<IInspectable>> services_;
+  std::map<std::string, Ptr<abi::IGattCharacteristic>> chars_;
 };
 
 // A device by address the way OVR Lighthouse Manager finds one: when Windows doesn't know it, listen for

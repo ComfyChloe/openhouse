@@ -431,6 +431,20 @@ if(LH_BUILD_VIEWER)
       target_link_options(openhouse-installer PRIVATE /ENTRY:mainCRTStartup)
     endif()
     install(TARGETS openhouse-installer RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+    # winrt-abi-check: src/common/winrt_gatt.hpp's own WinRT declarations against MinGW's (only where MinGW has the
+    # Bluetooth headers; older ones, like CI's, don't). Run it after changing that header (Wine is enough).
+    if(WIN32)
+      include(CheckCXXSourceCompiles)
+      check_cxx_source_compiles("#include <windows.h>
+#define ____FIReference_1_BYTE_INTERFACE_DEFINED__
+#include <windows.devices.bluetooth.h>
+int main() { return 0; }" LH_HAVE_WINRT_BLUETOOTH_HEADERS)
+      if(LH_HAVE_WINRT_BLUETOOTH_HEADERS)
+        add_executable(winrt-abi-check tests/winrt_abi_check.cpp)
+        target_include_directories(winrt-abi-check PRIVATE src)
+        target_link_libraries(winrt-abi-check PRIVATE ole32 runtimeobject)
+      endif()
+    endif()
     # doorman-dongle-manager: the Doorman Dongle Manager (slots, pairing, radio telemetry, firmware).
     # A desktop window; device names from the driver's telemetry when it runs.
     if(LH_BUILD_USB)
