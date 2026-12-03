@@ -11,6 +11,7 @@
  *   4. Repeater mode (cmd 0x31, AUTO_IDLE_MS): on by default, off and on again, off clears a repeater role set by
  *      hand; a dongle that had a device of its own lately never becomes a repeater on its own.
  *   5. Dongle sync: the leader takes the slot, count and reserve its last beacon gave the followers.
+ *      A follower that misses a changed period can find the leader again before the sync timeout.
  *   hop_test            exit status 0 when every check passed */
 #include <stdio.h>
 #include <stdlib.h>
@@ -426,6 +427,90 @@ static void test_sync_cycle(void)
         "rank-2 follower takes the beacon's tuple regardless of its own needs");
 }
 
+static void test_sync_missed_period(void)
+{
+  const uint32_t last_tail = 1000000;
+  uint32_t root = 1;
+  uint8_t beacon[DML_JOIN_LEN_S] = { DML_JOIN };
+  memcpy(beacon + 1, &root, sizeof root);
+  beacon[30] = DML_SYNC_F_LEAD;
+  beacon[31] = 250;
+  beacon[32] = 5;
+  beacon[35] = 100;
+  memset(sy_peer, 0, sizeof sy_peer);
+  net_base = 2; sy_mode = SY_ALONE; sy_disc_ms = 0; sy_lost = 0;
+  ms_ticks = last_tail / 1000u;
+  sy_heard(beacon, sizeof beacon, last_tail + TX_ADDR_US);
+  const uint32_t old_period = sy_period();
+  CHECK(old_period == 11500, "last heard period is 11500 us");
+  CHECK(sy_discover_us() == 96200u, "recovery covers the stale interval plus period growth and RX guard");
+
+  /* Drop only the JOIN that announces a 400 us increase to the period. The next
+     clean beacon is outside the old grid and sits beyond a short discovery scan. */
+  beacon[35] = 150;
+  const uint32_t new_period = old_period + 400u;
+  uint32_t next_tail = last_tail + SYNC_EVERY * (old_period + new_period);
+  const uint32_t frame_us = TX_ADDR_US + 4u * (3u + sizeof beacon);
+  uint32_t acquired_us = 0;
+  unsigned scans = 0;
+  for (unsigned cycle_no = 1; ; cycle_no++) {
+    const uint32_t now = last_tail + 700u + (cycle_no - 1u) * old_period;
+    const uint32_t tail = now + old_period - 700u;
+    ms_ticks = now / 1000u;
+    uint32_t start = 0, end = 0;
+    if (sy_discover_due(5)) {
+      sy_disc_ms = ms_ticks;
+      scans++;
+      start = now;
+      end = now + sy_discover_us();
+    } else if (cycle_no % SYNC_EVERY == 0) {
+      start = tail - 200u; end = tail + 600u;
+    }
+    if (end) {
+      while (next_tail < start) next_tail += SYNC_EVERY * new_period;
+      if (next_tail + frame_us < end) {
+        acquired_us = next_tail - last_tail;
+        ms_ticks = next_tail / 1000u;
+        sy_heard(beacon, sizeof beacon, next_tail + TX_ADDR_US);
+      }
+    }
+    sy_decide(5, 1);
+    if (acquired_us || sy_mode != SY_FOLLOW) break;
+  }
+
+  CHECK(acquired_us && acquired_us <= 600000u && scans == 1 && !sy_lost && sy_period() == new_period,
+        "single missed period change: recovered at %lu us with %u scan(s), %lu loss(es), period %lu us",
+        (unsigned long)acquired_us, scans, (unsigned long)sy_lost, (unsigned long)sy_period());
+
+  if (acquired_us) printf("  missed period change: reacquired after %lu us with %u scan(s)\n",
+                          (unsigned long)acquired_us, scans);
+
+  /* A fresh beacon suppresses a scan, and in a continuing drought an attempt is rate-limited. */
+  sy_mode = SY_FOLLOW;
+  sy_root_ms = 5000; sy_disc_ms = 5000;
+  ms_ticks = 5092;
+  CHECK(!sy_discover_due(5), "isolated missed beacon stays on the ordinary grid");
+  ms_ticks = 5500;
+  CHECK(sy_discover_due(5), "500 ms without a beacon starts a recovery scan");
+  sy_disc_ms = ms_ticks;
+  ms_ticks = 5999;
+  CHECK(!sy_discover_due(5), "a recovery scan waits 500 ms before retry");
+  ms_ticks = 6000;
+  CHECK(sy_discover_due(5) && !sy_discover_due(0), "retry only with active devices");
+  sy_r8 = 255;
+  CHECK(sy_discover_us() == 103000u, "recovery is capped at the largest legal beacon interval plus RX guard");
+  sy_mode = SY_ALONE;
+  CHECK(sy_discover_us() == 22000u, "ordinary discovery still listens for 22 ms");
+  sy_mode = SY_FOLLOW;
+  sy_off = 1;
+  CHECK(!sy_discover_due(5), "sync off suppresses recovery");
+  sy_off = 0;
+  ms_ticks = 7001;
+  CHECK(!sy_discover_due(5), "expired follower proceeds to normal loss handling");
+  sy_mode = SY_LEAD;
+  CHECK(!sy_discover_due(5), "leader does not scan");
+}
+
 int main(void)
 {
   test_master_equal(0, 20000);
@@ -442,6 +527,7 @@ int main(void)
   test_tuning();
   test_repeater_mode();
   test_sync_cycle();
+  test_sync_missed_period();
   printf("hop_test: %d checks, %d failed\n", checks, fails);
   return fails != 0;
 }
