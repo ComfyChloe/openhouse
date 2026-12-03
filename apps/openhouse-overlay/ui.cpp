@@ -69,10 +69,9 @@ std::string Short(const std::string& serial) {
 
 std::string DeviceName(const Device& d) {
   if (!d.name.empty()) return d.name;
-  std::string kind = d.role == "hmd" ? TR("Headset") : d.role == "controller" ? TR("Controller") : TR("Tracker");
-  if (d.hand == "left_hand") kind += " (left)";
-  else if (d.hand == "right_hand") kind += " (right)";
-  return kind;
+  if (d.hand == "left_hand") return d.role == "controller" ? TR("Controller (left)") : TR("Tracker (left)");
+  if (d.hand == "right_hand") return d.role == "controller" ? TR("Controller (right)") : TR("Tracker (right)");
+  return d.role == "hmd" ? TR("Headset") : d.role == "controller" ? TR("Controller") : TR("Tracker");
 }
 
 std::string BaseName(const State& s, const std::string& serial) {
