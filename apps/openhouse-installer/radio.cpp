@@ -1009,7 +1009,13 @@ bool FlashIndexRadio(const std::string& serial, const std::function<bool()>& ent
   }
   // The version it holds: the bootloader takes the same or newer.
   progress(0, "Flashing");
-  if (!dfu::Flash(port, image, [&](float f) { progress(f, "Flashing"); }, error, &packet)) return false;
+  if (!dfu::Flash(port, image, [&](float f) { progress(f, "Flashing"); }, error, &packet)) {
+    // Still enumerated: its USB wedged (NekoVR's hub), it didn't go away. A bootloader rejection keeps its text.
+    const auto ports = dfu::FindValveBootloaders();
+    if (error->rfind("the bootloader said", 0) != 0 && std::any_of(ports.begin(), ports.end(), [&](const dfu::ValvePort& p) { return p.port == port; }))
+      *error = "the radio stopped answering: unplug it (or power cycle the headset), plug it back in, then flash again";
+    return false;
+  }
   return true;
 }
 
