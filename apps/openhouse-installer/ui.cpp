@@ -742,7 +742,7 @@ bool VerifyFlashedDongle(Job& job, const std::string& expectedSerial, const lh::
       const lh::slimevr_flash::DoormanProbe probe{d.serial, d.board, d.firmware};
       if (lh::slimevr_flash::MatchesExpectedDoorman(probe, expectedSerial, board.id, expectedVersion, donglesBefore,
                                                    location, actualLocation)) {
-        char text[96];
+        char text[256];
         std::snprintf(text, sizeof text, TR("%s is working (firmware %04X)"), DongleLabel(d).c_str(), d.firmware);
         job.Log(text);
         job.Status(1, TR("Done"));
@@ -1107,8 +1107,14 @@ void Ui::Footer() {
       // The path says little here; that it's Flatpak's matters.
       ImGui::TextColored(kWarn, TR("SteamVR: Flatpak (not fully tested)"));
     } else {
-      std::string where = "SteamVR: " + Utf8(steamvr_.root);
-      while (where.size() > 12 && ImGui::CalcTextSize(where.c_str()).x > room) where = TR("SteamVR: ...") + where.substr(13);
+      // Too wide: the path loses whole characters from its start, after a fixed "SteamVR: ..." of any length.
+      std::string path = Utf8(steamvr_.root), where = "SteamVR: " + path;
+      while (!path.empty() && ImGui::CalcTextSize(where.c_str()).x > room) {
+        size_t cut = 1;
+        while (cut < path.size() && (static_cast<unsigned char>(path[cut]) & 0xC0) == 0x80) ++cut;
+        path.erase(0, cut);
+        where = TR("SteamVR: ...") + path;
+      }
       ImGui::TextColored(kMuted, "%s", where.c_str());
     }
   }
@@ -1266,7 +1272,7 @@ void Ui::Home() {
   int outdated = 0;
   for (const auto& d : homeDongles_.Value()) outdated += HasUpdate(d);
   static std::string installSub;
-  static char dongleSub[64];
+  static char dongleSub[256];
   const bool installed = status_.openhouse;
   const bool replaced = Replaced();
   const bool newer = installed && PackageNewer();
@@ -2493,7 +2499,7 @@ void Ui::RadioWiredPage(bool restore) {
   if (radioStep_ != RadioStep::Choose) {
     JobLog(job_);
     if (job_.Running()) {
-      char text[64];
+      char text[256];
       std::snprintf(text, sizeof text, TR("Device %d of %d"), current_.load(), total_);
       ImGui::TextColored(kWarn, "%s", text);
       ProgressBar(job_);
@@ -2600,7 +2606,7 @@ void Ui::RadioWirelessPage(bool restore) {
   if (radioStep_ != RadioStep::Choose) {
     JobLog(job_);
     if (job_.Running()) {
-      char text[64];
+      char text[256];
       std::snprintf(text, sizeof text, TR("Device %d of %d"), current_.load(), total_);
       ImGui::TextColored(kWarn, "%s", text);
       ProgressBar(job_);
@@ -2704,7 +2710,7 @@ void Ui::DongleUpdatePick() {
   for (const auto& d : homeDongles_.Value()) {
     ++shown;
     const bool update = HasUpdate(d);
-    char sub[96];
+    char sub[256];
     if (update) std::snprintf(sub, sizeof sub, TR("Update available (firmware %04X)"), d.firmware);
     else std::snprintf(sub, sizeof sub, TR("Up to date (firmware %04X)"), d.firmware);
     const std::string title = DongleLabel(d);
@@ -2887,7 +2893,7 @@ void Ui::DongleUpdatePage() {
         const ImVec4 c = r->second.state == 2 ? kGood : r->second.state == 3 ? kBad : kWarn;
         row(label, c, name, c, r->second.text);
       } else if (!s->answered) {
-        char text[96];
+        char text[256];
         if (started) std::snprintf(text, sizeof text, TR("Was off: not updated"));
         else if (StoredRadioNeedsUpdate(*s)) std::snprintf(text, sizeof text, TR("Off, needs an update (radio %08X): turn it on"), s->storedRadio);
         else if (s->storedRadio) std::snprintf(text, sizeof text, TR("Off, up to date"));
@@ -2896,7 +2902,7 @@ void Ui::DongleUpdatePage() {
       } else if (!OurRadioVersion(s->device.model.family) && IsDoormanRadio(s->device.radioVersion)) {
         row(label, kBad, name, kBad, TR("Its firmware isn't in this installer's firmwares folder"));
       } else if (needs) {
-        char text[64];
+        char text[256];
         std::snprintf(text, sizeof text, TR("Needs an update (radio %08X)"), s->device.radioVersion);
         row(label, kWarn, name, kWarn, started ? std::string(TR("Waiting")) : std::string(text));
       } else {
@@ -2905,14 +2911,14 @@ void Ui::DongleUpdatePage() {
     }
     {
       const auto r = results.find(-1);
-      char fw[64];
+      char fw[256];
       const uint16_t packagedFw = PackagedDongleVersion();
       std::snprintf(fw, sizeof fw, TR("Firmware %04X, updates to %04X"), updateDongle_.firmware, packagedFw);
       const bool current = updateDongle_.firmware == packagedFw;
       const ImVec4 c = r == results.end() ? (!packagedFw ? kBad : current ? kGood : kWarn) : r->second.state == 2 ? kGood : r->second.state == 3 ? kBad : kWarn;
       // No version file: this installer was started without its package's firmwares folder.
       const std::string text = r != results.end() ? r->second.text
-                               : !packagedFw ? lh::i18n::Fmt(TR("Firmware %s, no update in this installer"), std::string(fw + 9, 4).c_str())
+                               : !packagedFw ? lh::i18n::Fmt(TR("Firmware %s, no update in this installer"), lh::i18n::Fmt("%04X", updateDongle_.firmware).c_str())
                                : current ? std::string(TR("Up to date")) : std::string(fw);
       row(TR("Dongle"), c, TR("Doorman Dongle"), c, text);
     }
@@ -2943,7 +2949,7 @@ void Ui::DongleUpdatePage() {
   if (have && !something && off == 0) ImGui::TextColored(kGood, TR("Everything on this dongle is up to date"));
   const float w = std::min(fs * 34, ImGui::GetContentRegionAvail().x);
   ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.f, (ImGui::GetContentRegionAvail().x - w) / 2));
-  char sub[96];
+  char sub[256];
   if (!have) std::snprintf(sub, sizeof sub, TR("Looking for devices..."));
   else if (!something) std::snprintf(sub, sizeof sub, off ? TR("Nothing to update (%d of %d devices are off)") : TR("Nothing to update"), off, paired);
   else if (offOld) std::snprintf(sub, sizeof sub, TRN("%d device to update is off", "%d devices to update are off", offOld), offOld);

@@ -106,7 +106,7 @@ ImVec4 BaseColor(const Base& b) {
 }
 
 std::string BaseStatus(const Base& b, double settleSigma) {
-  char text[96];
+  char text[256];
   if (!b.seen && !b.placed) return TR("Not seen");
   if (b.origin) return TR("Origin");
   if (b.locked) return TR("Locked");
@@ -833,7 +833,7 @@ void Ui::Devices() {
   if (d->coverage.empty()) ImGui::TextDisabled(TR("None"));
   for (const auto& c : d->coverage) {
     const bool used = std::find(d->bases.begin(), d->bases.end(), c.base) != d->bases.end();
-    char text[64];
+    char text[256];
     std::snprintf(text, sizeof text, TR("%.1f sensors, %d sweeps"), c.sensors, c.frames);
     ImGui::ProgressBar(float(std::min(c.sensors / 12.0, 1.0)), ImVec2(ImGui::GetFontSize() * 18, 0), text);
     ImGui::SameLine();
@@ -1266,7 +1266,7 @@ void Ui::RepeaterLine(const RepeaterView& v) {
     if (v.hearsMain) t += "\n" + lh::i18n::Fmt(TR("Hears the dongle at %d dBm"), v.hearsMain);
     if (v.heard) t += "\n" + lh::i18n::Fmt(TR("Heard by the dongle at %d dBm"), v.heard);
     if (v.relaying) {
-      char b[80];
+      char b[256];
       std::snprintf(b, sizeof b, TR("\n%.0f answers/s back"), v.answersPerSec);
       t += b;
       if (v.answeredShare >= 0) { std::snprintf(b, sizeof b, TR(", answers %.0f%% of what it's asked"), 100 * v.answeredShare); t += b; }
@@ -1386,7 +1386,7 @@ void Ui::Dongles() {
       if (!r->paired && !empty) empty = r;
     }
     ImGui::PushID(dongle.c_str());
-    char head[160];
+    char head[256];
     const std::string name = DongleName(info ? info->board : -1, dongle);
     if (repeating) std::snprintf(head, sizeof head, TR("%s   repeater###card"), name.c_str());
     else if (linked) std::snprintf(head, sizeof head, TR("%s   %d connected, %.1f kB/s###card"), name.c_str(), linked, kbps);
@@ -1478,7 +1478,7 @@ void Ui::Map() {
   for (const auto& b : s.bases) { seen += b.seen; placed += b.seen && (b.origin || b.learned); }
   const float buttonWidth = ImGui::GetFontSize() * 12;
   const float progressWidth = ImGui::GetContentRegionAvail().x - buttonWidth - ImGui::GetStyle().ItemSpacing.x;
-  char text[96];
+  char text[256];
   if (!client_.Connected()) std::snprintf(text, sizeof text, TR("Not connected"));
   else if (seen == 0) std::snprintf(text, sizeof text, TR("No base stations seen"));
   else std::snprintf(text, sizeof text, TR("%s: %d / %d base stations placed"), s.room.settled ? TR("Ready") : TR("Learning"), placed, seen);
