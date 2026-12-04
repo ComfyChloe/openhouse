@@ -1,6 +1,8 @@
 #pragma once
 
+#include <map>
 #include <string_view>
+#include <tuple>
 
 #include <imgui.h>
 
@@ -17,8 +19,10 @@ class AppFonts {
   ImFont* Get(std::string_view language, float scale);
 
  private:
-  ImFont* bitmap_[3]{};
-  ImFont* vector_[3]{};
+  std::map<std::tuple<int, bool, int>, ImFont*> fonts_;   // by face, integer scale, letter spacing (px)
 };
+
+// A language's own face at the current scale (the language picker shows each name in it); null before Apply().
+ImFont* LanguageFont(std::string_view language);
 
 }  // namespace lh::ui

@@ -16,12 +16,22 @@ RELEASE = "2026.11.10"
 SHA256 = "2d13900c20b57a01c00eea13b1f050a96a3392d1db7fbf2b1b6b8aee59ca7859"
 
 
-def write_subset(archive, language, upstream, picker):
-    # Catalogs use literal UTF-8. Proggy supplies ASCII, including the printf format characters.
+# Every UI face is Fusion Pixel: ASCII (with the printf format characters) and the English source text's characters
+# in all of them; the Latin one also takes the blocks device names commonly use in Latin and Cyrillic scripts.
+ASCII = set(range(0x20, 0x7F))
+LATIN_EXTRA = set(range(0xA0, 0x180)) | set(range(0x400, 0x500)) | set(range(0x2010, 0x2028)) | {0x2030, 0x2039, 0x203A}
+
+
+def write_subset(archive, name, upstream, languages, picker, extra=()):
+    # Catalogs use literal UTF-8.
     chars = set(picker)
-    for po in (LOCALES / language).glob("*.po"):
-        chars.update(po.read_text(encoding="utf-8"))
-    points = {ord(c) for c in chars if ord(c) > 127 and c.isprintable()} | {0x20}
+    for pot in LOCALES.glob("*.pot"):
+        chars.update(pot.read_text(encoding="utf-8"))
+    for language in languages:
+        for po in (LOCALES / language).glob("*.po"):
+            chars.update(po.read_text(encoding="utf-8"))
+    points = {ord(c) for c in chars if ord(c) > 127 and c.isprintable()} | ASCII | set(extra)
+    language = name
 
     with archive.open(f"fusion-pixel-12px-monospaced-{upstream}.ttf") as src:
         font = TTFont(src, recalcTimestamp=False)
@@ -53,8 +63,11 @@ def main():
             picker.update(name)
     OUT.mkdir(parents=True, exist_ok=True)
     with ZipFile(args.archive) as archive:
-        for lang, upstream in [("zh-Hans", "zh_hans"), ("ja", "ja")]:
-            write_subset(archive, lang, upstream, picker)
+        cjk = {"zh-Hans": "zh_hans", "ja": "ja", "ko": "ko"}
+        for lang, upstream in cjk.items():
+            write_subset(archive, lang, upstream, [lang], picker)
+        others = [d.name for d in LOCALES.iterdir() if d.is_dir() and d.name not in cjk]
+        write_subset(archive, "latin", "latin", others, picker, LATIN_EXTRA)
         for name in archive.namelist():
             if name == "OFL.txt" or name.startswith("LICENSES/") and name.endswith(".txt"):
                 dest = OUT / "licenses" / name.removeprefix("LICENSES/")

@@ -368,9 +368,10 @@ if(LH_BUILD_VIEWER)
     set(LH_FONT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/fusion-pixel")
     set(LH_FONTS_HPP "${CMAKE_CURRENT_BINARY_DIR}/generated/fusion_pixel.hpp")
     add_custom_command(OUTPUT "${LH_FONTS_HPP}"
-      COMMAND ${CMAKE_COMMAND} "-DROOT=${LH_FONT_DIR}" "-DFILES=OpenHousePixel-zh-Hans.ttf|OpenHousePixel-ja.ttf"
+      COMMAND ${CMAKE_COMMAND} "-DROOT=${LH_FONT_DIR}" "-DFILES=OpenHousePixel-zh-Hans.ttf|OpenHousePixel-ja.ttf|OpenHousePixel-ko.ttf|OpenHousePixel-latin.ttf"
               -DNAME=FusionPixel "-DOUT=${LH_FONTS_HPP}" -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_files.cmake"
       DEPENDS "${LH_FONT_DIR}/OpenHousePixel-zh-Hans.ttf" "${LH_FONT_DIR}/OpenHousePixel-ja.ttf"
+              "${LH_FONT_DIR}/OpenHousePixel-ko.ttf" "${LH_FONT_DIR}/OpenHousePixel-latin.ttf"
               "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_files.cmake"
       COMMENT "Embedding Fusion Pixel UI fonts" VERBATIM)
     add_library(lh_ui_fonts STATIC src/common/ui_fonts.cpp "${LH_FONTS_HPP}")
