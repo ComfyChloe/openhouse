@@ -943,12 +943,16 @@ msgstr "Şu an repeater. Dongle olarak kullanmak için eşleşmiş bir cihazı a
 msgid "Set up as a repeater."
 msgstr "Repeater olarak ayarlandı."
 
-#: apps/openhouse-overlay/ui.cpp:1396
+#: apps/openhouse-overlay/ui.cpp:1393
+msgid "Connecting"
+msgstr "Bağlanıyor"
+
+#: apps/openhouse-overlay/ui.cpp:1395
 #, c-format
 msgid "Slot %d\n%d dBm at the dongle, %d at the device\n%.1f kB/s"
 msgstr "Slot %d\nDongle'da %d dBm, cihazda %d\n%.1f kB/s"
 
-#: apps/openhouse-overlay/ui.cpp:1398
+#: apps/openhouse-overlay/ui.cpp:1397
 #, c-format
 msgid "\n%.1f drops/s"
 msgstr "\nsaniyede %.1f kopma"

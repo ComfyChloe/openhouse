@@ -944,6 +944,10 @@ msgstr "Работает как ретранслятор. Включите со�
 msgid "Set up as a repeater."
 msgstr "Настроен как ретранслятор."
 
+#: apps/openhouse-overlay/ui.cpp:1393
+msgid "Connecting"
+msgstr "Подключение"
+
 #: apps/openhouse-overlay/ui.cpp:1395
 #, c-format
 msgid "Slot %d\n%d dBm at the dongle, %d at the device\n%.1f kB/s"

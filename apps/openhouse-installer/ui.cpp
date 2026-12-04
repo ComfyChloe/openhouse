@@ -871,23 +871,6 @@ void Ui::ShowForTest(const std::string& page) {
   else if (page == "wireless") Go(Page::RadioWireless);
   else if (page == "wired") Go(Page::RadioWired);
   else if (page == "base") Go(Page::BaseStation);
-  else if (page == "basemethod") Go(Page::BaseMethod);
-  else if (page == "basebt") Go(Page::BaseBluetooth);
-  else if (page == "restorebasebt") Go(Page::RestoreBaseBluetooth);
-  else if (page == "basebtall") {   // flashes every 1.0 station it finds (a real flash: for testing on hardware)
-    testAutoFlash_ = true;
-    Go(Page::BaseBluetooth);
-  }
-  else if (page == "basebtprogress") {   // the progress view, with made-up stations
-    testOnly_ = true;
-    Go(Page::RestoreBaseBluetooth);
-    bleStations_.Stop();
-    StopBleScan();
-    bleStarted_ = true;
-    std::lock_guard l(bleMutex_);
-    bleRuns_ = {{{"", "HTC BS 7A90F2", -58}, 0.64f, 1, ""}, {{"", "HTC BS 92DC40", -66}, 1.0f, 2, ""},
-                {{"", "HTC BS 3C11E0", -80}, 0.12f, 3, "lost the connection to the base station"}, {{"", "HTC BS 51A2B7", -70}, 0, 0, ""}};
-  }
   else if (page == "restore") Go(Page::RestoreMenu);
   else if (page.rfind("page:", 0) == 0) {   // any page by number, except the one that downloads and installs
     testOnly_ = true;
@@ -903,9 +886,6 @@ void Ui::ShowForTest(const std::string& page) {
 
 void Ui::Go(Page page) {
   baseDrives_.Stop();
-  btAdapter_.Stop();
-  if (bleStations_.Have() || page_ == Page::BaseBluetooth || page_ == Page::RestoreBaseBluetooth) StopBleScan();
-  bleStations_.Stop();
   dongleSeen_.Stop();
   wired_.Stop();
   wireless_.Stop();
@@ -925,17 +905,6 @@ void Ui::Go(Page page) {
       confirmed10_ = false;
       break;
     case Page::Dongle: dongleStep_ = DongleStep::Board; break;
-    case Page::BaseMethod:
-    case Page::RestoreBaseMethod:
-      btAdapter_.Start([] { return BluetoothAvailable() ? 1 : 0; }, 3.0);
-      break;
-    case Page::BaseBluetooth:
-    case Page::RestoreBaseBluetooth:
-      bleChecked_.clear();
-      bleStarted_ = false;
-      { std::lock_guard l(bleMutex_); bleRuns_.clear(); }
-      bleStations_.Start(ScanBleStations, 1.0);
-      break;
     case Page::RadioWired:
     case Page::RestoreRadio:
       radioStep_ = RadioStep::Choose;
@@ -998,10 +967,6 @@ void Ui::Draw(float width, float height) {
     case Page::Uninstall: InstallPage(false); break;
     case Page::FlashMenu: FlashMenu(); break;
     case Page::BaseStation: BaseStationPage(false); break;
-    case Page::BaseMethod: BaseMethodPage(false); break;
-    case Page::RestoreBaseMethod: BaseMethodPage(true); break;
-    case Page::BaseBluetooth: BaseBluetoothPage(false); break;
-    case Page::RestoreBaseBluetooth: BaseBluetoothPage(true); break;
     case Page::DoormanMenu: DoormanMenu(); break;
     case Page::Dongle: DonglePage(); break;
     case Page::RadioMenu: RadioMenu(); break;
@@ -1499,7 +1464,7 @@ void Ui::FlashMenu() {
   Prompt(TR("What do you want to flash?"));
   switch (Tiles({{Icon::BaseStation, TR("1.0 Base Stations"), TR("Flashes lhbs to your 1.0 base stations")},
                  {Icon::Wireless, TR("Doorman"), TR("Flashes your dongle or your devices")}})) {
-    case 0: Go(Page::BaseMethod); break;
+    case 0: Go(Page::BaseStation); break;
     case 1: Go(Page::DoormanMenu); break;
   }
   Back(Page::Home);
@@ -1652,7 +1617,7 @@ void Ui::RestoreMenu() {
   switch (Tiles({{Icon::BaseStation, TR("1.0 Base Stations"), TR("Puts Valve's base station firmware back")},
                  {Icon::Tracker, TR("Trackers & Controllers"), TR("Puts the original radio firmware back")},
                  {Icon::Headset, TR("Valve Index"), TR("Puts SteamVR's radio firmware back")}})) {
-    case 0: Go(Page::RestoreBaseMethod); break;
+    case 0: Go(Page::RestoreBase); break;
     case 1: Go(Page::RestoreRadioMenu); break;
     case 2: Go(Page::Dongle); WatchDongles(4); indexRestoreOnly_ = true; break;
   }
@@ -1661,149 +1626,9 @@ void Ui::RestoreMenu() {
 
 // ---- 1.0 base station ----
 
-void Ui::BaseMethodPage(bool restore) {
-  Title(restore ? TR("Restore 1.0 Base Station Firmware") : TR("Flash 1.0 Lighthouse (lhbs) Firmware"));
-  ImGui::Dummy(ImVec2(0, ImGui::GetFontSize()));
-  Prompt(TR("How do you want to flash your base stations?"));
-  const bool checked = btAdapter_.Have(), adapter = btAdapter_.Value() == 1;
-  const char* btSub = !checked ? TR("Looking for a Bluetooth adapter...")
-                      : adapter ? TR("Over your PC's Bluetooth, several at once")
-                                : TR("Needs a Bluetooth adapter");
-  TileSpec bt{Icon::Wireless, TR("Bluetooth"), btSub};
-  bt.disabled = !adapter;
-  switch (Tiles({{Icon::Wire, TR("Wired"), TR("Plug the base station in with a USB cable"), Tint::None, TR("Recommended")}, bt})) {
-    case 0: Go(restore ? Page::RestoreBase : Page::BaseStation); break;
-    case 1: Go(restore ? Page::RestoreBaseBluetooth : Page::BaseBluetooth); break;
-  }
-  ImGui::Spacing();
-  if (checked && !adapter) ImGui::TextColored(kWarn, TR("No Bluetooth adapter found. Bluetooth needs one that's turned on"));
-  else ImGui::TextColored(kMuted, TR("Bluetooth needs a Bluetooth adapter on your PC"));
-  Back(restore ? Page::RestoreMenu : Page::FlashMenu);
-}
-
-void Ui::BaseBluetoothPage(bool restore) {
-  Title(restore ? TR("Restore 1.0 Base Station Firmware: Bluetooth") : TR("Flash 1.0 Lighthouse (lhbs) Firmware: Bluetooth"));
-  const Page back = restore ? Page::RestoreBaseMethod : Page::BaseMethod;
-  const fs::path image = restore ? (steamvr_.root.empty() ? fs::path() : StockBaseStationImage(steamvr_.root)) : OurBaseStationImage();
-  if (image.empty()) {
-    if (restore) {
-      ImGui::TextColored(kBad, steamvr_.root.empty() ? TR("SteamVR not found") : TR("SteamVR's base station firmware not found"));
-      if (steamvr_.root.empty() && BigButton(TR("Choose SteamVR folder"))) askSteamVR_ = true;
-    } else {
-      ImGui::TextColored(kBad, TR("lhbs firmware not found in the firmwares folder"));
-    }
-    Back(back);
-    return;
-  }
-  const float fs = ImGui::GetFontSize();
-  if (bleStarted_) {
-    std::vector<BleRun> runs;
-    { std::lock_guard l(bleMutex_); runs = bleRuns_; }
-    ImGui::Spacing();
-    for (const auto& r : runs) {
-      ImGui::AlignTextToFramePadding();
-      ImGui::TextUnformatted(r.station.name.c_str());
-      ImGui::SameLine(fs * 12);
-      char pct[16];
-      std::snprintf(pct, sizeof pct, "%d%%", int(r.progress * 100 + 0.5f));
-      if (r.state == 3) ImGui::PushStyleColor(ImGuiCol_PlotHistogram, kBad);
-      else if (r.state == 2) ImGui::PushStyleColor(ImGuiCol_PlotHistogram, kGood);
-      ImGui::ProgressBar(r.progress, ImVec2(fs * 22, 0), r.state == 0 ? TR("Connecting") : pct);
-      if (r.state >= 2) ImGui::PopStyleColor();
-      if (r.state == 2) { ImGui::SameLine(); ImGui::TextColored(kGood, "%s", TR("Done")); }
-      else if (r.state == 3) { ImGui::SameLine(); ImGui::TextColored(kBad, TR("Failed: %s"), r.error.c_str()); }
-    }
-    if (job_.Running() || testOnly_) {
-      ImGui::Spacing();
-      ImGui::TextColored(kMuted, TR("Keep the base stations powered until they're done"));
-      return;
-    }
-    ImGui::Spacing();
-    if (job_.Ok()) {
-      ImGui::PushFont(nullptr, lh::ui::kTitleSize);
-      ImGui::TextColored(kGood, TR("Flashed"));
-      ImGui::PopFont();
-      ImGui::TextUnformatted(TR("The base stations restart on the new firmware by themselves"));
-    }
-    ImGui::Spacing();
-    if (BigButton(TR("Flash Again"), fs * 12)) Go(restore ? Page::RestoreBaseBluetooth : Page::BaseBluetooth);
-    ImGui::SameLine();
-    if (ImGui::Button(TR("< Home"))) Go(Page::Home);
-    return;
-  }
-  // SteamVR's driver (and openhouse's) can be talking to the base stations over Bluetooth too
-  if (!RuntimesClosed()) { Back(back); return; }
-  ImGui::TextUnformatted(TR("Turn your 1.0 base stations on. Only 1.0 base stations are listed"));
-  ImGui::TextColored(kMuted, TR("Firmware: %s"), Utf8(image.filename()).c_str());
-  const auto stations = bleStations_.Value();
-  ImGui::Spacing();
-  ImGui::BeginChild("stations", ImVec2(0, -DeviceListReserve()), ImGuiChildFlags_Borders);
-  if (stations.empty()) ImGui::TextColored(kMuted, TR("Looking for base stations..."));
-  for (const auto& st : stations) {
-    bool on = bleChecked_.count(st.id) > 0;
-    if (ImGui::Checkbox(st.name.c_str(), &on)) {
-      if (on) bleChecked_.insert(st.id);
-      else bleChecked_.erase(st.id);
-    }
-    ImGui::SameLine();
-    ImGui::TextColored(kMuted, NOTR("%d dBm"), st.rssi);
-  }
-  ImGui::EndChild();
-  std::vector<BleStation> chosen;
-  for (const auto& st : stations)
-    if (bleChecked_.count(st.id)) chosen.push_back(st);
-  bool autoPress = false;
-  if (testAutoFlash_ && !stations.empty() && ImGui::GetTime() > 10) {   // a scan's worth of stations
-    for (const auto& st : stations) bleChecked_.insert(st.id);
-    for (const auto& st : stations) chosen.push_back(st);
-    testAutoFlash_ = false;
-    autoPress = true;
-  }
-  ImGui::BeginDisabled(chosen.empty());
-  if (BigButton(TR("Flash"), fs * 12) || autoPress) {
-    std::string data, bad;
-    if (!ReadFile(image, &data)) bad = lh::i18n::Fmt(TR("couldn't read %s"), Utf8(image).c_str());
-    else bad = CheckBaseStationImage(data);
-    if (!bad.empty()) data.clear();
-    bleStations_.Stop();
-    StopBleScan();
-    job_.Reset();
-    {
-      std::lock_guard l(bleMutex_);
-      bleRuns_.clear();
-      for (const auto& st : chosen) bleRuns_.push_back({st, 0, bad.empty() ? 0 : 3, bad});
-    }
-    bleStarted_ = true;
-    const std::string version = McuVersionFor(Utf8(image.filename()));
-    if (!data.empty()) job_.Start([this, chosen, data, version](Job& j) {
-      std::vector<std::thread> threads;
-      std::atomic<int> failed{0};
-      for (size_t i = 0; i < chosen.size(); ++i) {
-        threads.emplace_back([this, &j, &failed, i, st = chosen[i], data, version] {
-          std::string error;
-          const bool ok = FlashBleStation(st, data, version, [this, i](float f) {
-            std::lock_guard l(bleMutex_);
-            bleRuns_[i].progress = f;
-            bleRuns_[i].state = 1;
-          }, &error);
-          std::lock_guard l(bleMutex_);
-          bleRuns_[i].state = ok ? 2 : 3;
-          bleRuns_[i].error = error;
-          j.Log(st.name + (ok ? ": done" : ": failed (" + error + ")"));
-          if (!ok && !failed++) j.Fail(st.name + ": " + error);
-        });
-      }
-      for (auto& t : threads) t.join();
-      return failed == 0;
-    }, false);
-  }
-  ImGui::EndDisabled();
-  Back(back);
-}
-
 void Ui::BaseStationPage(bool restore) {
   Title(restore ? TR("Restore 1.0 Base Station Firmware") : TR("Flash 1.0 Lighthouse (lhbs) Firmware"));
-  const Page back = restore ? Page::RestoreBaseMethod : Page::BaseMethod;
+  const Page back = restore ? Page::RestoreMenu : Page::FlashMenu;
   auto flashAgain = [&] {
     if (BigButton(TR("Flash Again"), ImGui::GetFontSize() * 12)) Go(restore ? Page::RestoreBase : Page::BaseStation);
     ImGui::SameLine();

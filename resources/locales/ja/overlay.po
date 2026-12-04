@@ -944,12 +944,16 @@ msgstr "リピーターとして動作中です。ドングルとして使用す
 msgid "Set up as a repeater."
 msgstr "リピーターとして設定済みです。"
 
-#: apps/openhouse-overlay/ui.cpp:1396
+#: apps/openhouse-overlay/ui.cpp:1393
+msgid "Connecting"
+msgstr "接続中"
+
+#: apps/openhouse-overlay/ui.cpp:1395
 #, c-format
 msgid "Slot %d\n%d dBm at the dongle, %d at the device\n%.1f kB/s"
 msgstr "スロット %d\nドングル側 %d dBm、デバイス側 %d\n%.1f kB/s"
 
-#: apps/openhouse-overlay/ui.cpp:1398
+#: apps/openhouse-overlay/ui.cpp:1397
 #, c-format
 msgid "\n%.1f drops/s"
 msgstr "\nドロップ %.1f 回/秒"
