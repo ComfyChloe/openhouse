@@ -1019,8 +1019,8 @@ msgid "You can restore it from Restore Firmware"
 msgstr "Firmware'i geri yükle kısmından geri alabilirsin"
 
 #: apps/openhouse-installer/ui.cpp:2136
-msgid "the radio didn't come back, power cycle the headset"
-msgstr "radyo geri gelmedi, başlığın gücünü kapatıp aç"
+msgid "the radio didn't come back: unplug it (or power cycle the headset) and plug it back in"
+msgstr "radyo geri gelmedi, çıkarıp tekrar tak (ya da başlığın gücünü kapatıp aç)"
 
 #: apps/openhouse-installer/ui.cpp:2149
 msgid "Restore SteamVR's radio firmware"
@@ -1219,8 +1219,8 @@ msgid "it didn't come back with the new firmware"
 msgstr "yeni firmware ile geri gelmedi"
 
 #: apps/openhouse-installer/ui.cpp:2585
-msgid "Failed. Power cycle the headset and try again from Install or Update Firmware > Doorman > Valve Index"
-msgstr "Olmadı. Başlığın gücünü kapatıp aç, Firmware kur ya da güncelle > Doorman > Valve Index kısmından tekrar dene"
+msgid "Failed. Unplug the radio (or power cycle the headset), plug it back in and try again from Install or Update Firmware > Doorman > Valve Index"
+msgstr "Olmadı. Radyoyu çıkarıp tekrar tak (ya da başlığın gücünü kapatıp aç), Firmware kur ya da güncelle > Doorman > Valve Index kısmından tekrar dene"
 
 #: apps/openhouse-installer/ui.cpp:2586
 msgid "the radio wasn't updated"

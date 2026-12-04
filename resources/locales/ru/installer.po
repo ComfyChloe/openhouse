@@ -1020,8 +1020,8 @@ msgid "You can restore it from Restore Firmware"
 msgstr "Вернуть оригинальную прошивку можно в разделе «Восстановить прошивку»"
 
 #: apps/openhouse-installer/ui.cpp:2136
-msgid "the radio didn't come back, power cycle the headset"
-msgstr "радиомодуль не подключился снова. Отключите и снова подключите питание шлема"
+msgid "the radio didn't come back: unplug it (or power cycle the headset) and plug it back in"
+msgstr "радиомодуль не подключился снова. Отключите и подключите его (или отключите и снова подключите питание шлема)"
 
 #: apps/openhouse-installer/ui.cpp:2149
 msgid "Restore SteamVR's radio firmware"
@@ -1220,8 +1220,8 @@ msgid "it didn't come back with the new firmware"
 msgstr "устройство не подключилось снова с новой прошивкой"
 
 #: apps/openhouse-installer/ui.cpp:2585
-msgid "Failed. Power cycle the headset and try again from Install or Update Firmware > Doorman > Valve Index"
-msgstr "Не удалось обновить. Отключите и снова подключите питание шлема, затем повторите попытку через «Установить или обновить прошивку» → Doorman → Valve Index"
+msgid "Failed. Unplug the radio (or power cycle the headset), plug it back in and try again from Install or Update Firmware > Doorman > Valve Index"
+msgstr "Не удалось обновить. Отключите и подключите радиомодуль (или отключите и снова подключите питание шлема), затем повторите попытку через «Установить или обновить прошивку» → Doorman → Valve Index"
 
 #: apps/openhouse-installer/ui.cpp:2586
 msgid "the radio wasn't updated"

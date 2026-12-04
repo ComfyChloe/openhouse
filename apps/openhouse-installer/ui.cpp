@@ -2133,7 +2133,7 @@ void Ui::DonglePage() {
                 return true;
               }
             }
-            j.Fail(TR("the radio didn't come back, power cycle the headset"));
+            j.Fail(TR("the radio didn't come back: unplug it (or power cycle the headset) and plug it back in"));
             return false;
           };
           openPopup = true;
@@ -2582,7 +2582,7 @@ void Ui::StartDongleUpdate(const std::vector<DongleSlot>& slots) {
         error = TR("it didn't come back with the new firmware");
       }
       j.Log("Radio: " + error);
-      set(-1, 3, TR("Failed. Power cycle the headset and try again from Install or Update Firmware > Doorman > Valve Index"));
+      set(-1, 3, TR("Failed. Unplug the radio (or power cycle the headset), plug it back in and try again from Install or Update Firmware > Doorman > Valve Index"));
       j.Fail(TR("the radio wasn't updated"));
       return false;
     }

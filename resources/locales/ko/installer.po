@@ -1028,8 +1028,8 @@ msgid "You can restore it from Restore Firmware"
 msgstr "펌웨어 복원에서 되돌릴 수 있습니다"
 
 #: apps/openhouse-installer/ui.cpp:2136
-msgid "the radio didn't come back, power cycle the headset"
-msgstr "무선 모듈이 다시 연결되지 않았습니다. 헤드셋 전원을 껐다 켜세요"
+msgid "the radio didn't come back: unplug it (or power cycle the headset) and plug it back in"
+msgstr "무선 모듈이 다시 연결되지 않았습니다. 분리했다가 다시 꽂아 주세요(또는 헤드셋 전원을 껐다 켜세요)"
 
 #: apps/openhouse-installer/ui.cpp:2149
 msgid "Restore SteamVR's radio firmware"
@@ -1228,8 +1228,8 @@ msgid "it didn't come back with the new firmware"
 msgstr "새 펌웨어로 다시 연결되지 않았습니다"
 
 #: apps/openhouse-installer/ui.cpp:2585
-msgid "Failed. Power cycle the headset and try again from Install or Update Firmware > Doorman > Valve Index"
-msgstr "실패. 헤드셋 전원을 껐다 켠 뒤 펌웨어 설치 또는 업데이트 > Doorman > Valve Index에서 다시 시도하세요"
+msgid "Failed. Unplug the radio (or power cycle the headset), plug it back in and try again from Install or Update Firmware > Doorman > Valve Index"
+msgstr "실패. 무선 모듈을 분리했다가 다시 꽂은(또는 헤드셋 전원을 껐다 켠) 뒤 펌웨어 설치 또는 업데이트 > Doorman > Valve Index에서 다시 시도하세요"
 
 #: apps/openhouse-installer/ui.cpp:2586
 msgid "the radio wasn't updated"

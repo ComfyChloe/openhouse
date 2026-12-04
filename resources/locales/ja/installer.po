@@ -1018,8 +1018,8 @@ msgid "You can restore it from Restore Firmware"
 msgstr "「ファームウェアの復元」から元に戻せます"
 
 #: apps/openhouse-installer/ui.cpp:2136
-msgid "the radio didn't come back, power cycle the headset"
-msgstr "無線モジュールが復帰しませんでした。ヘッドセットの電源を入れ直してください"
+msgid "the radio didn't come back: unplug it (or power cycle the headset) and plug it back in"
+msgstr "無線モジュールが復帰しませんでした。一度抜いてから差し直してください（またはヘッドセットの電源を入れ直してください）"
 
 #: apps/openhouse-installer/ui.cpp:2149
 msgid "Restore SteamVR's radio firmware"
@@ -1218,8 +1218,8 @@ msgid "it didn't come back with the new firmware"
 msgstr "新しいファームウェアで再起動しませんでした"
 
 #: apps/openhouse-installer/ui.cpp:2585
-msgid "Failed. Power cycle the headset and try again from Install or Update Firmware > Doorman > Valve Index"
-msgstr "失敗しました。ヘッドセットの電源を入れ直し、「ファームウェアの書き込み・更新 > Doorman > Valve Index」から再試行してください"
+msgid "Failed. Unplug the radio (or power cycle the headset), plug it back in and try again from Install or Update Firmware > Doorman > Valve Index"
+msgstr "失敗しました。無線モジュールを一度抜いてから差し直し（またはヘッドセットの電源を入れ直し）、「ファームウェアの書き込み・更新 > Doorman > Valve Index」から再試行してください"
 
 #: apps/openhouse-installer/ui.cpp:2586
 msgid "the radio wasn't updated"
