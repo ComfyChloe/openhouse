@@ -201,7 +201,7 @@ msgstr "동글"
 
 #: apps/openhouse-overlay/ui.cpp:354 apps/openhouse-overlay/ui.cpp:1468
 msgid "Room map"
-msgstr "룸 맵"
+msgstr "방 지도"
 
 #: apps/openhouse-overlay/ui.cpp:354 apps/openhouse-overlay/ui.cpp:1528
 msgid "Settings"
@@ -241,11 +241,11 @@ msgstr "버그 리포트용 원시 트래킹 데이터를 녹화합니다"
 
 #: apps/openhouse-overlay/ui.cpp:398
 msgid "Reset room"
-msgstr "룸 초기화"
+msgstr "방 초기화"
 
 #: apps/openhouse-overlay/ui.cpp:398 apps/openhouse-overlay/ui.cpp:400
 msgid "Reset the room?"
-msgstr "룸을 초기화할까요?"
+msgstr "방을 초기화할까요?"
 
 #: apps/openhouse-overlay/ui.cpp:400
 msgid "All base stations will be learned again."
@@ -315,12 +315,12 @@ msgstr "드라이버에 연결되지 않음"
 
 #: apps/openhouse-overlay/ui.cpp:609
 msgid "Room: no base stations"
-msgstr "룸: 베이스 스테이션 없음"
+msgstr "방: 베이스 스테이션 없음"
 
 #: apps/openhouse-overlay/ui.cpp:610
 #, c-format
 msgid "Room: %s (%d / %d placed)"
-msgstr "룸: %s (%d / %d 배치됨)"
+msgstr "방: %s (%d / %d 배치됨)"
 
 #: apps/openhouse-overlay/ui.cpp:610 apps/openhouse-overlay/ui.cpp:1484
 msgid "Ready"
@@ -1037,19 +1037,19 @@ msgstr "베이스 스테이션 혼용 (실험적)"
 
 #: apps/openhouse-overlay/ui.cpp:1556
 msgid "Controllers use both kinds"
-msgstr "컨트롤러가 두 종류 모두 사용"
+msgstr "컨트롤러에서 두 종류 모두 사용"
 
 #: apps/openhouse-overlay/ui.cpp:1557
 msgid "Trackers use both kinds"
-msgstr "트래커가 두 종류 모두 사용"
+msgstr "트래커에서 두 종류 모두 사용"
 
 #: apps/openhouse-overlay/ui.cpp:1558
 msgid "Headset times the 2.0 stations"
-msgstr "헤드셋이 2.0 스테이션의 타이밍 측정"
+msgstr "헤드셋에서 2.0 스테이션의 타이밍 측정"
 
 #: apps/openhouse-overlay/ui.cpp:1558
 msgid "Fewer blips"
-msgstr "튐 현상 감소"
+msgstr "튐 현상이 감소됩니다"
 
 #: apps/openhouse-overlay/ui.cpp:1559
 msgid "Rotor reference"
@@ -1069,11 +1069,11 @@ msgstr "2.0이 기기를 잘 보지 못할 때만 1.0 광신호 사용"
 
 #: apps/openhouse-overlay/ui.cpp:1563
 msgid "Room"
-msgstr "룸"
+msgstr "방"
 
 #: apps/openhouse-overlay/ui.cpp:1565
 msgid "Use SteamVR's rooms"
-msgstr "SteamVR 룸 사용"
+msgstr "SteamVR 방 사용"
 
 #: apps/openhouse-overlay/ui.cpp:1565
 msgid "Restart SteamVR after changing it"
