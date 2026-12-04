@@ -1014,7 +1014,11 @@ class Device : public ITrackedDeviceServerDriver {
       created(i, path, in->CreateBooleanComponent(c, path, &handles_[i]));
     };
     b(SystemClick, "/input/power/click");
-    if (info_.tundraTracker) return;  // built-in button only
+    // A Tundra Tracker's expansion port can carry a vibration motor, driven like a wand's.
+    if (info_.tundraTracker) {
+      in->CreateHapticComponent(c, "/output/haptic", &haptic_);
+      return;  // built-in button only
+    }
     b(MenuClick, "/input/application_menu/click");
     b(GripClick, "/input/grip/click");
     b(TriggerClick, "/input/trigger/click");

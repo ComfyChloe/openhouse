@@ -598,7 +598,7 @@ bool SessionImpl::Haptic(const std::string& serial, double frequency, double amp
   std::lock_guard lock(mutex_);
   const auto d = devices_.find(serial);
   if (!running_ || !usb_ || !Enabled(serial) || d == devices_.end() || !d->second.attached ||
-      (d->second.info.role != DeviceRole::Controller && (!d->second.input || d->second.info.IsTundraTracker())) ||
+      (d->second.info.role != DeviceRole::Controller && !d->second.input) ||
       !std::isfinite(frequency) || !std::isfinite(amplitude) || !std::isfinite(duration)) return false;
   usb_->Haptic(serial, frequency, amplitude, duration);
   return true;
