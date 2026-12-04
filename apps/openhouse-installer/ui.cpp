@@ -2860,33 +2860,32 @@ void Ui::DongleUpdatePage() {
         const ImVec4 c = r->second.state == 2 ? kGood : r->second.state == 3 ? kBad : kWarn;
         row(label, c, name, c, r->second.text);
       } else if (!s->answered) {
-        char text[256];
-        if (started) std::snprintf(text, sizeof text, TR("Was off: not updated"));
-        else if (StoredRadioNeedsUpdate(*s)) std::snprintf(text, sizeof text, TR("Off, needs an update (radio %08X): turn it on"), s->storedRadio);
-        else if (s->storedRadio) std::snprintf(text, sizeof text, TR("Off, up to date"));
-        else std::snprintf(text, sizeof text, TR("Off: turn it on"));
+        std::string text;
+        if (started) text = TR("Was off: not updated");
+        else if (StoredRadioNeedsUpdate(*s)) text = lh::i18n::Fmt(TR("Off, needs an update (radio %08X): turn it on"), s->storedRadio);
+        else if (s->storedRadio) text = TR("Off, up to date");
+        else text = TR("Off: turn it on");
         row(label, StoredRadioNeedsUpdate(*s) && !started ? kWarn : grey, name, StoredRadioNeedsUpdate(*s) && !started ? kWarn : grey, text);
       } else if (!OurRadioVersion(s->device.model.family) && IsDoormanRadio(s->device.radioVersion)) {
         row(label, kBad, name, kBad, TR("Its firmware isn't in this installer's firmwares folder"));
       } else if (needs) {
-        char text[256];
-        std::snprintf(text, sizeof text, TR("Needs an update (radio %08X)"), s->device.radioVersion);
-        row(label, kWarn, name, kWarn, started ? std::string(TR("Waiting")) : std::string(text));
+        const auto text = lh::i18n::Fmt(TR("Needs an update (radio %08X)"), s->device.radioVersion);
+        row(label, kWarn, name, kWarn, started ? std::string(TR("Waiting")) : text);
       } else {
         row(label, kGood, name, kGood, TR("Up to date"));
       }
     }
     {
       const auto r = results.find(-1);
-      char fw[256];
       const uint16_t packagedFw = PackagedDongleVersion();
-      std::snprintf(fw, sizeof fw, TR("Firmware %04X, updates to %04X"), updateDongle_.firmware, packagedFw);
+      const auto fw = lh::i18n::Fmt(TR("Firmware %04X, updates to %04X"), updateDongle_.firmware, packagedFw);
       const bool current = updateDongle_.firmware == packagedFw;
       const ImVec4 c = r == results.end() ? (!packagedFw ? kBad : current ? kGood : kWarn) : r->second.state == 2 ? kGood : r->second.state == 3 ? kBad : kWarn;
       // No version file: this installer was started without its package's firmwares folder.
+      const auto version = lh::i18n::Fmt("%04X", updateDongle_.firmware);
       const std::string text = r != results.end() ? r->second.text
-                               : !packagedFw ? lh::i18n::Fmt(TR("Firmware %s, no update in this installer"), lh::i18n::Fmt("%04X", updateDongle_.firmware).c_str())
-                               : current ? std::string(TR("Up to date")) : std::string(fw);
+                               : !packagedFw ? lh::i18n::Fmt(TR("Firmware %s, no update in this installer"), version.c_str())
+                               : current ? std::string(TR("Up to date")) : fw;
       row(TR("Dongle"), c, TR("Doorman Dongle"), c, text);
     }
     ImGui::EndTable();

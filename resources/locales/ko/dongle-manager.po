@@ -1629,3 +1629,98 @@ msgstr "슬롯당 기기 하나"
 #: apps/doorman-dongle-manager/ui.cpp:3525
 msgid "Release page"
 msgstr "릴리스 페이지"
+
+#: apps/doorman-dongle-manager/ui.cpp:199
+#, c-format
+msgid "%u h %02u min"
+msgstr ""
+
+#: apps/doorman-dongle-manager/ui.cpp:200
+#, c-format
+msgid "%u min %02u s"
+msgstr ""
+
+#: apps/doorman-dongle-manager/ui.cpp:673
+#, c-format
+msgid " (large, normally %d)"
+msgstr ""
+
+#: apps/doorman-dongle-manager/ui.cpp:674
+#, c-format
+msgid "  |  cycle %.1f ms"
+msgstr ""
+
+#: apps/doorman-dongle-manager/ui.cpp:675
+#, c-format
+msgid "  |  saturation %d %%"
+msgstr ""
+
+#: apps/doorman-dongle-manager/ui.cpp:793
+msgid "from firmware"
+msgstr ""
+
+#: apps/doorman-dongle-manager/ui.cpp:794
+msgid "from config"
+msgstr ""
+
+#: apps/doorman-dongle-manager/ui.cpp:1050
+msgid "Clean"
+msgstr ""
+
+#: apps/doorman-dongle-manager/ui.cpp:1050
+msgid "Fair"
+msgstr ""
+
+#: apps/doorman-dongle-manager/ui.cpp:1051
+msgid "Busy"
+msgstr ""
+
+#: apps/doorman-dongle-manager/ui.cpp:1051
+msgid "Crowded"
+msgstr ""
+
+#: apps/doorman-dongle-manager/ui.cpp:1169
+msgid "blk"
+msgstr ""
+
+#: apps/doorman-dongle-manager/ui.cpp:1170
+msgid "out"
+msgstr ""
+
+#: apps/doorman-dongle-manager/ui.cpp:1447
+#, c-format
+msgid "%ux (%u s)"
+msgstr ""
+
+#: apps/doorman-dongle-manager/ui.cpp:3008
+msgid "join"
+msgstr ""
+
+#: apps/doorman-dongle-manager/ui.cpp:3207
+msgid "ms"
+msgstr ""
+
+#: apps/doorman-dongle-manager/ui.cpp:3418
+#, c-format
+msgid "%d (%s%s%s)"
+msgstr ""
+
+#: apps/doorman-dongle-manager/ui.cpp:3419
+msgid ", bank A"
+msgstr ""
+
+#: apps/doorman-dongle-manager/ui.cpp:3419
+msgid ", bank B"
+msgstr ""
+
+#: apps/doorman-dongle-manager/ui.cpp:3420
+msgid ", watchdog"
+msgstr ""
+
+#: apps/doorman-dongle-manager/ui.cpp:3424
+msgid "software"
+msgstr ""
+
+#: apps/doorman-dongle-manager/ui.cpp:3424
+msgid "watchdog"
+msgstr ""

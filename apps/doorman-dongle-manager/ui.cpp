@@ -196,10 +196,8 @@ void Graph(const char* id, const std::deque<float>& h, float lo, float hi, const
 
 std::string Uptime(uint32_t ms) {
   const uint32_t s = ms / 1000;
-  char t[48];
-  if (s >= 3600) std::snprintf(t, sizeof t, "%uh %02um", s / 3600, s / 60 % 60);
-  else std::snprintf(t, sizeof t, "%um %02us", s / 60, s % 60);
-  return t;
+  if (s >= 3600) return lh::i18n::Fmt(TR("%u h %02u min"), s / 3600, s / 60 % 60);
+  return lh::i18n::Fmt(TR("%u min %02u s"), s / 60, s % 60);
 }
 
 // Folders of mounted UF2 drives (the dongle's update mode shows up as one).
@@ -671,12 +669,13 @@ void Ui::Overview(const DongleState& d) {
   // than corrupted. The channels can't fix that; fewer devices on this dongle can.
   if (d.haveTiming) {
     ImGui::Spacing();
-    char line[256];
-    int at = std::snprintf(line, sizeof line, TR("Answers %d B"), d.answerBytes);
-    if (d.largeAnswers && d.normalAnswerBytes) at += std::snprintf(line + at, sizeof line - at, " (large, normally %d)", d.normalAnswerBytes);
-    at += std::snprintf(line + at, sizeof line - at, "  |  cycle %.1f ms", d.cycleUs / 1000.0);
-    if (d.saturationPercent >= 0) std::snprintf(line + at, sizeof line - at, "  |  saturation %d %%", d.saturationPercent);
-    ImGui::TextDisabled("%s", line);
+    auto line = lh::i18n::Fmt(TR("Answers %d B"), d.answerBytes);
+    if (d.largeAnswers && d.normalAnswerBytes) line += lh::i18n::Fmt(TR(" (large, normally %d)"), d.normalAnswerBytes);
+    line += lh::i18n::Fmt(TR("  |  cycle %.1f ms"), d.cycleUs / 1000.0);
+    if (d.saturationPercent >= 0) line += lh::i18n::Fmt(TR("  |  saturation %d %%"), d.saturationPercent);
+    ImGui::PushTextWrapPos(0);
+    ImGui::TextDisabled("%s", line.c_str());
+    ImGui::PopTextWrapPos();
   }
   // Saturated even with large answers (or a dongle that can't tell), loss everywhere, answers missing rather
   // than corrupted: the link is full. The channels can't fix that; fewer devices on this dongle can.
@@ -753,8 +752,14 @@ void Ui::SlotCard(const DongleState& d, int i, float width) {
   const float titleH = ImGui::GetTextLineHeight();
   ImGui::PopFont();
   const ImGuiStyle& st = ImGui::GetStyle();
-  const float cardH = st.WindowPadding.y * 2 + titleH + st.ItemSpacing.y * 7 + ImGui::GetTextLineHeight() * 4 +
-                      ImGui::GetFrameHeight() * 1.25f + 2;
+  const std::string radioId = s.used && (s.nickname.empty() || s.id.serial.empty())
+                              ? lh::i18n::Fmt(TR("radio id %s%s"), s.pairId.c_str(), "") : std::string();
+  const float lineHeight = ImGui::GetTextLineHeight();
+  const float wrapWidth = std::max(1.f, width - st.WindowPadding.x * 2 - st.ChildBorderSize * 2);
+  const float radioHeight = ImGui::CalcTextSize(radioId.c_str(), nullptr, false, wrapWidth).y;
+  const float extraHeight = std::max(0.f, radioHeight - lineHeight);
+  const float cardH = st.WindowPadding.y * 2 + titleH + st.ItemSpacing.y * 8 + ImGui::GetTextLineHeight() * 5 +
+                      extraHeight + ImGui::GetFrameHeight() * 1.25f + 2;
   ImGui::BeginChild("card", ImVec2(width, cardH), ImGuiChildFlags_Borders, ImGuiWindowFlags_NoScrollbar);
   ImGui::PopStyleColor();
   // header: slot number and state
@@ -778,7 +783,18 @@ void Ui::SlotCard(const DongleState& d, int i, float width) {
   }
   ImGui::TextUnformatted(DeviceLabel(s).c_str());
   if (!s.nickname.empty() && !s.id.serial.empty()) ImGui::TextDisabled("%s %s", s.id.model.c_str(), s.id.serial.c_str());
-  else ImGui::TextDisabled(TR("radio id %s%s"), s.pairId.c_str(), s.id.source.empty() ? "" : ("  (" + std::string(s.id.source == NOTR("remembered") ? TR("remembered") : s.id.source == NOTR("driver") ? TR("from driver") : s.id.source.c_str()) + ")").c_str());
+  else {
+    ImGui::PushTextWrapPos(0);
+    ImGui::TextDisabled("%s", radioId.c_str());
+    ImGui::PopTextWrapPos();
+    if (!s.id.source.empty()) {
+      const char* source = s.id.source == NOTR("remembered") ? TR("remembered")
+                         : s.id.source == NOTR("driver") ? TR("from driver")
+                         : s.id.source == NOTR("firmware") ? TR("from firmware")
+                         : s.id.source == NOTR("config") ? TR("from config") : s.id.source.c_str();
+      ImGui::TextDisabled("(%s)", source);
+    }
+  }
   if (s.active) {
     SignalBars(s.rssiDongle);
     ImGui::SameLine();
@@ -825,11 +841,10 @@ void Ui::SlotCard(const DongleState& d, int i, float width) {
     ImGui::TextDisabled(TR("Enter to save"));
     ImGui::EndPopup();
   }
-  char text[256];
-  std::snprintf(text, sizeof text, TR("Pair a new device into slot %d? %s will be forgotten."), i, DeviceLabel(s).c_str());
-  if (Confirm(TR("Replace?"), text) && pendingSlot_ == i) dongle->Pair(60, i, Report(TR("Pairing")));
-  std::snprintf(text, sizeof text, TR("Unpair %s from slot %d? It can't connect until it's paired again."), DeviceLabel(s).c_str(), i);
-  if (Confirm(TR("Unpair?"), text) && pendingSlot_ == i) dongle->Forget(i, Report(TR("Unpair")));
+  const auto replaceText = lh::i18n::Fmt(TR("Pair a new device into slot %d? %s will be forgotten."), i, DeviceLabel(s).c_str());
+  if (Confirm(TR("Replace?"), replaceText.c_str()) && pendingSlot_ == i) dongle->Pair(60, i, Report(TR("Pairing")));
+  const auto unpairText = lh::i18n::Fmt(TR("Unpair %s from slot %d? It can't connect until it's paired again."), DeviceLabel(s).c_str(), i);
+  if (Confirm(TR("Unpair?"), unpairText.c_str()) && pendingSlot_ == i) dongle->Forget(i, Report(TR("Unpair")));
   ImGui::EndChild();
   ImGui::PopID();
 }
@@ -837,19 +852,31 @@ void Ui::SlotCard(const DongleState& d, int i, float width) {
 void Ui::Slots(const DongleState& d) {
   Title(TR("Slots"), lh::ui::Icon::Slots);
   PairBar(d);
-  ImGui::SameLine();
-  ImGui::SetCursorPosX(ImGui::GetContentRegionMax().x - ImGui::GetFontSize() * 10);
   if (!d.pairing) {
+    const char* label = TR("Unpair all");
+    const float width = FitWidth(ImGui::GetFontSize() * 10, {label});
+    if (ImGui::GetContentRegionMax().x - (ImGui::GetItemRectMax().x - ImGui::GetWindowPos().x) >=
+        width + ImGui::GetStyle().ItemSpacing.x) {
+      ImGui::SameLine();
+      ImGui::SetCursorPosX(ImGui::GetContentRegionMax().x - width);
+    }
     ImGui::BeginDisabled(d.paired == 0);
-    if (TintButton(TR("Unpair all"), kBad, ImGui::GetFontSize() * 10)) ImGui::OpenPopup(TR("Unpair all?"));
+    if (TintButton(label, kBad, width)) ImGui::OpenPopup(TR("Unpair all?"));
     ImGui::EndDisabled();
   }
   if (Confirm(TR("Unpair all?"), TR("Every device will need to be paired again")))
     Current()->Forget(-1, Report(TR("Unpair all")));
   ImGui::Spacing();
-  const float gap = ImGui::GetStyle().ItemSpacing.x;
-  const int columns = ImGui::GetContentRegionAvail().x > ImGui::GetFontSize() * 60 ? 3 : 2;
-  const float w = (ImGui::GetContentRegionAvail().x - gap * (columns - 1)) / columns;
+  const auto& style = ImGui::GetStyle();
+  const float gap = style.ItemSpacing.x;
+  const float available = ImGui::GetContentRegionAvail().x;
+  const float widestAction = std::max({ImGui::CalcTextSize(TR("Replace")).x,
+                                      ImGui::CalcTextSize(TR("Unpair")).x,
+                                      ImGui::CalcTextSize(TR("More...")).x});
+  const float minCardWidth = 3 * (widestAction + 2 * style.FramePadding.x) + 2 * (style.WindowPadding.x + gap);
+  const int preferred = available > ImGui::GetFontSize() * 60 ? 3 : 2;
+  const int columns = std::clamp(int((available + gap) / (minCardWidth + gap)), 1, preferred);
+  const float w = (available - gap * (columns - 1)) / columns;
   for (int i = 0; i < d.slotCount; ++i) {
     if (i % columns) ImGui::SameLine();
     SlotCard(d, i, w);
@@ -1018,12 +1045,14 @@ void Ui::Channels(const DongleState& d) {
   auto gradeColor = [](int grade) -> ImVec4 {
     return grade == 0 ? kGood : grade == 1 ? kInfo : grade == 2 ? kWarn : kBad;
   };
+  const auto gradeWord = [](int grade) {
+    return grade == 0 ? TR("Clean") : grade == 1 ? TR("Fair")
+         : grade == 2 ? TR("Busy") : TR("Crowded");
+  };
 
   auto setAllowedMask = [&](uint16_t nextAllowed, const std::string& note) {
     if (lh::doorman_channels::Popcount16(nextAllowed) < minCh) {
-      char msg[256];
-      std::snprintf(msg, sizeof msg, TR("At least %d channels must stay allowed"), minCh);
-      Toast(msg, true, 4);
+      Toast(lh::i18n::Fmt(TR("At least %d channels must stay allowed"), minCh), true, 4);
       return;
     }
     if (mode == lh::DoormanChannelPolicy::Mode::Auto) {
@@ -1136,8 +1165,8 @@ void Ui::Channels(const DongleState& d) {
       const ImVec2 ts = ImGui::CalcTextSize(t);
       dl->AddText(ImVec2((x0 + x1 - ts.x) / 2, base + 2),
                   U32(!allowed ? kBad : on ? ImGui::GetStyleColorVec4(ImGuiCol_Text) : kOff), t);
-      if (!allowed) std::snprintf(t, sizeof t, "blk");
-      else if (!inHome) std::snprintf(t, sizeof t, "out");
+      if (!allowed) std::snprintf(t, sizeof t, "%s", TR("blk"));
+      else if (!inHome) std::snprintf(t, sizeof t, "%s", TR("out"));
       else if (idle) std::snprintf(t, sizeof t, "%s", on ? "-" : TR("off"));
       else if (!on) std::snprintf(t, sizeof t, "%s", TR("off"));
       else std::snprintf(t, sizeof t, "%d%%", int(loss));
@@ -1154,10 +1183,8 @@ void Ui::Channels(const DongleState& d) {
                         : TR("Status: Paused by dongle adaptive hopping");
         if (!idle && on) tip += "\n" + lh::i18n::Fmt(TR("Current loss (2 s): %d%%"), int(loss));
         if (d.hopLossCount[k] > 0) {
-          char sb[256];
-          std::snprintf(sb, sizeof sb, TR("\nRolling ~%d s: avg %.1f%%, peak %d%%"), d.hopLossSamples,
-                        d.hopLossAvg[k], int(d.hopLossPeak[k]));
-          tip += sb;
+          tip += lh::i18n::Fmt(TR("\nRolling ~%d s: avg %.1f%%, peak %d%%"), d.hopLossSamples,
+                              d.hopLossAvg[k], int(d.hopLossPeak[k]));
         }
         if (d.hopAutoDropCount[size_t(k)] > 0 || d.hopAutoDropSec[size_t(k)] > 0) {
           char ab[256];
@@ -1166,10 +1193,8 @@ void Ui::Channels(const DongleState& d) {
           tip += ab;
         }
         if (rf.valid) {
-          char rb[256];
-          std::snprintf(rb, sizeof rb, TR("\nDongle RF: %s (peak %d dBm, avg %d dBm, busy %d%%)"),
-                        lh::doorman_channels::CongestionWord(rf.grade), rf.peakDbm, rf.avgDbm, rf.busyPct);
-          tip += rb;
+          tip += lh::i18n::Fmt(TR("\nDongle RF: %s (peak %d dBm, avg %d dBm, busy %d%%)"),
+                               gradeWord(rf.grade), rf.peakDbm, rf.avgDbm, rf.busyPct);
         }
         if (homeSupported) tip += allowed ? TR("\nClick to block") : TR("\nClick to allow");
         ImGui::SetTooltip("%s", tip.c_str());
@@ -1212,9 +1237,9 @@ void Ui::Channels(const DongleState& d) {
           Toast(TR("No channel is over the loss cutoff"), false, 4);
         } else {
           const int dropped = lh::doorman_channels::Popcount16(allowedMask) - lh::doorman_channels::Popcount16(next);
-          char note[256];
-          std::snprintf(note, sizeof note, TRN("Blocked %d high-loss channel (%d/%d allowed)", "Blocked %d high-loss channels (%d/%d allowed)", dropped), dropped,
-                        lh::doorman_channels::Popcount16(next), kHops);
+          const auto note = lh::i18n::Fmt(
+              TRN("Blocked %d high-loss channel (%d/%d allowed)", "Blocked %d high-loss channels (%d/%d allowed)", dropped),
+              dropped, lh::doorman_channels::Popcount16(next), kHops);
           setAllowedMask(next, note);
         }
       }
@@ -1268,13 +1293,19 @@ void Ui::Channels(const DongleState& d) {
 
     if (!diagRunning) {
       ImGui::BeginDisabled(scanning);
-      if (TintButton(TR("Start debug scan"), kInfo, FitWidth(ImGui::GetFontSize() * 13.f, {TR("Start debug scan")}))) Current()->StartChannelDiag(diagMode_);
+      const char* label = TR("Start debug scan");
+      const float width = FitWidth(ImGui::GetFontSize() * 13.f, {label});
+      if (TintButton(label, kInfo, width)) Current()->StartChannelDiag(diagMode_);
       ImGui::EndDisabled();
     } else {
-      if (TintButton(TR("Stop & summarize"), kWarn, ImGui::GetFontSize() * 13.f)) Current()->StopChannelDiag();
+      const char* label = TR("Stop & summarize");
+      const float width = FitWidth(ImGui::GetFontSize() * 13.f, {label});
+      if (TintButton(label, kWarn, width)) Current()->StopChannelDiag();
     }
-    ImGui::SameLine();
+    if (ImGui::GetContentRegionMax().x - (ImGui::GetItemRectMax().x - ImGui::GetWindowPos().x) >= ImGui::GetFontSize() * 25.f)
+      ImGui::SameLine();
     ImGui::AlignTextToFramePadding();
+    ImGui::PushTextWrapPos(0);
     if (diagRunning) {
       ImGui::TextColored(kInfo, TR("Debug scan running: %d s  |  %d RF passes, %d s tracking samples"),
                          int(d.diag.elapsedSec), d.diag.rfPasses, d.diag.lossTicks);
@@ -1286,6 +1317,7 @@ void Ui::Channels(const DongleState& d) {
     } else {
       ImGui::TextDisabled(TR("Last debug scan ready below."));
     }
+    ImGui::PopTextWrapPos();
 
     if (!diagRunning && d.diag.hasReport) {
       std::array<lh::doorman_channels::HopRfInfo, kHops> diagRf{};
@@ -1307,25 +1339,34 @@ void Ui::Channels(const DongleState& d) {
       }
 
       ImGui::Spacing();
+      ImGui::PushTextWrapPos(0);
       ImGui::TextColored(kGood, TR("Diagnostic summary (%d s, %d RF passes, %d s tracking): %d Clean, %d Fair, %d Busy, %d Crowded"),
                          sessSec, d.diag.rfPasses, d.diag.lossTicks, sumGrades[0], sumGrades[1], sumGrades[2], sumGrades[3]);
+      ImGui::PopTextWrapPos();
+      const auto nextAction = [](float width) {
+        const float right = ImGui::GetWindowPos().x + ImGui::GetContentRegionMax().x;
+        if (right - ImGui::GetItemRectMax().x >= width + ImGui::GetStyle().ItemSpacing.x) ImGui::SameLine();
+      };
+      bool haveAction = false;
       if (homeSupported) {
-        if (TintButton(TR("Auto-block recommended"), kBad, ImGui::GetFontSize() * 15.f)) {
+        const char* label = TR("Auto-block recommended");
+        if (TintButton(label, kBad, FitWidth(ImGui::GetFontSize() * 15.f, {label}))) {
           const uint16_t next =
               lh::doorman_channels::PickRecommendedMaskFromDiag(diagSum, allowedMask, std::max(minCh, 6));
           if (next == allowedMask) {
             Toast(TR("Already matches the recommendation"), false, 4);
           } else {
             const int nAllowed = lh::doorman_channels::Popcount16(next);
-            char note[256];
-            std::snprintf(note, sizeof note, TR("Applied diagnostic recommendation (%d/%d allowed, %d blocked)"),
-                          nAllowed, kHops, kHops - nAllowed);
-            setAllowedMask(next, note);
+            setAllowedMask(next, lh::i18n::Fmt(TR("Applied diagnostic recommendation (%d/%d allowed, %d blocked)"),
+                                              nAllowed, kHops, kHops - nAllowed));
           }
         }
-        ImGui::SameLine();
+        haveAction = true;
       }
-      if (BigButton(TR("Copy summary"), ImGui::GetFontSize() * 9.f)) {
+      const char* copyLabel = TR("Copy summary");
+      const float copyWidth = FitWidth(ImGui::GetFontSize() * 9.f, {copyLabel});
+      if (haveAction) nextAction(copyWidth);
+      if (BigButton(copyLabel, copyWidth)) {
         std::string report;
         char hdr[160];
         std::snprintf(hdr, sizeof hdr, "Doorman channel diagnostics (%s, %ds, %d RF passes, %ds tracking)\n",
@@ -1349,12 +1390,16 @@ void Ui::Channels(const DongleState& d) {
         ImGui::SetClipboardText(report.c_str());
         Toast(TR("Diagnostic summary copied to clipboard"), false, 3);
       }
-      ImGui::SameLine();
-      if (BigButton(diagSortWorst_ ? TR("Sort: Worst first") : TR("Sort: By MHz"), ImGui::GetFontSize() * 10.f)) {
+      const char* sortLabel = diagSortWorst_ ? TR("Sort: Worst first") : TR("Sort: By MHz");
+      const float sortWidth = FitWidth(ImGui::GetFontSize() * 10.f, {sortLabel});
+      nextAction(sortWidth);
+      if (BigButton(sortLabel, sortWidth)) {
         diagSortWorst_ = !diagSortWorst_;
       }
-      ImGui::SameLine();
-      if (BigButton(TR("Clear summary"), ImGui::GetFontSize() * 9.f)) Current()->ClearChannelDiag();
+      const char* clearLabel = TR("Clear summary");
+      const float clearWidth = FitWidth(ImGui::GetFontSize() * 9.f, {clearLabel});
+      nextAction(clearWidth);
+      if (BigButton(clearLabel, clearWidth)) Current()->ClearChannelDiag();
 
       std::array<int, kHops> order{};
       for (int k = 0; k < kHops; ++k) order[size_t(k)] = k;
@@ -1369,15 +1414,50 @@ void Ui::Channels(const DongleState& d) {
       }
 
       const float fs = ImGui::GetFontSize();
+      const auto& tableStyle = ImGui::GetStyle();
+      float rfWidth = ImGui::CalcTextSize(TR("RF congestion")).x;
+      float lossWidth = ImGui::CalcTextSize(TR("Real loss")).x;
+      const float verdictWidth = std::max({fs * 10.5f, ImGui::CalcTextSize(TR("Verdict")).x,
+                                           ImGui::CalcTextSize(TR("Clean (keep)")).x,
+                                           ImGui::CalcTextSize(TR("Fair (keep)")).x,
+                                           ImGui::CalcTextSize(TR("Busy (block)")).x,
+                                           ImGui::CalcTextSize(TR("Crowded (block)")).x});
+      const float actionColumnWidth = std::max({fs * 5.2f, ImGui::CalcTextSize(TR("Action")).x,
+                                               ImGui::CalcTextSize(TR("Block")).x + tableStyle.FramePadding.x * 2,
+                                               ImGui::CalcTextSize(TR("Allow")).x + tableStyle.FramePadding.x * 2});
+      const float channelWidth = std::max(fs * 6.2f, ImGui::CalcTextSize(TR("Channel")).x);
+      const float wifiWidth = std::max(fs * 4.8f, ImGui::CalcTextSize(TR("Wi-Fi")).x);
+      float dropsWidth = std::max(fs * 8.5f, ImGui::CalcTextSize(TR("Auto-drops")).x);
+      struct RowLabels { std::string rf, loss, drops; };
+      std::array<RowLabels, kHops> rowLabels;
+      for (size_t k = 0; k < rowLabels.size(); ++k) {
+        auto& labels = rowLabels[k];
+        const auto& rf = diagRf[k];
+        if (rf.valid)
+          labels.rf = lh::i18n::Fmt(TR("%s (%d/%d dBm, %d%%)"), gradeWord(rf.grade), rf.peakDbm, rf.avgDbm, rf.busyPct);
+        if (d.diag.lossCount[k])
+          labels.loss = lh::i18n::Fmt(TR("avg %.1f%%, peak %d%%"), d.diag.lossAvg[k], int(d.diag.lossPeak[k]));
+        const unsigned count = d.diag.autoDropCount[k], seconds = d.diag.autoDropSec[k];
+        if (count) labels.drops = lh::i18n::Fmt(TR("%ux (%u s)"), count, seconds);
+        else if (seconds) labels.drops = lh::i18n::Fmt(TR("(%u s paused)"), seconds);
+        rfWidth = std::max(rfWidth, ImGui::CalcTextSize(labels.rf.c_str()).x);
+        lossWidth = std::max(lossWidth, ImGui::CalcTextSize(labels.loss.c_str()).x);
+        dropsWidth = std::max(dropsWidth, ImGui::CalcTextSize(labels.drops.c_str()).x);
+      }
+      const float tableWidth = channelWidth + wifiWidth + rfWidth + lossWidth + dropsWidth + verdictWidth +
+                               actionColumnWidth + tableStyle.CellPadding.x * 14;
+      const float scrollbarHeight = tableWidth > ImGui::GetContentRegionAvail().x ? tableStyle.ScrollbarSize : 0;
+      const float tableHeight = (ImGui::GetTextLineHeight() + tableStyle.CellPadding.y * 2) * (kHops + 1) + scrollbarHeight;
       if (ImGui::BeginTable("diag_summary", 7,
-                            ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp)) {
-        ImGui::TableSetupColumn(TR("Channel"), ImGuiTableColumnFlags_WidthFixed, fs * 6.2f);
-        ImGui::TableSetupColumn(TR("Wi-Fi"), ImGuiTableColumnFlags_WidthFixed, fs * 4.8f);
-        ImGui::TableSetupColumn(TR("RF congestion"));
-        ImGui::TableSetupColumn(TR("Real loss"));
-        ImGui::TableSetupColumn(TR("Auto-drops"), ImGuiTableColumnFlags_WidthFixed, fs * 8.5f);
-        ImGui::TableSetupColumn(TR("Verdict"), ImGuiTableColumnFlags_WidthFixed, fs * 10.5f);
-        ImGui::TableSetupColumn(TR("Action"), ImGuiTableColumnFlags_WidthFixed, fs * 5.2f);
+                            ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_ScrollX,
+                            ImVec2(0, tableHeight), tableWidth)) {
+        ImGui::TableSetupColumn(TR("Channel"), ImGuiTableColumnFlags_WidthFixed, channelWidth);
+        ImGui::TableSetupColumn(TR("Wi-Fi"), ImGuiTableColumnFlags_WidthFixed, wifiWidth);
+        ImGui::TableSetupColumn(TR("RF congestion"), ImGuiTableColumnFlags_WidthFixed, rfWidth);
+        ImGui::TableSetupColumn(TR("Real loss"), ImGuiTableColumnFlags_WidthFixed, lossWidth);
+        ImGui::TableSetupColumn(TR("Auto-drops"), ImGuiTableColumnFlags_WidthFixed, dropsWidth);
+        ImGui::TableSetupColumn(TR("Verdict"), ImGuiTableColumnFlags_WidthFixed, verdictWidth);
+        ImGui::TableSetupColumn(TR("Action"), ImGuiTableColumnFlags_WidthFixed, actionColumnWidth);
         ImGui::TableHeadersRow();
         for (int k : order) {
           ImGui::PushID(k);
@@ -1385,42 +1465,21 @@ void Ui::Channels(const DongleState& d) {
           const bool allowed = ((allowedMask >> k) & 1) != 0;
           const auto& s = diagSum[size_t(k)];
           const auto& rf = diagRf[size_t(k)];
+          const auto& labels = rowLabels[size_t(k)];
           ImGui::TableNextRow();
           ImGui::TableNextColumn();
           ImGui::TextColored(allowed ? ImGui::GetStyleColorVec4(ImGuiCol_Text) : kBad, TR("%d MHz"), freq);
           ImGui::TableNextColumn();
           ImGui::TextDisabled("%s", lh::doorman_channels::WiFiChannelHint(k));
           ImGui::TableNextColumn();
-          if (rf.valid) {
-            char rb[256];
-            std::snprintf(rb, sizeof rb, TR("%s (%d/%d dBm, %d%%)"), lh::doorman_channels::CongestionWord(rf.grade),
-                          rf.peakDbm, rf.avgDbm, rf.busyPct);
-            ImGui::TextColored(gradeColor(rf.grade), "%s", rb);
-          } else {
-            ImGui::TextDisabled("-");
-          }
+          if (labels.rf.empty()) ImGui::TextDisabled("-");
+          else ImGui::TextColored(gradeColor(rf.grade), "%s", labels.rf.c_str());
           ImGui::TableNextColumn();
-          if (d.diag.lossCount[size_t(k)] > 0) {
-            char lb[256];
-            std::snprintf(lb, sizeof lb, TR("avg %.1f%%, peak %d%%"), d.diag.lossAvg[size_t(k)],
-                          int(d.diag.lossPeak[size_t(k)]));
-            ImGui::TextColored(LossColor(d.diag.lossAvg[size_t(k)]), "%s", lb);
-          } else {
-            ImGui::TextDisabled("-");
-          }
+          if (labels.loss.empty()) ImGui::TextDisabled("-");
+          else ImGui::TextColored(LossColor(d.diag.lossAvg[size_t(k)]), "%s", labels.loss.c_str());
           ImGui::TableNextColumn();
-          if (d.diag.autoDropCount[size_t(k)] > 0) {
-            char ab[48];
-            std::snprintf(ab, sizeof ab, "%ux (%u s)", unsigned(d.diag.autoDropCount[size_t(k)]),
-                          unsigned(d.diag.autoDropSec[size_t(k)]));
-            ImGui::TextColored(kWarn, "%s", ab);
-          } else if (d.diag.autoDropSec[size_t(k)] > 0) {
-            char ab[256];
-            std::snprintf(ab, sizeof ab, TR("(%u s paused)"), unsigned(d.diag.autoDropSec[size_t(k)]));
-            ImGui::TextColored(kWarn, "%s", ab);
-          } else {
-            ImGui::TextDisabled("-");
-          }
+          if (labels.drops.empty()) ImGui::TextDisabled("-");
+          else ImGui::TextColored(kWarn, "%s", labels.drops.c_str());
           ImGui::TableNextColumn();
           if (!s.valid) {
             ImGui::TextDisabled(TR("No data"));
@@ -1485,19 +1544,15 @@ void Ui::Channels(const DongleState& d) {
     if (ImGui::SliderInt(TR("Minimum active channels"), &sliderMin, 2, kHops, minFmt))
       tu.minOn = sliderMin <= 2 ? 0 : uint8_t(sliderMin);
     if (ImGui::IsItemDeactivatedAfterEdit()) {
-      char note[256];
-      if (tu.minOn == 0) std::snprintf(note, sizeof note, TR("Min active channels reset to firmware default"));
-      else std::snprintf(note, sizeof note, TR("Min active channels set to %d"), int(tu.minOn));
-      ApplyChannelPolicy(note);
+      ApplyChannelPolicy(tu.minOn == 0 ? std::string(TR("Min active channels reset to firmware default"))
+                                      : lh::i18n::Fmt(TR("Min active channels set to %d"), int(tu.minOn)));
     }
 
     ImGui::SetNextItemWidth(sliderW);
     int ev = int(tu.everywherePct);
     if (ImGui::SliderInt(TR("All-band loss cutoff (occlusion guard)"), &ev, 10, 50, "%d%%")) tu.everywherePct = uint8_t(ev);
     if (ImGui::IsItemDeactivatedAfterEdit()) {
-      char note[256];
-      std::snprintf(note, sizeof note, TR("All-band cutoff set to %d%%"), int(tu.everywherePct));
-      ApplyChannelPolicy(note);
+      ApplyChannelPolicy(lh::i18n::Fmt(TR("All-band cutoff set to %d%%"), int(tu.everywherePct)));
     }
     ImGui::EndDisabled();
 
@@ -1524,18 +1579,26 @@ void Ui::Channels(const DongleState& d) {
   ImGui::Spacing();
   ImGui::SeparatorText(TR("2.4 GHz RF congestion (dongle scanner)"));
   ImGui::BeginDisabled(scanning || diagRunning);
-  if (BigButton(TR("Scan RF"), FitWidth(ImGui::GetFontSize() * 8.f, {TR("Scan RF")}))) Current()->Scan(Report(TR("Scan")), 1);
-  ImGui::SameLine();
-  if (BigButton(TR("Deep RF scan (12x)"), FitWidth(ImGui::GetFontSize() * 12.f, {TR("Deep RF scan (12x)")}))) Current()->Scan(Report(TR("Deep RF scan")), 12);
+  const char* scanLabel = TR("Scan RF");
+  const float scanWidth = FitWidth(ImGui::GetFontSize() * 8.f, {scanLabel});
+  if (BigButton(scanLabel, scanWidth)) Current()->Scan(Report(TR("Scan")), 1);
+  const char* deepScanLabel = TR("Deep RF scan (12x)");
+  const float deepScanWidth = FitWidth(ImGui::GetFontSize() * 12.f, {deepScanLabel});
+  if (ImGui::GetContentRegionMax().x - (ImGui::GetItemRectMax().x - ImGui::GetWindowPos().x) >=
+      deepScanWidth + ImGui::GetStyle().ItemSpacing.x)
+    ImGui::SameLine();
+  if (BigButton(deepScanLabel, deepScanWidth)) Current()->Scan(Report(TR("Deep RF scan")), 12);
   ImGui::EndDisabled();
   if (haveRf && homeSupported) {
-    ImGui::SameLine();
-    if (TintButton(TR("Auto-pick cleanest"), kGood, ImGui::GetFontSize() * 12.f)) {
+    const char* autoPickLabel = TR("Auto-pick cleanest");
+    const float autoPickWidth = FitWidth(ImGui::GetFontSize() * 12.f, {autoPickLabel});
+    if (ImGui::GetContentRegionMax().x - (ImGui::GetItemRectMax().x - ImGui::GetWindowPos().x) >=
+        autoPickWidth + ImGui::GetStyle().ItemSpacing.x)
+      ImGui::SameLine();
+    if (TintButton(autoPickLabel, kGood, autoPickWidth)) {
       const uint16_t picked = lh::doorman_channels::PickCleanChannelsFromRf(hopRf, std::max(minCh, 6));
       const int nPicked = lh::doorman_channels::Popcount16(picked);
-      char note[256];
-      std::snprintf(note, sizeof note, TR("Picked %d cleanest channels from RF scan (%d blocked)"), nPicked, kHops - nPicked);
-      setAllowedMask(picked, note);
+      setAllowedMask(picked, lh::i18n::Fmt(TR("Picked %d cleanest channels from RF scan (%d blocked)"), nPicked, kHops - nPicked));
     }
   }
 
@@ -1544,11 +1607,9 @@ void Ui::Channels(const DongleState& d) {
   } else if (d.scan.empty()) {
     ImGui::TextDisabled(TR("Not scanned yet"));
   } else {
-    char buf[256];
-    std::snprintf(buf, sizeof buf, TR("Scanned %.0f s ago  |  Clean %d, Fair %d, Busy %d, Crowded %d"),
-                  Now() - d.scanTime,
-                  gradeCount[0], gradeCount[1], gradeCount[2], gradeCount[3]);
-    ImGui::TextDisabled("%s", buf);
+    const auto scanStatus = lh::i18n::Fmt(TR("Scanned %.0f s ago  |  Clean %d, Fair %d, Busy %d, Crowded %d"),
+                                         Now() - d.scanTime, gradeCount[0], gradeCount[1], gradeCount[2], gradeCount[3]);
+    ImGui::TextDisabled("%s", scanStatus.c_str());
   }
 
   if (!d.scan.empty()) {
@@ -2491,14 +2552,15 @@ void Ui::RepeaterMain(const DongleState& d) {
       if (st == Sock::Live || st == Sock::Weak) HealthPips(dl, ImVec2(wx, ry + fh / 2), r2, st == Sock::Weak ? 1 : AnswerPips(r), sc, false);
       else if (st == Sock::Standby) HealthPips(dl, ImVec2(wx, ry + fh / 2), r2, 0, sc, true);
     }
-    char tip[320];
     const std::string last = r.msSinceSrep == 0xFFFFFFFFu ? "-" : [&] { char t[24]; std::snprintf(t, sizeof t, "%.1f s", r.msSinceSrep / 1000.0); return std::string(t); }();
-    std::snprintf(tip, sizeof tip, TR("%s\nLast answer %s\nAsked %.0f/s\nAnswered %.0f/s\nTaken %.0f/s%s%s"), title.c_str(), last.c_str(),
-                  r.asksPerSec, r.srepsPerSec, r.acceptedPerSec, who[k].empty() ? "" : "\n", who[k].c_str());
+    auto tip = lh::i18n::Fmt(TR("%s\nLast answer %s\nAsked %.0f/s\nAnswered %.0f/s\nTaken %.0f/s%s%s"),
+                            title.c_str(), last.c_str(), r.asksPerSec, r.srepsPerSec, r.acceptedPerSec,
+                            who[k].empty() ? "" : "\n", who[k].c_str());
     if (wireless) {
-      const size_t n = std::strlen(tip);
-      std::snprintf(tip + n, sizeof tip - n, TR("\nJoined on its own\nHears the main at %d dBm\nHeard at %d dBm%s"), ar.hearsMainRssi, ar.heardRssi,
-                    d.uselessFor ? TR("\nNot helping: it hears too little of the devices. Move it") : d.relaying ? "" : TR("\nStandby: nothing is lost, so it isn't asked"));
+      tip += lh::i18n::Fmt(TR("\nJoined on its own\nHears the main at %d dBm\nHeard at %d dBm%s"),
+                          ar.hearsMainRssi, ar.heardRssi,
+                          d.uselessFor ? TR("\nNot helping: it hears too little of the devices. Move it")
+                                       : d.relaying ? "" : TR("\nStandby: nothing is lost, so it isn't asked"));
     }
     AreaTip(a, b, tip);
     ImGui::PopID();
@@ -2934,7 +2996,7 @@ Cycle BuildCycle(const DongleState& d) {
   for (int i = 0; i < kSlots; ++i)
     if (d.slots[i].active) c.segs.push_back({Seg::Device, i, d.slotUs, std::to_string(i)});
   const bool reserve = d.haveRole && d.role == 0 && d.satMask && d.reserveUs > 0;
-  c.segs.push_back({Seg::Join, -1, uint32_t(kJoinWindowUs), "join"});
+  c.segs.push_back({Seg::Join, -1, uint32_t(kJoinWindowUs), TR("join")});
   if (reserve) c.segs.push_back({Seg::Reserve, -1, uint32_t(d.reserveUs), d.satMask == 1 ? "R1" : d.satMask == 2 ? "R2" : "R"});
   uint32_t sum = 0;
   for (const auto& s : c.segs) sum += s.us;
@@ -3133,7 +3195,7 @@ void Ui::LiveCycle(const DongleState& d) {
   if (d.haveTiming && d.cycleUs && !idle) std::snprintf(v, sizeof v, "%.0f", 1e6 / d.cycleUs); else std::snprintf(v, sizeof v, "-");
   TileAt(dl, p, ImVec2(p.x + tileW, p.y + tileH), v, TR("cycles/s"), kInfo);
   if (d.haveTiming && d.cycleUs && !idle) std::snprintf(v, sizeof v, "%.1f", d.cycleUs / 1000.0); else std::snprintf(v, sizeof v, "-");
-  TileAt(dl, ImVec2(p.x + tileW + gap, p.y), ImVec2(p.x + tileW * 2 + gap, p.y + tileH), v, "ms", kText);
+  TileAt(dl, ImVec2(p.x + tileW + gap, p.y), ImVec2(p.x + tileW * 2 + gap, p.y + tileH), v, TR("ms"), kText);
   // the bar: tick labels above, the parts, the legend under
   const float bx0 = p.x + tileW * 2 + gap * 2.5f, bx1 = p.x + W, barW = bx1 - bx0;
   const float by0 = p.y + lh + fs * 0.25f, barH = lh + fh * 0.75f, by1 = by0 + barH;
@@ -3147,8 +3209,7 @@ void Ui::LiveCycle(const DongleState& d) {
     const std::string right = Us(d.cycleUs);
     const float rw = ImGui::CalcTextSize(right.c_str()).x;
     TextAt(dl, ImVec2(bx1 - rw, p.y), kMuted, right.c_str());
-    char age[256];
-    std::snprintf(age, sizeof age, TR("Read %.0f s ago"), std::max(0.0, Now() - d.timingTime));
+    const auto age = lh::i18n::Fmt(TR("Read %.0f s ago"), std::max(0.0, Now() - d.timingTime));
     AreaTip(ImVec2(bx1 - rw, p.y), ImVec2(bx1, p.y + lh), age);
     dl->AddRectFilled(ImVec2(bx0, by0), ImVec2(bx1, by1), U32(kTrack), fs * 0.25f);
     float x = bx0;
@@ -3165,9 +3226,9 @@ void Ui::LiveCycle(const DongleState& d) {
           dl->AddRectFilled(ImVec2(x, fillY0), ImVec2(x + std::max(ex, pollW), by1), U32(kAccent, 0.8f));
           dl->AddRectFilled(ImVec2(x, by0), ImVec2(x + pollW, by1), U32(kInfo, 0.95f));
           if (d.exMaxUs) dl->AddLine(ImVec2(x + mx, fillY0 - fs * 0.2f), ImVec2(x + mx, by1), U32(kText, 0.9f), 1.5f * px);
-          std::snprintf(t, sizeof t, TR("%d  %s\nSlot width %s\nExchange %s\nLongest %s\nAnswer up to %d B"), s.slot, DeviceLabel(d.slots[size_t(s.slot)]).c_str(),
-                        Us(d.slotUs).c_str(), Us(d.exAvgUs).c_str(), Us(d.exMaxUs).c_str(), d.answerBytes);
-          tip = t;
+          tip = lh::i18n::Fmt(TR("%d  %s\nSlot width %s\nExchange %s\nLongest %s\nAnswer up to %d B"),
+                              s.slot, DeviceLabel(d.slots[size_t(s.slot)]).c_str(), Us(d.slotUs).c_str(),
+                              Us(d.exAvgUs).c_str(), Us(d.exMaxUs).c_str(), d.answerBytes);
           break;
         }
         case Seg::Join:
@@ -3345,12 +3406,13 @@ void Ui::Firmware(const DongleState& d) {
     };
     char t[256];
     row(TR("Dongle"), d.serial);
-    std::snprintf(t, sizeof t, "%d (%s%s%s)", d.firmware, BoardName(d.board, d.softdeviceVariant).c_str(),
-                  d.bank == 1 ? NOTR(", bank A") : d.bank == 2 ? NOTR(", bank B") : "", d.watchdog ? NOTR(", watchdog") : "");
-    row(TR("Firmware"), t);
+    const auto firmware = lh::i18n::Fmt(TR("%d (%s%s%s)"), d.firmware, BoardName(d.board, d.softdeviceVariant).c_str(),
+                                        d.bank == 1 ? TR(", bank A") : d.bank == 2 ? TR(", bank B") : "",
+                                        d.watchdog ? TR(", watchdog") : "");
+    row(TR("Firmware"), firmware);
     row(TR("Up for"), Uptime(d.uptimeMs));
     std::snprintf(t, sizeof t, "0x%X", d.resetReason);
-    row(TR("Last reset"), d.resetReason == 0 ? TR("power on") : d.resetReason & 1 ? TR("reset pin") : d.resetReason & 4 ? "software" : d.resetReason & 2 ? "watchdog" : t);
+    row(TR("Last reset"), d.resetReason == 0 ? TR("power on") : d.resetReason & 1 ? TR("reset pin") : d.resetReason & 4 ? TR("software") : d.resetReason & 2 ? TR("watchdog") : t);
     std::snprintf(t, sizeof t, "%u%s", d.joinsHeard, "");
     row(TR("Join requests heard"), t);
     if (d.crashCount) {
