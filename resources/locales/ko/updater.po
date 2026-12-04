@@ -119,8 +119,7 @@ msgstr "여기서 업데이트하기엔 너무 오래된 버전입니다. openho
 msgid "Dongle firmware %s, up to date"
 msgstr "현재 동글 펌웨어 %s, 최신 버전"
 
-#: apps/openhouse-updater/ui.cpp:570
-#: apps/openhouse-updater/ui.cpp:778
+#: apps/openhouse-updater/ui.cpp:570 apps/openhouse-updater/ui.cpp:778
 msgid "Starting the update..."
 msgstr "업데이트 시작 중..."
 
@@ -134,7 +133,7 @@ msgstr "모두 최신 버전입니다"
 
 #: apps/openhouse-updater/ui.cpp:598
 msgid "Turn on the devices that are off to check them too"
-msgstr "꺼져 있는 기기도 확인하려면 켜 주세요"
+msgstr "꺼져 있는 기기의 버전을 확인하려면 전원을 켜세요"
 
 #: apps/openhouse-updater/ui.cpp:601
 #, c-format
@@ -145,7 +144,7 @@ msgstr[1] ""
 
 #: apps/openhouse-updater/ui.cpp:605
 msgid "The devices first, then the dongle"
-msgstr "기기 먼저, 그다음 동글"
+msgstr "기기 먼저 업데이트 후 동글 업데이트"
 
 #: apps/openhouse-updater/ui.cpp:605
 msgid "The dongle restarts: devices drop for a few seconds"
