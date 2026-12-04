@@ -35,7 +35,7 @@ def dongles():
 
 def open_dev(want=None):
     want = os.environ.get("DONGLE", "") if want is None else want   # with several: part of a name or serial
-    for d in dongles():
+    for d in sorted(dongles(), key=lambda d: not d["product_string"].startswith("Doorman Dongle")):   # real dongles before the Index radio
         if want in d["product_string"] or want in (d.get("serial_number") or ""): return hid.Device(path=d["path"])
     sys.exit(f"dongle app not found (6767:0727 'Doorman …'{' ' + want if want else ''})")
 
@@ -106,7 +106,7 @@ def flash(arg):
         pass   # the drive disappears when the bootloader restarts into the app
     t = time.time()
     while time.time() - t < 15:
-        if any((d.get("product_string") or "").startswith("Doorman ") for d in hid.enumerate(VID, PID)):
+        if any((d.get("product_string") or "").startswith("Doorman Dongle") for d in hid.enumerate(VID, PID)):
             time.sleep(0.3); info(); return
         time.sleep(0.3)
     sys.exit("app did not come back within 15 s (check with bootinfo / dmesg)")
