@@ -1009,7 +1009,7 @@ msgid "Only for the Valve Index. Don't use it on any other headset"
 msgstr ""
 
 #: apps/openhouse-installer/ui.cpp:2094
-msgid "You can restore it from Restore Firmware"
+msgid "You can put SteamVR's firmware back from Restore Firmware"
 msgstr ""
 
 #: apps/openhouse-installer/ui.cpp:2136

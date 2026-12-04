@@ -1012,8 +1012,8 @@ msgid "Only for the Valve Index. Don't use it on any other headset"
 msgstr "仅适用于 Valve Index，请勿用于其他头显"
 
 #: apps/openhouse-installer/ui.cpp:2094
-msgid "You can restore it from Restore Firmware"
-msgstr "你可以通过“恢复固件”还原"
+msgid "You can put SteamVR's firmware back from Restore Firmware"
+msgstr "你可以通过“恢复固件”恢复为 SteamVR 固件"
 
 #: apps/openhouse-installer/ui.cpp:2136
 msgid "the radio didn't come back: unplug it (or power cycle the headset) and plug it back in"

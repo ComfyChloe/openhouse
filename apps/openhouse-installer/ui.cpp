@@ -2091,7 +2091,7 @@ void Ui::DonglePage() {
         ImGui::TextColored(kWarn, TR("Only for the Valve Index. Don't use it on any other headset"));
         if (!indexRestoreOnly_)
         {
-          ImGui::TextColored(kWarn, TR("You can restore it from Restore Firmware"));
+          ImGui::TextColored(kWarn, TR("You can put SteamVR's firmware back from Restore Firmware"));
         }
         ImGui::Spacing();
         if (steamvr_.root.empty()) {
