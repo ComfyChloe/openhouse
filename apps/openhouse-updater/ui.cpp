@@ -1,7 +1,7 @@
 #include "ui.hpp"
 #include "common/i18n.hpp"
 #include "common/ui_language.hpp"
-#include "common/ui_name_fonts.hpp"
+#include "common/ui_fonts.hpp"
 #include "platform/platform.hpp"
 
 #include <imgui.h>
@@ -27,7 +27,6 @@ namespace openhouse::updater {
 
 namespace {
 
-ImFont* g_title = nullptr;
 const ImVec4 kGood = ImGui::ColorConvertU32ToFloat4(lh::ui::kGreen);
 const ImVec4 kWarn = ImGui::ColorConvertU32ToFloat4(lh::ui::kYellow);
 const ImVec4 kBad = ImGui::ColorConvertU32ToFloat4(lh::ui::kRed);
@@ -94,29 +93,6 @@ Ui::~Ui() = default;
 void Ui::SetUpImGui(float k) {
   ImGuiIO& io = ImGui::GetIO();
   io.IniFilename = nullptr;
-  static ImFont *bodyBmp = nullptr, *titleBmp = nullptr, *bodyVec = nullptr, *titleVec = nullptr;
-  if (io.Fonts->Fonts.empty()) {
-    ImFontConfig bmp;
-    bmp.OversampleH = bmp.OversampleV = 1;
-    bmp.PixelSnapH = true;
-    bmp.SizePixels = 13.f;
-    bodyBmp = io.Fonts->AddFontDefaultBitmap(&bmp);
-    lh::ui::MergeTrackerNameFonts(*io.Fonts);   // other scripts (translations, names)
-    bmp.SizePixels = 26.f;
-    titleBmp = io.Fonts->AddFontDefaultBitmap(&bmp);
-    lh::ui::MergeTrackerNameFonts(*io.Fonts);   // other scripts (translations, names)
-    ImFontConfig vec;
-    vec.PixelSnapH = true;
-    vec.SizePixels = 13.f;
-    bodyVec = io.Fonts->AddFontDefaultVector(&vec);
-    lh::ui::MergeTrackerNameFonts(*io.Fonts);   // other scripts (translations, names)
-    vec.SizePixels = 26.f;
-    titleVec = io.Fonts->AddFontDefaultVector(&vec);
-    lh::ui::MergeTrackerNameFonts(*io.Fonts);   // other scripts (translations, names)
-  }
-  const bool integerScale = std::fabs(k - std::round(k)) < 0.01f;
-  io.FontDefault = integerScale ? bodyBmp : bodyVec;
-  g_title = integerScale ? titleBmp : titleVec;
   ImGui::GetStyle() = ImGuiStyle();
   ImGui::StyleColorsDark();
   ImGuiStyle& style = ImGui::GetStyle();
@@ -484,7 +460,6 @@ void Ui::AdvanceRuns(double now) {
 // ---- drawing ----
 
 void Ui::Draw(float width, float height) {
-  lh::i18n::Poll();   // a language picked in another app
   ImGui::SetNextWindowPos(ImVec2(0, 0));
   ImGui::SetNextWindowSize(ImVec2(width, height));
   ImGui::Begin("##updater", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
@@ -495,7 +470,11 @@ void Ui::Draw(float width, float height) {
     ImGui::SameLine();
   }
   ImGui::BeginGroup();
-  ImGui::PushFont(g_title);
+  // Smaller when it's wider than what's left beside the logo (longer in some languages).
+  ImGui::PushFont(nullptr, lh::ui::kTitleSize);
+  const float titleW = ImGui::CalcTextSize(TR("Doorman Firmware Updater")).x, titleRoom = ImGui::GetContentRegionAvail().x;
+  ImGui::PopFont();
+  ImGui::PushFont(nullptr, titleW > titleRoom ? lh::ui::kTitleSize * titleRoom / titleW : lh::ui::kTitleSize);
   ImGui::TextUnformatted(TR("Doorman Firmware Updater"));
   ImGui::PopFont();
   ImGui::TextColored(kMuted, "%s", DriverRunning() ? TR("openhouse is running") : TR("openhouse isn't running"));
@@ -562,7 +541,7 @@ void Ui::DrawPicker(float width) {
 void Ui::DrawDongle(DongleView& v, float width) {
   const float fs = ImGui::GetFontSize();
   const auto& st = v.state;
-  ImGui::PushFont(g_title);
+  ImGui::PushFont(nullptr, lh::ui::kTitleSize);
   ImGui::TextUnformatted(v.label.c_str());
   ImGui::PopFont();
   // The dongle's firmware.
@@ -620,15 +599,21 @@ void Ui::DrawDongle(DongleView& v, float width) {
   const bool something = dongleOld || old || offUnknown;
   if (!something && !running) {
     ImGui::TextColored(kGood, "%s", off ? TR("Everything that's on is up to date") : TR("Everything is up to date"));
-    if (off) ImGui::TextColored(kMuted, TR("Turn on the devices that are off to check them too"));
+    if (off) {
+      ImGui::PushTextWrapPos(0);
+      ImGui::TextColored(kMuted, "%s", TR("Turn on the devices that are off to check them too"));
+      ImGui::PopTextWrapPos();
+    }
     return;
   }
   if (off) ImGui::TextColored(kWarn, TRN("%d paired device is off", "%d paired devices are off", off), off);
   ImGui::BeginDisabled(running || job.state == "holding" || job.state == "writing" || job.state == "restarting");
   if (TintButton(running ? TR("Updating...") : TR("Update"), kGood, width)) StartRun(v, true);
   ImGui::EndDisabled();
+  ImGui::PushTextWrapPos(0);
   ImGui::TextColored(kMuted, "%s", dongleOld && old ? TR("The devices first, then the dongle") : dongleOld ? TR("The dongle restarts: devices drop for a few seconds")
                                                                                                     : TR("Each device restarts when it's done"));
+  ImGui::PopTextWrapPos();
 }
 
 void Ui::DrawDevice(const DongleView& v, const DeviceRow& d, float width) {

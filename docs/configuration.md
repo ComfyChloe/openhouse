@@ -34,6 +34,7 @@ openhouse-overlay's Settings page changes it for you, but you can also edit it b
   "rotationSmoothingMs": 60,
   "predictWithAcceleration": true,
   "useSteamVRRooms": true,
+  "showRepeatersInSteamVR": true,
   "mixedLight": { "enabled": true, "controllers": true, "trackers": true, "scout": true, "rotorReference": true, "preferLh2": false }
 }
 ```
@@ -47,6 +48,7 @@ openhouse-overlay's Settings page changes it for you, but you can also edit it b
 | `positionSmoothingMs`, `rotationSmoothingMs` | How long a tracking correction takes to show up, 60 ms by default. Lower means less delay, but small corrections can show up as tiny jumps. 0 turns it off |
 | `predictWithAcceleration` | Helps SteamVR predict where your controllers will be during fast motion. On by default |
 | `useSteamVRRooms` | See [below](#use-steamvrs-rooms). On by default |
+| `showRepeatersInSteamVR` | Lists Doorman repeaters in SteamVR's device list, for their status. On by default. Restart SteamVR after changing it |
 | `mixedLight` | Mixed 1.0 and 2.0 base stations, off by default. `"mixedLight": true` is enough to turn it on. See [Base stations](basestations.md#mixed-10-and-20-base-stations-experimental) |
 
 ## Use SteamVR's rooms

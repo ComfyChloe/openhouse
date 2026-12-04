@@ -1,7 +1,7 @@
 #include "ui.hpp"
 #include "common/i18n.hpp"
 #include "common/ui_language.hpp"
-#include "common/ui_name_fonts.hpp"
+#include "common/ui_fonts.hpp"
 #include "self_update.hpp"
 #include "lh/build_time.h"
 
@@ -34,8 +34,6 @@
 namespace openhouse::installer {
 namespace {
 
-ImFont* g_title = nullptr;
-ImFont* g_huge = nullptr;
 const ImVec4 kGood{0.36f, 0.80f, 0.45f, 1}, kWarn{1.00f, 0.78f, 0.30f, 1}, kBad{1.00f, 0.42f, 0.40f, 1},
     kMuted{0.62f, 0.64f, 0.68f, 1};
 
@@ -46,7 +44,7 @@ bool BigButton(const char* label, float width = 0, float height = 0) {
 }
 
 void Title(const char* text) {
-  ImGui::PushFont(g_title);
+  ImGui::PushFont(nullptr, lh::ui::kTitleSize);
   ImGui::TextUnformatted(text);
   ImGui::PopFont();
   ImGui::Spacing();
@@ -415,14 +413,14 @@ bool Tile(const TileSpec& t, float w, float h, bool wide) {
     dl->AddCircleFilled(ic, side * 0.85f, disc, 48);
     DrawIcon(dl, t.icon, ic, side, accent);
     const float tx = ic.x + side * 0.85f + pad, tw = b.x - tx - pad;
-    ImGui::PushFont(g_title);
+    ImGui::PushFont(nullptr, lh::ui::kTitleSize);
     const int tl = WrapText(nullptr, {}, tw, 0, t.title, false);
     const float th = ImGui::GetFontSize() * 1.25f * float(tl);
     ImGui::PopFont();
     const int sl = t.subtitle ? WrapText(nullptr, {}, tw, 0, t.subtitle, false) : 0;
     const float total = th + (sl ? 4 + fs * 1.25f * float(sl) : 0);
     float y = a.y + (h - total) / 2;
-    ImGui::PushFont(g_title);
+    ImGui::PushFont(nullptr, lh::ui::kTitleSize);
     WrapText(dl, ImVec2(tx, y), tw, titleCol, t.title, false);
     ImGui::PopFont();
     if (t.subtitle) WrapText(dl, ImVec2(tx, y + th + 4), tw, subCol, t.subtitle, false);
@@ -432,7 +430,7 @@ bool Tile(const TileSpec& t, float w, float h, bool wide) {
     dl->AddCircleFilled(ic, side * 0.85f, disc, 48);
     DrawIcon(dl, t.icon, ic, side, accent);
     float y = ic.y + side * 0.85f + fs * 1.0f;
-    ImGui::PushFont(g_title);
+    ImGui::PushFont(nullptr, lh::ui::kTitleSize);
     y += ImGui::GetFontSize() * 1.25f * float(WrapText(dl, ImVec2(a.x + 12, y), w - 24, titleCol, t.title)) + 4;
     ImGui::PopFont();
     if (t.subtitle) WrapText(dl, ImVec2(a.x + 16, y), w - 32, subCol, t.subtitle);
@@ -450,7 +448,7 @@ bool Tile(const TileSpec& t, float w, float h, bool wide) {
 float TallTileHeight(const TileSpec& t, float w) {
   const float fs = ImGui::GetFontSize(), side = std::min(w * 0.30f, fs * 4.4f);
   float h = fs * 1.4f + side * 1.7f + fs * 1.0f;
-  ImGui::PushFont(g_title);
+  ImGui::PushFont(nullptr, lh::ui::kTitleSize);
   h += ImGui::GetFontSize() * 1.25f * float(WrapText(nullptr, {}, w - 24, 0, t.title)) + 4;
   ImGui::PopFont();
   if (t.subtitle) h += fs * 1.25f * float(WrapText(nullptr, {}, w - 32, 0, t.subtitle));
@@ -492,7 +490,7 @@ int TileGrid(const std::vector<TileSpec>& tiles, int cols, float rowWidth = 0) {
   const float side = fs * 3.2f, pad = fs * 1.4f, tw = w - (pad + side * 1.7f + pad) - pad;
   float h = fs * 8;
   for (const auto& t : tiles) {
-    ImGui::PushFont(g_title);
+    ImGui::PushFont(nullptr, lh::ui::kTitleSize);
     float th = ImGui::GetFontSize() * 1.25f * float(WrapText(nullptr, {}, tw, 0, t.title, false));
     ImGui::PopFont();
     if (t.subtitle) th += 4 + fs * 1.25f * float(WrapText(nullptr, {}, tw, 0, t.subtitle, false));
@@ -516,7 +514,7 @@ int TileGrid(const std::vector<TileSpec>& tiles, int cols, float rowWidth = 0) {
 
 // A centred heading over a row of tiles.
 void Prompt(const char* text) {
-  ImGui::PushFont(g_title);
+  ImGui::PushFont(nullptr, lh::ui::kTitleSize);
   const float avail = ImGui::GetContentRegionAvail().x;
   ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.f, (avail - ImGui::CalcTextSize(text).x) / 2));
   ImGui::TextUnformatted(text);
@@ -549,7 +547,7 @@ void Note(const char* text) {
 void Warning(const char* heading, const char* body) {
   ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.45f, 0.10f, 0.10f, 1));
   ImGui::BeginChild(heading, ImVec2(0, 0), ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_AlwaysUseWindowPadding);
-  ImGui::PushFont(g_title);
+  ImGui::PushFont(nullptr, lh::ui::kTitleSize);
   ImGui::TextUnformatted(heading);
   ImGui::PopFont();
   Wrapped(body);
@@ -742,7 +740,7 @@ bool VerifyFlashedDongle(Job& job, const std::string& expectedSerial, const lh::
       const lh::slimevr_flash::DoormanProbe probe{d.serial, d.board, d.firmware};
       if (lh::slimevr_flash::MatchesExpectedDoorman(probe, expectedSerial, board.id, expectedVersion, donglesBefore,
                                                    location, actualLocation)) {
-        char text[96];
+        char text[256];
         std::snprintf(text, sizeof text, TR("%s is working (firmware %04X)"), DongleLabel(d).c_str(), d.firmware);
         job.Log(text);
         job.Status(1, TR("Done"));
@@ -796,40 +794,6 @@ void Job::Start(std::function<bool(Job&)> work, bool devices) {
 void Ui::SetUpImGui(float k) {
   ImGuiIO& io = ImGui::GetIO();
   io.IniFilename = nullptr;
-  static ImFont *bodyBmp = nullptr, *titleBmp = nullptr, *hugeBmp = nullptr;
-  static ImFont *bodyVec = nullptr, *titleVec = nullptr, *hugeVec = nullptr;
-  if (io.Fonts->Fonts.empty()) {
-    // Load both ProggyClean (sharp bitmap at integer scales) and ProggyForever (matching pixel-style
-    // vector for fractional scales) once so runtime switches never clear the live font atlas.
-    ImFontConfig bmp;
-    bmp.OversampleH = bmp.OversampleV = 1;
-    bmp.PixelSnapH = true;
-    bmp.SizePixels = 13.f;
-    bodyBmp = io.Fonts->AddFontDefaultBitmap(&bmp);
-    lh::ui::MergeTrackerNameFonts(*io.Fonts);   // other scripts (translations, names)
-    bmp.SizePixels = 26.f;
-    titleBmp = io.Fonts->AddFontDefaultBitmap(&bmp);
-    lh::ui::MergeTrackerNameFonts(*io.Fonts);   // other scripts (translations, names)
-    bmp.SizePixels = 39.f;
-    hugeBmp = io.Fonts->AddFontDefaultBitmap(&bmp);
-    lh::ui::MergeTrackerNameFonts(*io.Fonts);   // other scripts (translations, names)
-
-    ImFontConfig vec;
-    vec.PixelSnapH = true;
-    vec.SizePixels = 13.f;
-    bodyVec = io.Fonts->AddFontDefaultVector(&vec);
-    lh::ui::MergeTrackerNameFonts(*io.Fonts);   // other scripts (translations, names)
-    vec.SizePixels = 26.f;
-    titleVec = io.Fonts->AddFontDefaultVector(&vec);
-    lh::ui::MergeTrackerNameFonts(*io.Fonts);   // other scripts (translations, names)
-    vec.SizePixels = 39.f;
-    hugeVec = io.Fonts->AddFontDefaultVector(&vec);
-    lh::ui::MergeTrackerNameFonts(*io.Fonts);   // other scripts (translations, names)
-  }
-  const bool integerScale = std::fabs(k - std::round(k)) < 0.01f;
-  io.FontDefault = integerScale ? bodyBmp : bodyVec;
-  g_title = integerScale ? titleBmp : titleVec;
-  g_huge = integerScale ? hugeBmp : hugeVec;
   ImGui::GetStyle() = ImGuiStyle();
   ImGui::StyleColorsDark();
   ImGuiStyle& style = ImGui::GetStyle();
@@ -1018,7 +982,6 @@ bool Ui::BackButton(const char* label) {
 }
 
 void Ui::Draw(float width, float height) {
-  lh::i18n::Poll();   // a language picked in another app
   ImGui::SetNextWindowPos(ImVec2(0, 0));
   ImGui::SetNextWindowSize(ImVec2(width, height));
   ImGui::Begin(TR("openhouse installer"), nullptr,
@@ -1067,7 +1030,7 @@ void Ui::Header() {
     ImGui::SameLine();
   }
   ImGui::BeginGroup();
-  ImGui::PushFont(g_huge);
+  ImGui::PushFont(nullptr, lh::ui::kLargeSize);
   ImGui::TextUnformatted(NOTR("openhouse"));
   ImGui::PopFont();
   ImGui::TextColored(kMuted, TR("Installer v%s"), lh::kVersion);
@@ -1107,8 +1070,14 @@ void Ui::Footer() {
       // The path says little here; that it's Flatpak's matters.
       ImGui::TextColored(kWarn, TR("SteamVR: Flatpak (not fully tested)"));
     } else {
-      std::string where = "SteamVR: " + Utf8(steamvr_.root);
-      while (where.size() > 12 && ImGui::CalcTextSize(where.c_str()).x > room) where = TR("SteamVR: ...") + where.substr(13);
+      // Too wide: the path loses whole characters from its start, after a fixed "SteamVR: ..." of any length.
+      std::string path = Utf8(steamvr_.root), where = "SteamVR: " + path;
+      while (!path.empty() && ImGui::CalcTextSize(where.c_str()).x > room) {
+        size_t cut = 1;
+        while (cut < path.size() && (static_cast<unsigned char>(path[cut]) & 0xC0) == 0x80) ++cut;
+        path.erase(0, cut);
+        where = TR("SteamVR: ...") + path;
+      }
       ImGui::TextColored(kMuted, "%s", where.c_str());
     }
   }
@@ -1232,7 +1201,7 @@ int TileRows(const std::vector<TileSpec>& tiles, const std::vector<bool>& disabl
   const float side = fs * 3.2f, pad = fs * 1.4f, tw = w - (pad + side * 1.7f + pad) - pad;
   float h = fs * 8;
   for (const auto& t : tiles) {
-    ImGui::PushFont(g_title);
+    ImGui::PushFont(nullptr, lh::ui::kTitleSize);
     float th = ImGui::GetFontSize() * 1.25f * float(WrapText(nullptr, {}, tw, 0, t.title, false));
     ImGui::PopFont();
     if (t.subtitle) th += 4 + fs * 1.25f * float(WrapText(nullptr, {}, tw, 0, t.subtitle, false));
@@ -1266,7 +1235,7 @@ void Ui::Home() {
   int outdated = 0;
   for (const auto& d : homeDongles_.Value()) outdated += HasUpdate(d);
   static std::string installSub;
-  static char dongleSub[64];
+  static char dongleSub[256];
   const bool installed = status_.openhouse;
   const bool replaced = Replaced();
   const bool newer = installed && PackageNewer();
@@ -1347,7 +1316,7 @@ void Ui::InstallPage(bool install) {
   }
   if (job_.Finished()) {
     if (job_.Ok()) {
-      ImGui::PushFont(g_title);
+      ImGui::PushFont(nullptr, lh::ui::kTitleSize);
       ImGui::TextColored(kGood, "%s", install ? kDone[a] : TR("openhouse has been uninstalled"));
       ImGui::PopFont();
       // Started from the overlay (Update, Fix): VR was closed for this.
@@ -1358,7 +1327,7 @@ void Ui::InstallPage(bool install) {
 #endif
       if (install) DongleUpdateOffer();
     } else {
-      ImGui::PushFont(g_title);
+      ImGui::PushFont(nullptr, lh::ui::kTitleSize);
       ImGui::TextColored(kBad, "%s", install ? kFailed[a] : TR("Uninstall failed"));
       ImGui::PopFont();
       ImGui::TextUnformatted(job_.Error().c_str());
@@ -1471,7 +1440,7 @@ void Ui::DongleUpdateOffer() {
   const float fs = ImGui::GetFontSize(), w = ImGui::GetContentRegionAvail().x;
   ImGui::Dummy(ImVec2(0, fs * 2));
   const char* text = outdated == 1 ? TR("Your Doorman Dongle needs to be updated!") : TR("Your Doorman Dongles need to be updated!");
-  ImGui::PushFont(g_title);
+  ImGui::PushFont(nullptr, lh::ui::kTitleSize);
   ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.f, (w - ImGui::CalcTextSize(text).x) / 2));
   ImGui::TextColored(kWarn, "%s", text);
   ImGui::PopFont();
@@ -1503,7 +1472,7 @@ void Ui::SelfUpdatePage() {
     });
   }
   if (job_.Finished() && !job_.Ok()) {
-    ImGui::PushFont(g_title);
+    ImGui::PushFont(nullptr, lh::ui::kTitleSize);
     ImGui::TextColored(kBad, TR("Update failed"));
     ImGui::PopFont();
     Wrapped(job_.Error().c_str());
@@ -1751,7 +1720,7 @@ void Ui::BaseBluetoothPage(bool restore) {
     }
     ImGui::Spacing();
     if (job_.Ok()) {
-      ImGui::PushFont(g_title);
+      ImGui::PushFont(nullptr, lh::ui::kTitleSize);
       ImGui::TextColored(kGood, TR("Flashed"));
       ImGui::PopFont();
       ImGui::TextUnformatted(TR("The base stations restart on the new firmware by themselves"));
@@ -1961,7 +1930,7 @@ void Ui::BaseStationPage(bool restore) {
       JobLog(job_);
       ImGui::Spacing();
       if (job_.Ok()) {
-        ImGui::PushFont(g_title);
+        ImGui::PushFont(nullptr, lh::ui::kTitleSize);
         ImGui::TextColored(kGood, alreadyInstalled_ ? TR("This firmware is already installed") : restore ? TR("Stock firmware has been restored") : TR("lhbs has been installed"));
         ImGui::PopFont();
         ImGui::TextUnformatted(TR("Unplug the USB cable and power cycle the base station"));
@@ -2465,7 +2434,7 @@ void Ui::DonglePage() {
       JobLog(job_);
       ImGui::Spacing();
       if (job_.Ok()) {
-        ImGui::PushFont(g_title);
+        ImGui::PushFont(nullptr, lh::ui::kTitleSize);
         ImGui::TextColored(kGood, TR("Flashed"));
         ImGui::PopFont();
       } else {
@@ -2493,7 +2462,7 @@ void Ui::RadioWiredPage(bool restore) {
   if (radioStep_ != RadioStep::Choose) {
     JobLog(job_);
     if (job_.Running()) {
-      char text[64];
+      char text[256];
       std::snprintf(text, sizeof text, TR("Device %d of %d"), current_.load(), total_);
       ImGui::TextColored(kWarn, "%s", text);
       ProgressBar(job_);
@@ -2501,7 +2470,7 @@ void Ui::RadioWiredPage(bool restore) {
     }
     ImGui::Spacing();
     if (job_.Ok()) {
-      ImGui::PushFont(g_title);
+      ImGui::PushFont(nullptr, lh::ui::kTitleSize);
       ImGui::TextColored(kGood, TR("Flashed"));
       ImGui::PopFont();
       ImGui::TextUnformatted(TR("Unplug the devices and turn them on"));
@@ -2600,7 +2569,7 @@ void Ui::RadioWirelessPage(bool restore) {
   if (radioStep_ != RadioStep::Choose) {
     JobLog(job_);
     if (job_.Running()) {
-      char text[64];
+      char text[256];
       std::snprintf(text, sizeof text, TR("Device %d of %d"), current_.load(), total_);
       ImGui::TextColored(kWarn, "%s", text);
       ProgressBar(job_);
@@ -2608,7 +2577,7 @@ void Ui::RadioWirelessPage(bool restore) {
     }
     ImGui::Spacing();
     if (job_.Ok()) {
-      ImGui::PushFont(g_title);
+      ImGui::PushFont(nullptr, lh::ui::kTitleSize);
       ImGui::TextColored(kGood, TR("Flashed"));
       ImGui::PopFont();
       ImGui::TextUnformatted(restore ? TR("Turn the devices back on. Pair them to their original dongle again") : TR("Turn the devices back on. You can pair them to a Doorman Dongle now"));
@@ -2704,7 +2673,7 @@ void Ui::DongleUpdatePick() {
   for (const auto& d : homeDongles_.Value()) {
     ++shown;
     const bool update = HasUpdate(d);
-    char sub[96];
+    char sub[256];
     if (update) std::snprintf(sub, sizeof sub, TR("Update available (firmware %04X)"), d.firmware);
     else std::snprintf(sub, sizeof sub, TR("Up to date (firmware %04X)"), d.firmware);
     const std::string title = DongleLabel(d);
@@ -2855,7 +2824,11 @@ void Ui::DongleUpdatePage() {
   // The slots: a dot (green up to date, yellow needs an update, grey off or empty), the device, its state.
   const float fs = ImGui::GetFontSize();
   if (ImGui::BeginTable("slots", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_PadOuterX)) {
-    ImGui::TableSetupColumn(TR("Slot"), ImGuiTableColumnFlags_WidthFixed, fs * 5);
+    // The first column fits its widest label (after the dot) in any language.
+    float first = fs * 5;
+    for (const std::string& l : {lh::i18n::Fmt(TR("Slot %d"), 10), std::string(TR("Dongle"))})
+      first = std::max(first, ImGui::CalcTextSize(l.c_str()).x + fs * 1.6f);
+    ImGui::TableSetupColumn(TR("Slot"), ImGuiTableColumnFlags_WidthFixed, first);
     ImGui::TableSetupColumn(TR("Device"), ImGuiTableColumnFlags_WidthStretch, 1.f);
     ImGui::TableSetupColumn(TR("State"), ImGuiTableColumnFlags_WidthStretch, 1.4f);
     auto row = [&](const std::string& label, const ImVec4& dot, const std::string& device, const ImVec4& stateColor, const std::string& state) {
@@ -2887,7 +2860,7 @@ void Ui::DongleUpdatePage() {
         const ImVec4 c = r->second.state == 2 ? kGood : r->second.state == 3 ? kBad : kWarn;
         row(label, c, name, c, r->second.text);
       } else if (!s->answered) {
-        char text[96];
+        char text[256];
         if (started) std::snprintf(text, sizeof text, TR("Was off: not updated"));
         else if (StoredRadioNeedsUpdate(*s)) std::snprintf(text, sizeof text, TR("Off, needs an update (radio %08X): turn it on"), s->storedRadio);
         else if (s->storedRadio) std::snprintf(text, sizeof text, TR("Off, up to date"));
@@ -2896,7 +2869,7 @@ void Ui::DongleUpdatePage() {
       } else if (!OurRadioVersion(s->device.model.family) && IsDoormanRadio(s->device.radioVersion)) {
         row(label, kBad, name, kBad, TR("Its firmware isn't in this installer's firmwares folder"));
       } else if (needs) {
-        char text[64];
+        char text[256];
         std::snprintf(text, sizeof text, TR("Needs an update (radio %08X)"), s->device.radioVersion);
         row(label, kWarn, name, kWarn, started ? std::string(TR("Waiting")) : std::string(text));
       } else {
@@ -2905,14 +2878,14 @@ void Ui::DongleUpdatePage() {
     }
     {
       const auto r = results.find(-1);
-      char fw[64];
+      char fw[256];
       const uint16_t packagedFw = PackagedDongleVersion();
       std::snprintf(fw, sizeof fw, TR("Firmware %04X, updates to %04X"), updateDongle_.firmware, packagedFw);
       const bool current = updateDongle_.firmware == packagedFw;
       const ImVec4 c = r == results.end() ? (!packagedFw ? kBad : current ? kGood : kWarn) : r->second.state == 2 ? kGood : r->second.state == 3 ? kBad : kWarn;
       // No version file: this installer was started without its package's firmwares folder.
       const std::string text = r != results.end() ? r->second.text
-                               : !packagedFw ? lh::i18n::Fmt(TR("Firmware %s, no update in this installer"), std::string(fw + 9, 4).c_str())
+                               : !packagedFw ? lh::i18n::Fmt(TR("Firmware %s, no update in this installer"), lh::i18n::Fmt("%04X", updateDongle_.firmware).c_str())
                                : current ? std::string(TR("Up to date")) : std::string(fw);
       row(TR("Dongle"), c, TR("Doorman Dongle"), c, text);
     }
@@ -2921,7 +2894,7 @@ void Ui::DongleUpdatePage() {
   ImGui::Spacing();
 
   if (job_.Finished()) {
-    ImGui::PushFont(g_title);
+    ImGui::PushFont(nullptr, lh::ui::kTitleSize);
     if (job_.Ok()) ImGui::TextColored(kGood, TR("Update finished"));
     else ImGui::TextColored(kBad, TR("Update failed"));
     ImGui::PopFont();
@@ -2943,7 +2916,7 @@ void Ui::DongleUpdatePage() {
   if (have && !something && off == 0) ImGui::TextColored(kGood, TR("Everything on this dongle is up to date"));
   const float w = std::min(fs * 34, ImGui::GetContentRegionAvail().x);
   ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.f, (ImGui::GetContentRegionAvail().x - w) / 2));
-  char sub[96];
+  char sub[256];
   if (!have) std::snprintf(sub, sizeof sub, TR("Looking for devices..."));
   else if (!something) std::snprintf(sub, sizeof sub, off ? TR("Nothing to update (%d of %d devices are off)") : TR("Nothing to update"), off, paired);
   else if (offOld) std::snprintf(sub, sizeof sub, TRN("%d device to update is off", "%d devices to update are off", offOld), offOld);

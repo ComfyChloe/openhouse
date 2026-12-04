@@ -18,7 +18,7 @@
 #include <set>
 
 #include "common/tracker_names.hpp"
-#include "common/ui_name_fonts.hpp"
+#include "common/ui_fonts.hpp"
 #include "common/ui_scale.hpp"
 #include "common/ui_theme.hpp"
 #include "lh/bug_report.hpp"
@@ -40,8 +40,6 @@ double HostClockSeconds() {
 }
 
 // The pixel font at 2x (default), 3x (titles) and 4x (big numbers): sharp only at whole multiples.
-ImFont* g_title = nullptr;
-ImFont* g_huge = nullptr;
 
 const ImVec4 kGood{0.36f, 0.80f, 0.45f, 1}, kWarn{1.00f, 0.78f, 0.30f, 1}, kBad{1.00f, 0.42f, 0.40f, 1},
     kInfo{0.45f, 0.70f, 1.00f, 1}, kOff{0.55f, 0.58f, 0.62f, 1}, kAccent{1.00f, 0.86f, 0.55f, 1};
@@ -106,7 +104,7 @@ ImVec4 BaseColor(const Base& b) {
 }
 
 std::string BaseStatus(const Base& b, double settleSigma) {
-  char text[96];
+  char text[256];
   if (!b.seen && !b.placed) return TR("Not seen");
   if (b.origin) return TR("Origin");
   if (b.locked) return TR("Locked");
@@ -139,7 +137,7 @@ void Row(const char* label, const char* fmt, ...) {
 
 // A page's title: large, with its icon before it.
 void Title(const char* text, lh::ui::Icon icon) {
-  ImGui::PushFont(g_title);
+  ImGui::PushFont(nullptr, lh::ui::kTitleSize);
   const float s = ImGui::GetTextLineHeight();
   const ImVec2 p = ImGui::GetCursorScreenPos();
   lh::ui::DrawIcon(ImGui::GetWindowDrawList(), icon, ImVec2(p.x + s / 2, p.y + s / 2), s * 0.85f, lh::ui::kAccent);
@@ -209,39 +207,6 @@ void Ui::SaveSettings() const {
 void Ui::SetUpImGui(float k) {
   ImGuiIO& io = ImGui::GetIO();
   io.IniFilename = nullptr;
-  static ImFont *bodyBmp = nullptr, *titleBmp = nullptr, *hugeBmp = nullptr;
-  static ImFont *bodyVec = nullptr, *titleVec = nullptr, *hugeVec = nullptr;
-  if (io.Fonts->Fonts.empty()) {
-    // Load both ProggyClean (integer scales) and ProggyForever (fractional scales) once.
-    ImFontConfig bmp;
-    bmp.OversampleH = bmp.OversampleV = 1;
-    bmp.PixelSnapH = true;
-    bmp.SizePixels = 13.f;
-    bodyBmp = io.Fonts->AddFontDefaultBitmap(&bmp);
-    lh::ui::MergeTrackerNameFonts(*io.Fonts);   // other scripts (translations, names)
-    bmp.SizePixels = 26.f;
-    titleBmp = io.Fonts->AddFontDefaultBitmap(&bmp);
-    lh::ui::MergeTrackerNameFonts(*io.Fonts);   // other scripts (translations, names)
-    bmp.SizePixels = 39.f;
-    hugeBmp = io.Fonts->AddFontDefaultBitmap(&bmp);
-    lh::ui::MergeTrackerNameFonts(*io.Fonts);   // other scripts (translations, names)
-
-    ImFontConfig vec;
-    vec.PixelSnapH = true;
-    vec.SizePixels = 13.f;
-    bodyVec = io.Fonts->AddFontDefaultVector(&vec);
-    lh::ui::MergeTrackerNameFonts(*io.Fonts);   // other scripts (translations, names)
-    vec.SizePixels = 26.f;
-    titleVec = io.Fonts->AddFontDefaultVector(&vec);
-    lh::ui::MergeTrackerNameFonts(*io.Fonts);   // other scripts (translations, names)
-    vec.SizePixels = 39.f;
-    hugeVec = io.Fonts->AddFontDefaultVector(&vec);
-    lh::ui::MergeTrackerNameFonts(*io.Fonts);   // other scripts (translations, names)
-  }
-  const bool integerScale = std::fabs(k - std::round(k)) < 0.01f;
-  io.FontDefault = integerScale ? bodyBmp : bodyVec;
-  g_title = integerScale ? titleBmp : titleVec;
-  g_huge = integerScale ? hugeBmp : hugeVec;
   // Plain ImGui, with roomy frames: easy to hit with a laser pointer.
   ImGui::GetStyle() = ImGuiStyle();
   ImGui::StyleColorsDark();
@@ -292,7 +257,6 @@ void Ui::Poll(double now) {
 }
 
 void Ui::Draw(float width, float height) {
-  lh::i18n::Poll();   // a language picked in another app
   ImGui::SetNextWindowPos(ImVec2(0, 0));
   ImGui::SetNextWindowSize(ImVec2(width, height));
   ImGui::Begin("openhouse", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoBringToFrontOnFocus |
@@ -326,18 +290,21 @@ void Ui::Draw(float width, float height) {
 
 void Ui::Sidebar(float height) {
   // Wide enough for the logo and the name beside it.
-  ImGui::PushFont(g_title);
+  ImGui::PushFont(nullptr, lh::ui::kTitleSize);
   const float name = ImGui::CalcTextSize(NOTR("openhouse")).x;
   ImGui::PopFont();
   const float logoSide = ImGui::GetFontSize() * 2.6f;
-  const float w = std::max(ImGui::GetFontSize() * 10, logoSide + name + ImGui::GetStyle().ItemSpacing.x + ImGui::GetStyle().WindowPadding.x * 2 + 4);
+  float w = std::max(ImGui::GetFontSize() * 10, logoSide + name + ImGui::GetStyle().ItemSpacing.x + ImGui::GetStyle().WindowPadding.x * 2 + 4);
+  // And for the room buttons' labels, which some languages make long.
+  for (const char* label : {TR("Save last 5 minutes"), TR("Saving recording..."), TR("Record session"), TR("Stop recording"), TR("Reset room")})
+    w = std::max(w, ImGui::CalcTextSize(label).x + (ImGui::GetStyle().FramePadding.x + ImGui::GetStyle().WindowPadding.x) * 2 + 2);
   ImGui::BeginChild("sidebar", ImVec2(w, height), ImGuiChildFlags_Borders, ImGuiWindowFlags_NoScrollbar);
   if (logo_) {
     ImGui::Image(static_cast<ImTextureID>(logo_), ImVec2(logoSide, logoSide));
     ImGui::SameLine();
   }
   ImGui::BeginGroup();
-  ImGui::PushFont(g_title);
+  ImGui::PushFont(nullptr, lh::ui::kTitleSize);
   ImGui::TextUnformatted(NOTR("openhouse"));
   ImGui::PopFont();
   ImGui::EndGroup();
@@ -525,7 +492,7 @@ void Ui::NoticePopups() {
   }
   ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
   if (ImGui::BeginPopupModal(TR("Update available"), nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoTitleBar)) {
-    ImGui::PushFont(g_title);
+    ImGui::PushFont(nullptr, lh::ui::kTitleSize);
     ImGui::Text(TR("openhouse %s is available"), n.tag.c_str());
     ImGui::PopFont();
     ImGui::Text(TR("You have v%s"), lh::kVersion);
@@ -537,7 +504,7 @@ void Ui::NoticePopups() {
   }
   ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
   if (ImGui::BeginPopupModal(TR("Confirm"), nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoTitleBar)) {
-    ImGui::PushFont(g_title);
+    ImGui::PushFont(nullptr, lh::ui::kTitleSize);
     const bool remove = replaced && uninstall_;
     const bool firmware = n.kind == NoticeKind::Firmware;
     ImGui::TextUnformatted(remove ? TR("Uninstall openhouse?") : replaced ? TR("Fix openhouse?") : firmware ? TR("Update the firmware?")
@@ -750,7 +717,7 @@ void Ui::Devices() {
   const Device* d = nullptr;
   for (const auto& x : s.devices) if (x.serial == selectedDevice_) d = &x;
   if (!d) { ImGui::TextDisabled(TR("No device selected")); ImGui::EndChild(); return; }
-  ImGui::PushFont(nullptr, g_title->LegacySize);
+  ImGui::PushFont(nullptr, lh::ui::kTitleSize);
   ImGui::TextUnformatted(DeviceName(*d).c_str());
   ImGui::PopFont();
   ImGui::TextDisabled("%s  %s", d->model.c_str(), d->serial.c_str());
@@ -833,7 +800,7 @@ void Ui::Devices() {
   if (d->coverage.empty()) ImGui::TextDisabled(TR("None"));
   for (const auto& c : d->coverage) {
     const bool used = std::find(d->bases.begin(), d->bases.end(), c.base) != d->bases.end();
-    char text[64];
+    char text[256];
     std::snprintf(text, sizeof text, TR("%.1f sensors, %d sweeps"), c.sensors, c.frames);
     ImGui::ProgressBar(float(std::min(c.sensors / 12.0, 1.0)), ImVec2(ImGui::GetFontSize() * 18, 0), text);
     ImGui::SameLine();
@@ -951,6 +918,14 @@ static json BleStation(const json& bm, const std::string& serial) {
         if (x.is_object() && x.value("serial", std::string()) == serial) return x;
   return json::object();
 }
+// The helper's action, in the UI's language ("turned on", "put in standby", "turned off", "channel N").
+static std::string ActionText(const std::string& a) {
+  if (a == "turned on") return TR("turned on");
+  if (a == "turned off") return TR("turned off");
+  if (a == "put in standby") return TR("put in standby");
+  if (a.rfind("channel ", 0) == 0) return lh::i18n::Fmt(TR("channel %s"), a.c_str() + 8);
+  return a;
+}
 // Its light reaches a device now.
 static bool BaseLit(const State& s, const std::string& serial) {
   for (const auto& d : s.devices)
@@ -1027,7 +1002,7 @@ void Ui::BasePowerSummary(const std::function<std::string(const std::string&)>& 
     if (x.empty()) state = lit ? TR("on") : TR("not found"), on = lit;
     else if (x.value("busy", false)) {
       const std::string a = x.value("action", std::string());
-      state = a == "turned on" ? TR("turning on...") : a == "turned off" ? TR("turning off...") : a == "put in standby" ? TR("going to standby...") : a + "...";
+      state = a == "turned on" ? TR("turning on...") : a == "turned off" ? TR("turning off...") : a == "put in standby" ? TR("going to standby...") : ActionText(a) + "...";
       c = kInfo;
     } else if (!x.value("ok", true)) state = TR("failed"), c = kBad;
     else state = lit ? TR("on") : TR("dark"), on = lit;
@@ -1051,7 +1026,7 @@ void Ui::BasePowerControls(const Base& base) {
     return;
   }
   const bool busy = st.value("busy", false), ok = st.value("ok", true);
-  const std::string action = st.value("action", std::string()), err = st.value("error", std::string());
+  const std::string action = ActionText(st.value("action", std::string())), err = st.value("error", std::string());
   ImGui::TextColored(lit ? kGood : kOff, "%s", lit ? TR("On") : TR("Dark"));
   ImGui::SameLine();
   ImGui::TextDisabled(TR("Bluetooth: %s"), st.value(NOTR("name"), std::string()).c_str());
@@ -1103,7 +1078,7 @@ void Ui::Bases() {
   const Base* b = nullptr;
   for (const auto& x : s.bases) if (x.serial == selectedBase_) b = &x;
   if (!b) { ImGui::TextDisabled(TR("No base station selected")); ImGui::EndChild(); return; }
-  ImGui::PushFont(g_title);
+  ImGui::PushFont(nullptr, lh::ui::kTitleSize);
   ImGui::TextUnformatted(BaseName(s, b->serial).c_str());
   ImGui::PopFont();
   ImGui::TextDisabled(TR("%s, Lighthouse %s"), b->serial.c_str(), IsLh2(*b) ? "2.0" : "1.0");
@@ -1266,7 +1241,7 @@ void Ui::RepeaterLine(const RepeaterView& v) {
     if (v.hearsMain) t += "\n" + lh::i18n::Fmt(TR("Hears the dongle at %d dBm"), v.hearsMain);
     if (v.heard) t += "\n" + lh::i18n::Fmt(TR("Heard by the dongle at %d dBm"), v.heard);
     if (v.relaying) {
-      char b[80];
+      char b[256];
       std::snprintf(b, sizeof b, TR("\n%.0f answers/s back"), v.answersPerSec);
       t += b;
       if (v.answeredShare >= 0) { std::snprintf(b, sizeof b, TR(", answers %.0f%% of what it's asked"), 100 * v.answeredShare); t += b; }
@@ -1386,7 +1361,7 @@ void Ui::Dongles() {
       if (!r->paired && !empty) empty = r;
     }
     ImGui::PushID(dongle.c_str());
-    char head[160];
+    char head[256];
     const std::string name = DongleName(info ? info->board : -1, dongle);
     if (repeating) std::snprintf(head, sizeof head, TR("%s   repeater###card"), name.c_str());
     else if (linked) std::snprintf(head, sizeof head, TR("%s   %d connected, %.1f kB/s###card"), name.c_str(), linked, kbps);
@@ -1478,7 +1453,7 @@ void Ui::Map() {
   for (const auto& b : s.bases) { seen += b.seen; placed += b.seen && (b.origin || b.learned); }
   const float buttonWidth = ImGui::GetFontSize() * 12;
   const float progressWidth = ImGui::GetContentRegionAvail().x - buttonWidth - ImGui::GetStyle().ItemSpacing.x;
-  char text[96];
+  char text[256];
   if (!client_.Connected()) std::snprintf(text, sizeof text, TR("Not connected"));
   else if (seen == 0) std::snprintf(text, sizeof text, TR("No base stations seen"));
   else std::snprintf(text, sizeof text, TR("%s: %d / %d base stations placed"), s.room.settled ? TR("Ready") : TR("Learning"), placed, seen);
@@ -1509,7 +1484,7 @@ void Ui::FloorCalibration() {
   if (ImGui::BeginPopupModal(TR("Calibrate floor"), nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove)) {
     const int left = std::max(0, int(std::ceil(floorAt_ - now_)));
     ImGui::TextUnformatted(TR("Put your controllers on the floor"));
-    ImGui::PushFont(g_huge);
+    ImGui::PushFont(nullptr, lh::ui::kLargeSize);
     ImGui::Text("%d", left);
     ImGui::PopFont();
     if (BigButton(TR("Cancel"), ImGui::GetFontSize() * 10)) {
@@ -1549,6 +1524,9 @@ void Ui::SettingsPage() {
   slider("positionSmoothingMs", TR("Position smoothing"), TR("Higher is steadier, lower reacts faster"));
   slider("rotationSmoothingMs", TR("Rotation smoothing"), TR("Higher is steadier, lower reacts faster"));
   toggle("predictWithAcceleration", TR("Acceleration prediction"), TR("Less lag on fast moves"));
+  ImGui::BeginDisabled(!steamvr);
+  toggle("showRepeatersInSteamVR", TR("Show repeaters in SteamVR"), TR("Restart SteamVR after changing it"));
+  ImGui::EndDisabled();
   ImGui::SeparatorText(TR("Mixed basestations (experimental)"));
   toggle("mixedLight", TR("Enabled"));
   ImGui::BeginDisabled(!st.value("mixedLight", false));

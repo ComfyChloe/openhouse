@@ -19,6 +19,8 @@ The openhouse apps (overlay, installer, dongle manager, updater) are translated 
 
 `scripts/i18n-extract.py` refreshes the `.pot` files and adds new strings to every `.po` (empty). So make sure to run it after adding new text to the apps
 
+If a Simplified Chinese or Japanese translation introduces new characters, regenerate the bundled fonts using the [Fusion Pixel subset instructions](../../third_party/fusion-pixel/README.md).
+
 ## For developers
 
 - UI text goes through `TR("...")`; use `lh::i18n::Fmt(TR("Turn %s off?"), name)` for sentences with values

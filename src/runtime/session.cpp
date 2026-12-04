@@ -611,8 +611,15 @@ bool SessionImpl::PowerOff(const std::string& serial) {
 #ifdef LH_RUNTIME_USB
   std::lock_guard lock(mutex_);
   const auto d = devices_.find(serial);
-  if (!running_ || !usb_ || !Enabled(serial) || d == devices_.end() || !d->second.attached ||
-      (d->second.info.role != DeviceRole::Controller && d->second.info.role != DeviceRole::Tracker)) return false;
+  // Why not, in the log: a refused power-off otherwise looks the same whatever the cause.
+  const char* why = !running_ ? "not running" : !usb_ ? "no USB (a replay)" : !Enabled(serial) ? "disabled"
+                    : d == devices_.end() ? "unknown device" : !d->second.attached ? "not attached"
+                    : d->second.info.role != DeviceRole::Controller && d->second.info.role != DeviceRole::Tracker ? "not a controller or tracker"
+                    : nullptr;
+  if (why) {
+    Emit(SessionEventType::Log, serial, "power-off " + serial + " refused: " + why, LogLevel::Info);
+    return false;
+  }
   usb_->PowerOff(serial);
   return true;
 #else

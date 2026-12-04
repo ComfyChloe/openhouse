@@ -31,6 +31,7 @@
 
 #include "common/crash_log.hpp"
 #include "common/desktop_identity.hpp"
+#include "common/ui_fonts.hpp"
 #include "common/ui_scale.hpp"
 #include "dongle_logo_rgba.h"
 #include "logo_rgba.h"
@@ -126,6 +127,7 @@ int main(int argc, char** argv) {
                  const_cast<unsigned char*>(openhouse::dongle::kDongleLogoRgba)};
   glfwSetWindowIcon(window, 1, &icon);
   ImGui::CreateContext();
+  lh::ui::AppFonts fonts;
   openhouse::updater::Ui::SetUpImGui(activeScale);
   ImGui_ImplGlfw_InitForOpenGL(window, true);
   ImGui_ImplOpenGL2_Init();
@@ -180,6 +182,7 @@ int main(int argc, char** argv) {
       ui.Poll(glfwGetTime());
       ImGui_ImplOpenGL2_NewFrame();
       ImGui_ImplGlfw_NewFrame();
+      fonts.Apply();
       ImGui::NewFrame();
       if (!snapshot && lh::ui::HandleScaleShortcuts(scaleChoice, activeScale, kBaseW, kBaseH, window)) {
         scaleDirty = true;

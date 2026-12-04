@@ -504,8 +504,20 @@ class Device : public ITrackedDeviceServerDriver {
     if (canPowerOff) powerOffRequested_ = true;
   }
   void* GetComponent(const char*) override { return nullptr; }
-  void DebugRequest(const char*, char* response, uint32_t size) override {
-    if (size) response[0] = 0;
+  // IVRDebug::DriverDebugRequest(device, "poweroff"): how an app powers off a device on a Doorman
+  // Dongle, which Valve's lighthouse_console can't reach. It goes out as SteamVR's idle power-off
+  // does; the answer is "ok" when it's sent, else why not.
+  void DebugRequest(const char* request, char* response, uint32_t size) override {
+    std::string answer;
+    if (request && std::string(request) == "poweroff") {
+      const bool canPowerOff = !info_.repeater && (info_.role == lh::DeviceRole::Controller || info_.role == lh::DeviceRole::Tracker);
+      Log("power-off requested for " + info_.serial + " by an app" + (canPowerOff ? "" : " (not a device we power off)"));
+      if (canPowerOff) powerOffRequested_ = true;
+      answer = canPowerOff ? "ok" : "not a device that can be powered off";
+    } else {
+      answer = "unknown request (supported: poweroff)";
+    }
+    if (size) std::snprintf(response, size, "%s", answer.c_str());
   }
   DriverPose_t GetPose() override {
     std::lock_guard lock(poseMutex_);
@@ -579,7 +591,7 @@ class Device : public ITrackedDeviceServerDriver {
     VRProperties()->SetUint64Property(container_, Prop_CurrentUniverseId_Uint64, universe);
   }
   // The receiver it's connected through, as the stock driver publishes it. Tools that
-  // power devices off (OyasumiVR) need it: they run lighthouse_console against it.
+  // power devices off run lighthouse_console against it.
   void SetDongle(const std::string& receiver) {
     if (!active_ || receiver == dongle_) return;
     dongle_ = receiver;
@@ -1366,16 +1378,19 @@ class Provider : public IServerTrackedDeviceProvider {
     // LH_HOST_FRAME=steamvr pins the host frame to lighthousedb.json's anchor in any room.
     const bool steamvrHost = HostName().rfind("vrserver", 0) == 0;
     steamvrHost_ = steamvrHost;
-    if (steamvrHost) InstallRepeaterIcons();
     const char* hostFrame = std::getenv("LH_HOST_FRAME");
     const std::string hostFrameMode = hostFrame ? hostFrame : "";
     steamFrame_ = hostFrameMode == "steamvr";
     steamRooms_ = false;
-    if (steamvrHost) MigrateSteamVRSettings();  // older versions' SteamVR settings page
-    if (steamvrHost && hostFrameMode.empty()) {
+    if (steamvrHost) {
+      MigrateSteamVRSettings();  // older versions' SteamVR settings page
       const nlohmann::json settings = ReadSettings();
-      const auto on = settings.find("useSteamVRRooms");
-      steamRooms_ = on == settings.end() || !on->is_boolean() || on->get<bool>();  // no value: on
+      const auto rep = settings.find("showRepeatersInSteamVR");
+      if (rep == settings.end() || !rep->is_boolean() || rep->get<bool>()) InstallRepeaterIcons();  // no value: on
+      if (hostFrameMode.empty()) {
+        const auto on = settings.find("useSteamVRRooms");
+        steamRooms_ = on == settings.end() || !on->is_boolean() || on->get<bool>();  // no value: on
+      }
     }
     if (const char* force = std::getenv("LH_STEAMVR_ROOMS"); force && *force && hostFrameMode.empty())
       steamRooms_ = std::string(force) == "1";  // any host (tests)
@@ -2223,7 +2238,8 @@ class Provider : public IServerTrackedDeviceProvider {
         {"mixedLight", SettingType::Bool}, {"mixedLightControllers", SettingType::Bool},
         {"mixedLightTrackers", SettingType::Bool}, {"mixedLightScout", SettingType::Bool},
         {"mixedLightPreferLh2", SettingType::Bool}, {"mixedLightRotorReference", SettingType::Bool},
-        {"useSteamVRRooms", SettingType::Bool}};  // takes effect when the runtime restarts
+        // These take effect when the runtime restarts.
+        {"useSteamVRRooms", SettingType::Bool}, {"showRepeatersInSteamVR", SettingType::Bool}};
     const auto it = keys.find(key);
     return it == keys.end() ? std::nullopt : std::optional<SettingType>(it->second);
   }
@@ -2879,7 +2895,8 @@ class Provider : public IServerTrackedDeviceProvider {
     const bool acceleration = flag(f, "predictWithAcceleration", true);
     session_->SetOutputTuning(position, rotation, acceleration);
     applied_ = {{"positionSmoothingMs", position * 1000}, {"rotationSmoothingMs", rotation * 1000},
-                {"predictWithAcceleration", acceleration}, {"useSteamVRRooms", flag(f, "useSteamVRRooms", true)}};
+                {"predictWithAcceleration", acceleration}, {"useSteamVRRooms", flag(f, "useSteamVRRooms", true)},
+                {"showRepeatersInSteamVR", flag(f, "showRepeatersInSteamVR", true)}};
     if (const auto names = f.find("trackerNames"); names != f.end() && names->is_object())
       applied_["trackerNames"] = *names;
     // A Doorman Dongle keeps its devices' names (firmware 0x0025+): those go with the dongle, so
