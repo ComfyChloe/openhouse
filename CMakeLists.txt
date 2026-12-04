@@ -661,6 +661,8 @@ foreach(entry
     "openhouse-compare|openhouse and SteamVR driver comparison"
     "lhviz|openhouse developer viewer"
     "openhouse-viewer|openhouse driver status viewer"
+    "openhouse-basestations|openhouse base station Bluetooth helper|openhouse.ico"
+    "lhsession|openhouse session replay tool"
     "openhouse-installer|openhouse driver installer|openhouse.ico")
   string(REPLACE "|" ";" parts "${entry}")
   list(GET parts 0 name)
