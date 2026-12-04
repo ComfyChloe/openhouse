@@ -31,7 +31,7 @@ BUILD = os.path.join(HERE, "..", "dongle-fw", "build")
 
 def dongles():
     for d in hid.enumerate(VID, PID):
-        if (d.get("product_string") or "").startswith("Doorman") and d.get("interface_number", 0) <= 0: yield d
+        if (d.get("product_string") or "").startswith("Doorman ") and d.get("interface_number", 0) <= 0: yield d
 
 def open_dev(want=None):
     want = os.environ.get("DONGLE", "") if want is None else want   # with several: part of a name or serial
