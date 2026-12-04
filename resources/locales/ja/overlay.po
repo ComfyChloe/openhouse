@@ -85,7 +85,7 @@ msgstr "openhouse をアンインストール"
 #: apps/openhouse-overlay/driver_check.cpp:369
 #: apps/openhouse-overlay/ui.cpp:499
 msgid "A SteamVR update replaced the openhouse driver"
-msgstr "SteamVR の更新で openhouse ドライバーが置き換わりました"
+msgstr "SteamVR の更新で openhouse ドライバーが置き換えられました"
 
 #: apps/openhouse-overlay/driver_check.cpp:370
 msgid "Dongle or device firmware needs an update"
@@ -136,7 +136,7 @@ msgstr "慣性で補間中"
 
 #: apps/openhouse-overlay/ui.cpp:98
 msgid "Lost"
-msgstr "見失いました"
+msgstr "ロスト"
 
 #: apps/openhouse-overlay/ui.cpp:99
 msgid "Acquiring"
@@ -175,7 +175,7 @@ msgstr "学習中（%.0f mm、目標 %.0f mm）"
 #: apps/openhouse-overlay/ui.cpp:290
 #, c-format
 msgid "%s failed"
-msgstr "%sに失敗しました"
+msgstr "%s に失敗しました"
 
 #: apps/openhouse-overlay/ui.cpp:353
 #: apps/openhouse-overlay/ui.cpp:672
@@ -205,15 +205,15 @@ msgstr "デバッグ"
 
 #: apps/openhouse-overlay/ui.cpp:383
 msgid "Saving recording..."
-msgstr "記録を保存中..."
+msgstr "記録を保存中…"
 
 #: apps/openhouse-overlay/ui.cpp:383
 msgid "Save last 5 minutes"
-msgstr "直近5分間を保存"
+msgstr "直近 5 分間を保存"
 
 #: apps/openhouse-overlay/ui.cpp:385
 msgid "Saves a bug report with the last 5 minutes of tracking data"
-msgstr "直近5分間のトラッキングデータを含むバグレポートを保存します"
+msgstr "直近 5 分間のトラッキングデータを含むバグレポートを保存します"
 
 #: apps/openhouse-overlay/ui.cpp:392
 #: apps/openhouse-overlay/ui.cpp:393
@@ -301,7 +301,7 @@ msgstr "ファームウェア更新ツールがデスクトップで開きます
 
 #: apps/openhouse-overlay/ui.cpp:549
 msgid "VR will shut down. These will be closed:"
-msgstr "VR が終了します。以下が閉じられます:"
+msgstr "VR が終了します。以下が閉じられます："
 
 #: apps/openhouse-overlay/ui.cpp:553
 msgid "The changelog opens on your desktop"
@@ -318,7 +318,7 @@ msgstr "ルーム：ベースステーションが見つかりません"
 #: apps/openhouse-overlay/ui.cpp:610
 #, c-format
 msgid "Room: %s (%d / %d placed)"
-msgstr "ルーム：%s（%d / %d 局の位置確定）"
+msgstr "ルーム：%s（%d / %d 台の位置確定）"
 
 #: apps/openhouse-overlay/ui.cpp:610
 #: apps/openhouse-overlay/ui.cpp:1482
@@ -362,12 +362,12 @@ msgstr "バッテリー"
 
 #: apps/openhouse-overlay/ui.cpp:635
 msgid "Bases"
-msgstr "局数"
+msgstr "BS 数"
 
 #: apps/openhouse-overlay/ui.cpp:636
 #: apps/openhouse-overlay/ui.cpp:766
 msgid "Primary base"
-msgstr "主に使用する局"
+msgstr "メインのベースステーション"
 
 #: apps/openhouse-overlay/ui.cpp:673
 #: apps/openhouse-overlay/ui.cpp:1085
@@ -575,7 +575,7 @@ msgstr "チャンネルを変更するには Lighthouse BLE ライブラリを�
 #: apps/openhouse-overlay/ui.cpp:922
 #, c-format
 msgid "Changing %s to channel %d..."
-msgstr "%s をチャンネル %d に変更中..."
+msgstr "%s をチャンネル %d に変更中…"
 
 #: apps/openhouse-overlay/ui.cpp:928
 msgid "Change channel"
@@ -587,32 +587,32 @@ msgstr "チャンネルの競合を自動で解決"
 
 #: apps/openhouse-overlay/ui.cpp:974
 msgid "No Bluetooth adapter found"
-msgstr "Bluetoothアダプターが見つかりません"
+msgstr "Bluetooth アダプターが見つかりません"
 
 #: apps/openhouse-overlay/ui.cpp:977
 msgid "Power and channels over Bluetooth"
-msgstr "Bluetoothによる電源・チャンネル管理"
+msgstr "Bluetooth による電源・チャンネル管理"
 
 #: apps/openhouse-overlay/ui.cpp:978
 msgid "Scanning..."
-msgstr "スキャン中..."
+msgstr "スキャン中…"
 
 #: apps/openhouse-overlay/ui.cpp:984
 #, c-format
 msgid "%d found, %d in this room"
-msgstr "%d台検出、この部屋に%d台"
+msgstr "%d 台検出、この部屋に %d 台"
 
 #: apps/openhouse-overlay/ui.cpp:987
 msgid "Turn on and off with openhouse"
-msgstr "openhouseと連動して電源オン/オフ"
+msgstr "openhouse と連動して電源オン/オフ"
 
 #: apps/openhouse-overlay/ui.cpp:988
 msgid "Base station power with openhouse"
-msgstr "openhouse連動のベースステーション電源"
+msgstr "openhouse 連動のベースステーション電源"
 
 #: apps/openhouse-overlay/ui.cpp:991
 msgid "2.0 stations:"
-msgstr "2.0ベースステーション："
+msgstr "ベースステーション2.0："
 
 #: apps/openhouse-overlay/ui.cpp:994
 #: apps/openhouse-overlay/ui.cpp:995
@@ -623,11 +623,11 @@ msgstr "スタンバイ"
 
 #: apps/openhouse-overlay/ui.cpp:996
 msgid "2.0 stations to standby"
-msgstr "2.0ベースステーションをスタンバイ"
+msgstr "ベースステーション2.0 をスタンバイ"
 
 #: apps/openhouse-overlay/ui.cpp:997
 msgid "2.0 stations off"
-msgstr "2.0ベースステーションをオフ"
+msgstr "ベースステーション2.0 をオフ"
 
 #: apps/openhouse-overlay/ui.cpp:1005
 msgid "All on"
@@ -651,7 +651,7 @@ msgstr "再スキャン"
 
 #: apps/openhouse-overlay/ui.cpp:1018
 msgid "Base stations: no Bluetooth adapter"
-msgstr "ベースステーション：Bluetoothアダプターなし"
+msgstr "ベースステーション：Bluetooth アダプターなし"
 
 #: apps/openhouse-overlay/ui.cpp:1026
 #: apps/openhouse-overlay/ui.cpp:1032
@@ -664,15 +664,15 @@ msgstr "未検出"
 
 #: apps/openhouse-overlay/ui.cpp:1029
 msgid "turning on..."
-msgstr "オンにしています..."
+msgstr "オンにしています…"
 
 #: apps/openhouse-overlay/ui.cpp:1029
 msgid "turning off..."
-msgstr "オフにしています..."
+msgstr "オフにしています…"
 
 #: apps/openhouse-overlay/ui.cpp:1029
 msgid "going to standby..."
-msgstr "スタンバイへ移行中..."
+msgstr "スタンバイへ移行中…"
 
 #: apps/openhouse-overlay/ui.cpp:1031
 msgid "failed"
@@ -702,11 +702,11 @@ msgstr "オフまたは圏外"
 
 #: apps/openhouse-overlay/ui.cpp:1049
 msgid "Not found over Bluetooth"
-msgstr "Bluetoothで見つかりません"
+msgstr "Bluetooth で見つかりません"
 
 #: apps/openhouse-overlay/ui.cpp:1049
 msgid "Looking for it over Bluetooth..."
-msgstr "Bluetoothで検索中..."
+msgstr "Bluetooth で検索中…"
 
 #: apps/openhouse-overlay/ui.cpp:1054
 msgid "Dark"
@@ -720,7 +720,7 @@ msgstr "Bluetooth：%s"
 #: apps/openhouse-overlay/ui.cpp:1057
 #, c-format
 msgid "Sending: %s..."
-msgstr "送信中：%s..."
+msgstr "送信中：%s…"
 
 #: apps/openhouse-overlay/ui.cpp:1059
 #, c-format
@@ -801,7 +801,7 @@ msgstr "リピーター %d"
 #: apps/openhouse-overlay/ui.cpp:1250
 #, c-format
 msgid "for %s"
-msgstr "%s用"
+msgstr "%s 用"
 
 #: apps/openhouse-overlay/ui.cpp:1254
 msgid "Looking for a dongle"
@@ -854,7 +854,7 @@ msgstr "（要求の %.0f%% に応答）"
 
 #: apps/openhouse-overlay/ui.cpp:1272
 msgid "\nStandby: the devices lose nothing, so it isn't needed"
-msgstr "\n待機中: デバイス側に損失がないため不要です"
+msgstr "\n待機中：デバイス側に損失がないため不要です"
 
 #: apps/openhouse-overlay/ui.cpp:1291
 #, c-format
@@ -863,12 +863,12 @@ msgstr "%s と %s の信号が弱いです。近づけてください"
 
 #: apps/openhouse-overlay/ui.cpp:1306
 msgid "Base stations waking up..."
-msgstr "ベースステーションを起動中..."
+msgstr "ベースステーションを起動中…"
 
 #: apps/openhouse-overlay/ui.cpp:1331
 #, c-format
 msgid "Doorman Dongle %s has interference. Move it away from Wi-Fi routers and other wireless devices"
-msgstr "Doorman Dongle %s で電波干渉が発生しています。Wi-Fi ルーターやほかの無線デバイスから離してください"
+msgstr "Doorman ドングル %s で電波干渉が発生しています。Wi-Fi ルーターやほかの無線デバイスから離してください"
 
 #: apps/openhouse-overlay/ui.cpp:1341
 msgid "No dongles"
@@ -972,7 +972,7 @@ msgstr "ベースステーションが検出されていません"
 #: apps/openhouse-overlay/ui.cpp:1482
 #, c-format
 msgid "%s: %d / %d base stations placed"
-msgstr "%s：%d / %d 局の位置確定"
+msgstr "%s：%d / %d 台の位置確定"
 
 #: apps/openhouse-overlay/ui.cpp:1492
 #: apps/openhouse-overlay/ui.cpp:1494
@@ -1037,7 +1037,7 @@ msgstr "トラッカーで両方の世代を使用"
 
 #: apps/openhouse-overlay/ui.cpp:1556
 msgid "Headset times the 2.0 stations"
-msgstr "ヘッドセットで 2.0 局のタイミングを測定"
+msgstr "ヘッドセットでベースステーション2.0のタイミングを測定"
 
 #: apps/openhouse-overlay/ui.cpp:1556
 msgid "Fewer blips"
@@ -1049,15 +1049,15 @@ msgstr "ローターの回転補正"
 
 #: apps/openhouse-overlay/ui.cpp:1557
 msgid "The headset measures the 2.0 rotor wobble for the other devices"
-msgstr "ヘッドセットが 2.0 局のローターの揺れを測定し、ほかのデバイスの補正に使います"
+msgstr "ヘッドセットがベースステーション2.0のローターの揺れを測定し、ほかのデバイスの補正に使います"
 
 #: apps/openhouse-overlay/ui.cpp:1558
 msgid "1.0 as fallback only"
-msgstr "1.0 局を補助として使用"
+msgstr "1.0 は補助としてのみ使用"
 
 #: apps/openhouse-overlay/ui.cpp:1558
 msgid "Use 1.0 light only when 2.0 doesn't see a device well"
-msgstr "デバイスが 2.0 局の光を十分に受信できないときだけ、1.0 局を使用します"
+msgstr "デバイスが 2.0 の光を十分に受信できないときだけ、1.0 を使用します"
 
 #: apps/openhouse-overlay/ui.cpp:1561
 msgid "Room"
@@ -1083,7 +1083,7 @@ msgstr "ドライバー：%s"
 
 #: apps/openhouse-overlay/ui.cpp:1598
 msgid "Updates"
-msgstr "アップデート"
+msgstr "更新"
 
 #: apps/openhouse-overlay/ui.cpp:1599
 msgid "Disabled (OPENHOUSE_NO_UPDATE_CHECK)"

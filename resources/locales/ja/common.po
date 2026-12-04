@@ -205,7 +205,7 @@ msgstr "更新あり"
 #: apps/openhouse-installer/ui.cpp:2903
 #: apps/openhouse-installer/ui.cpp:2916
 msgid "Up to date"
-msgstr "更新不要"
+msgstr "最新"
 
 #: apps/openhouse-installer/ui.cpp:1333
 #: apps/openhouse-overlay/ui.cpp:1612
@@ -292,14 +292,14 @@ msgstr "ペアリング済みデバイス"
 #: apps/openhouse-installer/ui.cpp:2893
 #: apps/openhouse-updater/ui.cpp:651
 msgid "Off, up to date"
-msgstr "オフ、更新不要"
+msgstr "オフ、最新"
 
 #: apps/openhouse-installer/ui.cpp:2959
 #: apps/openhouse-installer/ui.cpp:2962
 #: apps/openhouse-updater/ui.cpp:519
 #: apps/openhouse-updater/ui.cpp:522
 msgid "Devices off"
-msgstr "デバイスオフ"
+msgstr "電源オフのデバイス"
 
 #: apps/openhouse-overlay/ui.cpp:352
 #: apps/openhouse-overlay/ui.cpp:624
