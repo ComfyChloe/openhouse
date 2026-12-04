@@ -451,7 +451,7 @@ msgstr "無線通信量"
 
 #: apps/doorman-dongle-manager/ui.cpp:899
 msgid "Signal d / t"
-msgstr "信号 ドングル / デバイス"
+msgstr "信号（ドングル/デバイス）"
 
 #: apps/doorman-dongle-manager/ui.cpp:931
 #, c-format
