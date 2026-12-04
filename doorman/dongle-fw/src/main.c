@@ -475,16 +475,23 @@ int main(void) {
         else { period = tud_mounted() ? 1000 : 200; on = period / 10; }
         const int lit = ms_ticks % period < on; (void)lit;   /* (no LED on some boards) */
 #if BOARD_HAS_LED || BOARD_HAS_WS2812_SPI
+        /* The light goes dark once nothing has changed for a minute, so a dongle doesn't light up a room
+           all night. It's on after power-up and while pairing is open. */
+        static uint32_t shown = ~0u, changed_ms;
+        const uint32_t state = link_led_state() | (tud_mounted() ? 0x80000000u : 0);
+        if (state != shown) { shown = state; changed_ms = ms_ticks; }
+        const int awake = link_pairing() || ms_ticks - changed_ms < 60000u;
         const uint8_t pl = pulse(ms_ticks, 2000);
 #if HAVE_RGB
         LED_OFF();                                              /* (its plain green LED: the RGB one shows it all) */
-        if (sat == 2) led_set(0, 255, 0);
+        if (!awake) led_set(0, 0, 0);
+        else if (sat == 2) led_set(0, 255, 0);
         else if (sat == 1) led_set(pl, (uint8_t)(pl * 2 / 5), 0);
         else if (sat == 3) led_set(lit ? 255 : 0, lit ? 100 : 0, 0);
         else if (sat == 0) led_set(0, 0, lit ? 255 : 0);
         else led_set(0, lit ? 255 : 0, 0);                      /* a main: green, its blink */
 #else
-        led_set(sat == 1 ? pl : lit ? 255 : 0, 0, 0);
+        led_set(!awake ? 0 : sat == 1 ? pl : lit ? 255 : 0, 0, 0);
 #endif
 #endif
     }

@@ -1968,6 +1968,19 @@ int link_led(void)                                          /* for main.c's LED,
   if (sv_mrssi16 / 16 >= SAT_WEAK_DBM) return 3;
   return ms_ticks - sv_need_ms < 300 ? 2 : 1;
 }
+/* What the status light shows, for main.c to dim it when nothing changes: which devices are connected,
+   or the repeater's state with live and standby told apart over a few seconds (gaps in traffic are normal). */
+uint32_t link_led_state(void)
+{
+  if (role_run) {
+    const int r = link_led();
+    return 0x10000u | (uint32_t)(r == 1 || r == 2 ? (ms_ticks - sv_need_ms < 5000 ? 2 : 1) : r);
+  }
+  uint32_t connected = 0;
+  for (int i = 0; i < DML_SLOTS; i++) if ((pairs.used >> i) & 1 && sl[i].active) connected |= 1u << i;
+  return connected;
+}
+int link_pairing(void) { return ms_ticks < pairing_until_ms; }
 
 /* ---------------- main-loop entry points ---------------- */
 void link_init(void)
