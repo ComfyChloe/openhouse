@@ -470,7 +470,11 @@ void Ui::Draw(float width, float height) {
     ImGui::SameLine();
   }
   ImGui::BeginGroup();
+  // Smaller when it's wider than what's left beside the logo (longer in some languages).
   ImGui::PushFont(nullptr, lh::ui::kTitleSize);
+  const float titleW = ImGui::CalcTextSize(TR("Doorman Firmware Updater")).x, titleRoom = ImGui::GetContentRegionAvail().x;
+  ImGui::PopFont();
+  ImGui::PushFont(nullptr, titleW > titleRoom ? lh::ui::kTitleSize * titleRoom / titleW : lh::ui::kTitleSize);
   ImGui::TextUnformatted(TR("Doorman Firmware Updater"));
   ImGui::PopFont();
   ImGui::TextColored(kMuted, "%s", DriverRunning() ? TR("openhouse is running") : TR("openhouse isn't running"));
@@ -595,15 +599,21 @@ void Ui::DrawDongle(DongleView& v, float width) {
   const bool something = dongleOld || old || offUnknown;
   if (!something && !running) {
     ImGui::TextColored(kGood, "%s", off ? TR("Everything that's on is up to date") : TR("Everything is up to date"));
-    if (off) ImGui::TextColored(kMuted, TR("Turn on the devices that are off to check them too"));
+    if (off) {
+      ImGui::PushTextWrapPos(0);
+      ImGui::TextColored(kMuted, "%s", TR("Turn on the devices that are off to check them too"));
+      ImGui::PopTextWrapPos();
+    }
     return;
   }
   if (off) ImGui::TextColored(kWarn, TRN("%d paired device is off", "%d paired devices are off", off), off);
   ImGui::BeginDisabled(running || job.state == "holding" || job.state == "writing" || job.state == "restarting");
   if (TintButton(running ? TR("Updating...") : TR("Update"), kGood, width)) StartRun(v, true);
   ImGui::EndDisabled();
+  ImGui::PushTextWrapPos(0);
   ImGui::TextColored(kMuted, "%s", dongleOld && old ? TR("The devices first, then the dongle") : dongleOld ? TR("The dongle restarts: devices drop for a few seconds")
                                                                                                     : TR("Each device restarts when it's done"));
+  ImGui::PopTextWrapPos();
 }
 
 void Ui::DrawDevice(const DongleView& v, const DeviceRow& d, float width) {

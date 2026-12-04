@@ -2824,7 +2824,11 @@ void Ui::DongleUpdatePage() {
   // The slots: a dot (green up to date, yellow needs an update, grey off or empty), the device, its state.
   const float fs = ImGui::GetFontSize();
   if (ImGui::BeginTable("slots", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_PadOuterX)) {
-    ImGui::TableSetupColumn(TR("Slot"), ImGuiTableColumnFlags_WidthFixed, fs * 5);
+    // The first column fits its widest label (after the dot) in any language.
+    float first = fs * 5;
+    for (const std::string& l : {lh::i18n::Fmt(TR("Slot %d"), 10), std::string(TR("Dongle"))})
+      first = std::max(first, ImGui::CalcTextSize(l.c_str()).x + fs * 1.6f);
+    ImGui::TableSetupColumn(TR("Slot"), ImGuiTableColumnFlags_WidthFixed, first);
     ImGui::TableSetupColumn(TR("Device"), ImGuiTableColumnFlags_WidthStretch, 1.f);
     ImGui::TableSetupColumn(TR("State"), ImGuiTableColumnFlags_WidthStretch, 1.4f);
     auto row = [&](const std::string& label, const ImVec4& dot, const std::string& device, const ImVec4& stateColor, const std::string& state) {

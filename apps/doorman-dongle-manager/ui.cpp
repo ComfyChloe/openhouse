@@ -92,6 +92,11 @@ void Title(const char* text, lh::ui::Icon icon) {
 void Title(const char* text) { Title(text, lh::ui::Icon::Dongle); }
 
 
+// At least width, and wide enough for its label in any language.
+float FitWidth(float width, std::initializer_list<const char*> labels) {
+  for (const char* l : labels) width = std::max(width, ImGui::CalcTextSize(l).x + ImGui::GetStyle().FramePadding.x * 2);
+  return width;
+}
 bool BigButton(const char* label, float width = 0) { return ImGui::Button(label, ImVec2(width, ImGui::GetFrameHeight() * 1.25f)); }
 
 // A button tinted with a colour: the main action, or a dangerous one.
@@ -1263,7 +1268,7 @@ void Ui::Channels(const DongleState& d) {
 
     if (!diagRunning) {
       ImGui::BeginDisabled(scanning);
-      if (TintButton(TR("Start debug scan"), kInfo, ImGui::GetFontSize() * 13.f)) Current()->StartChannelDiag(diagMode_);
+      if (TintButton(TR("Start debug scan"), kInfo, FitWidth(ImGui::GetFontSize() * 13.f, {TR("Start debug scan")}))) Current()->StartChannelDiag(diagMode_);
       ImGui::EndDisabled();
     } else {
       if (TintButton(TR("Stop & summarize"), kWarn, ImGui::GetFontSize() * 13.f)) Current()->StopChannelDiag();
@@ -1519,9 +1524,9 @@ void Ui::Channels(const DongleState& d) {
   ImGui::Spacing();
   ImGui::SeparatorText(TR("2.4 GHz RF congestion (dongle scanner)"));
   ImGui::BeginDisabled(scanning || diagRunning);
-  if (BigButton(TR("Scan RF"), ImGui::GetFontSize() * 8.f)) Current()->Scan(Report(TR("Scan")), 1);
+  if (BigButton(TR("Scan RF"), FitWidth(ImGui::GetFontSize() * 8.f, {TR("Scan RF")}))) Current()->Scan(Report(TR("Scan")), 1);
   ImGui::SameLine();
-  if (BigButton(TR("Deep RF scan (12x)"), ImGui::GetFontSize() * 12.f)) Current()->Scan(Report(TR("Deep RF scan")), 12);
+  if (BigButton(TR("Deep RF scan (12x)"), FitWidth(ImGui::GetFontSize() * 12.f, {TR("Deep RF scan (12x)")}))) Current()->Scan(Report(TR("Deep RF scan")), 12);
   ImGui::EndDisabled();
   if (haveRf && homeSupported) {
     ImGui::SameLine();
@@ -1819,7 +1824,9 @@ void NodeCard(ImDrawList* dl, ImVec2 a, ImVec2 b, const ImVec4& c, const char* w
   float y = (a.y + b.y - iconS - fs * 0.3f - tlh - lh - (more ? fs * 0.6f + lh : 0)) / 2;
   lh::ui::DrawIcon(dl, Icon::Dongle, ImVec2(cx, y + iconS / 2), iconS, U32(col, absent ? 0.6f : 1));
   y += iconS + fs * 0.3f;
-  TextCentered(dl, ImVec2(cx, y + tlh / 2), col, word, lh::ui::kTitleSize);
+  // Smaller when the word is wider than the card (longer in some languages).
+  const float wordW = TextSize(word, lh::ui::kTitleSize).x, room = (b.x - a.x) - fs;
+  TextCentered(dl, ImVec2(cx, y + tlh / 2), col, word, wordW > room ? lh::ui::kTitleSize * room / wordW : lh::ui::kTitleSize);
   y += tlh;
   TextCentered(dl, ImVec2(cx, y + lh / 2), kMuted, absent ? absent : id.c_str());
   y += lh + fs * 0.6f + lh / 2;
@@ -2197,7 +2204,7 @@ void Ui::Repeater(const DongleState& d) {
   }
   // Repeater mode, kept on the dongle: off, it never becomes a repeater (on its own or by hand).
   ImGui::Spacing();
-  const float fs = ImGui::GetFontSize(), w = fs * 14;
+  const float fs = ImGui::GetFontSize(), w = FitWidth(fs * 14, {TR("Disable repeater mode"), TR("Enable repeater mode")});
   ImGui::SetCursorPosX(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - w);
   if (TintButton(d.repeaterEnabled ? TR("Disable repeater mode") : TR("Enable repeater mode"), d.repeaterEnabled ? kBad : kGood, w)) {
     if (const auto dongle = Current())

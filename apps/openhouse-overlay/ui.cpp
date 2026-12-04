@@ -294,7 +294,10 @@ void Ui::Sidebar(float height) {
   const float name = ImGui::CalcTextSize(NOTR("openhouse")).x;
   ImGui::PopFont();
   const float logoSide = ImGui::GetFontSize() * 2.6f;
-  const float w = std::max(ImGui::GetFontSize() * 10, logoSide + name + ImGui::GetStyle().ItemSpacing.x + ImGui::GetStyle().WindowPadding.x * 2 + 4);
+  float w = std::max(ImGui::GetFontSize() * 10, logoSide + name + ImGui::GetStyle().ItemSpacing.x + ImGui::GetStyle().WindowPadding.x * 2 + 4);
+  // And for the room buttons' labels, which some languages make long.
+  for (const char* label : {TR("Save last 5 minutes"), TR("Saving recording..."), TR("Record session"), TR("Stop recording"), TR("Reset room")})
+    w = std::max(w, ImGui::CalcTextSize(label).x + (ImGui::GetStyle().FramePadding.x + ImGui::GetStyle().WindowPadding.x) * 2 + 2);
   ImGui::BeginChild("sidebar", ImVec2(w, height), ImGuiChildFlags_Borders, ImGuiWindowFlags_NoScrollbar);
   if (logo_) {
     ImGui::Image(static_cast<ImTextureID>(logo_), ImVec2(logoSide, logoSide));
@@ -915,6 +918,14 @@ static json BleStation(const json& bm, const std::string& serial) {
         if (x.is_object() && x.value("serial", std::string()) == serial) return x;
   return json::object();
 }
+// The helper's action, in the UI's language ("turned on", "put in standby", "turned off", "channel N").
+static std::string ActionText(const std::string& a) {
+  if (a == "turned on") return TR("turned on");
+  if (a == "turned off") return TR("turned off");
+  if (a == "put in standby") return TR("put in standby");
+  if (a.rfind("channel ", 0) == 0) return lh::i18n::Fmt(TR("channel %s"), a.c_str() + 8);
+  return a;
+}
 // Its light reaches a device now.
 static bool BaseLit(const State& s, const std::string& serial) {
   for (const auto& d : s.devices)
@@ -991,7 +1002,7 @@ void Ui::BasePowerSummary(const std::function<std::string(const std::string&)>& 
     if (x.empty()) state = lit ? TR("on") : TR("not found"), on = lit;
     else if (x.value("busy", false)) {
       const std::string a = x.value("action", std::string());
-      state = a == "turned on" ? TR("turning on...") : a == "turned off" ? TR("turning off...") : a == "put in standby" ? TR("going to standby...") : a + "...";
+      state = a == "turned on" ? TR("turning on...") : a == "turned off" ? TR("turning off...") : a == "put in standby" ? TR("going to standby...") : ActionText(a) + "...";
       c = kInfo;
     } else if (!x.value("ok", true)) state = TR("failed"), c = kBad;
     else state = lit ? TR("on") : TR("dark"), on = lit;
@@ -1015,7 +1026,7 @@ void Ui::BasePowerControls(const Base& base) {
     return;
   }
   const bool busy = st.value("busy", false), ok = st.value("ok", true);
-  const std::string action = st.value("action", std::string()), err = st.value("error", std::string());
+  const std::string action = ActionText(st.value("action", std::string())), err = st.value("error", std::string());
   ImGui::TextColored(lit ? kGood : kOff, "%s", lit ? TR("On") : TR("Dark"));
   ImGui::SameLine();
   ImGui::TextDisabled(TR("Bluetooth: %s"), st.value(NOTR("name"), std::string()).c_str());
