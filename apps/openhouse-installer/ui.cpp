@@ -2164,12 +2164,13 @@ void Ui::DonglePage() {
         if (ImGui::BeginPopupModal(TR("Flash the Index?"), nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoTitleBar)) {
           const float fs = ImGui::GetFontSize();
           ImGui::PushTextWrapPos(fs * 30);
-          ImGui::TextColored(kWarn, TR("This is only for the Valve Index, not for any other headset."));
           if (indexRestore_) {
             ImGui::TextUnformatted(TR("On a radio that didn't come from a Valve Index (such as a NekoVR receiver), this puts Valve's firmware on, not the maker's."));
             ImGui::TextUnformatted(TR("The radio gets SteamVR's firmware back. If it's interrupted, just do it again. Continue?"));
           } else {
+            ImGui::TextColored(kWarn, TR("This is only for the Valve Index, not for any other headset."));
             ImGui::TextColored(kBad, TR("Don't use it on other headsets: it can brick them"));
+            ImGui::TextUnformatted(TR("On a radio that didn't come from a Valve Index (such as a NekoVR receiver), the maker's firmware can't be put back afterwards: Restore puts Valve's on."));
             ImGui::TextUnformatted(TR("SteamVR can't turn base stations on and off through the headset afterwards."));
             ImGui::TextUnformatted(TR("If it's interrupted, just flash it again. Continue?"));
           }
