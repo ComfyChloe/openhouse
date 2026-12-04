@@ -2165,9 +2165,10 @@ void Ui::DonglePage() {
           const float fs = ImGui::GetFontSize();
           ImGui::PushTextWrapPos(fs * 30);
           ImGui::TextColored(kWarn, TR("This is only for the Valve Index, not for any other headset."));
-          if (indexRestore_)
+          if (indexRestore_) {
+            ImGui::TextUnformatted(TR("On a radio that didn't come from a Valve Index (such as a NekoVR receiver), this puts Valve's firmware on, not the maker's."));
             ImGui::TextUnformatted(TR("The radio gets SteamVR's firmware back. If it's interrupted, just do it again. Continue?"));
-          else {
+          } else {
             ImGui::TextColored(kBad, TR("Don't use it on other headsets: it can brick them"));
             ImGui::TextUnformatted(TR("SteamVR can't turn base stations on and off through the headset afterwards."));
             ImGui::TextUnformatted(TR("If it's interrupted, just flash it again. Continue?"));

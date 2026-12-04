@@ -31,13 +31,13 @@ BUILD = os.path.join(HERE, "..", "dongle-fw", "build")
 
 def dongles():
     for d in hid.enumerate(VID, PID):
-        if (d.get("product_string") or "").startswith("Doorman Dongle") and d.get("interface_number", 0) <= 0: yield d
+        if (d.get("product_string") or "").startswith("Doorman") and d.get("interface_number", 0) <= 0: yield d
 
 def open_dev(want=None):
     want = os.environ.get("DONGLE", "") if want is None else want   # with several: part of a name or serial
     for d in dongles():
         if want in d["product_string"] or want in (d.get("serial_number") or ""): return hid.Device(path=d["path"])
-    sys.exit(f"dongle app not found (6767:0727 'Doorman Dongle'{' ' + want if want else ''})")
+    sys.exit(f"dongle app not found (6767:0727 'Doorman …'{' ' + want if want else ''})")
 
 _seq = 0
 def cmd(h, c, args=b"", timeout=1000):
