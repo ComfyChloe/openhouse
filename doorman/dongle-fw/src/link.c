@@ -878,6 +878,33 @@ static GRP_M uint8_t sy_r8, sy_next_r8, sy_need_r8;
 static GRP_M uint8_t sy_off;                   /* cmd 0x44 [1][1]: never in step (RAM only, for tests) */   /* leader: the shared cycle its next beacon announces */
 static uint32_t sy_period(void) { return (uint32_t)(sy_n ? sy_n : 1) * sy_slot8 * 8u + sy_r8 * 8u + 700u; }
 
+/* Probe on an occasional own beacon turn, even when no other follower is known.
+   The first turn is staggered by base. Then the gaps encode two base bits each,
+   with a unique 4-turn gap between repeats, so equal initial phases cannot lock. */
+static GRP_M uint8_t sy_probe_left, sy_probe_shift, sy_sibling_rx;
+static int sy_probe(void)
+{
+  if (!sy_probe_left) sy_probe_left = (uint8_t)(1u + ((net_base ^ (net_base >> 1)) & 3u));
+  if (--sy_probe_left) return 0;
+  if (sy_probe_shift == 32u) { sy_probe_left = 4; sy_probe_shift = 0; }
+  else {
+    sy_probe_left = (uint8_t)(5u + ((net_base >> sy_probe_shift) & 3u));
+    sy_probe_shift += 2;
+  }
+  return 1;
+}
+
+enum { SY_RX_NONE, SY_RX_SYNC, SY_RX_SIBLING };
+static void sy_schedule(int *beacon, int *listen)
+{
+  const unsigned own = 2u * sy_rank;
+  *beacon = sy_cnt == own && (sy_mode != SY_FOLLOW || !sy_probe());
+  *listen = SY_RX_NONE;
+  if (*beacon || (sy_cnt & 1u)) return;
+  if (sy_mode == SY_LEAD || sy_cnt == 0) *listen = SY_RX_SYNC;
+  else if (sy_cnt <= own) *listen = SY_RX_SIBLING;
+}
+
 /* A JOIN heard from another dongle (p: its frame, n its length, ta: its address time). */
 static GRP_M uint32_t sy_root_heard;
 static uint32_t sy_hits0(void) { return sy_root_heard; }
@@ -885,6 +912,7 @@ static void sy_heard(const uint8_t *p, int n, uint32_t ta)
 {
   uint32_t nb; memcpy(&nb, p + 1, 4);
   if (nb == net_base || n < DML_JOIN_LEN_S) return;       /* (an older dongle: not in step) */
+  if (sy_sibling_rx && (!(p[30] & DML_SYNC_F_FOLLOW) || nb <= sy_root || nb >= net_base)) return;
   int k = -1, old = 0;
   for (int i = 0; i < SYNC_PEERS; i++) if (sy_peer[i].base == nb) k = i;
   if (k < 0) for (int i = 0; i < SYNC_PEERS; i++)
@@ -943,8 +971,10 @@ static void sy_window(int beacon, int listen)
   if (beacon) { wait_until(sy_tail); sy_my_beacon = 1; last_join_ms = ms_ticks; join_beacon(); }
   else if (listen) {
     const uint32_t h = sy_hits0();
+    sy_sibling_rx = listen == SY_RX_SIBLING;
     wait_until(sy_tail - 200u); sy_listen(sy_tail + 600u, 0, 0);
-    sy_win++; if (sy_hits0() != h) sy_win_ok++;
+    sy_sibling_rx = 0;
+    if (listen == SY_RX_SYNC) { sy_win++; if (sy_hits0() != h) sy_win_ok++; }
   }
 }
 static int sy_discover_due(int n)
@@ -2176,11 +2206,8 @@ void link_poll(void)
     if (!sy_anchor_new) sy_cnt = (uint8_t)(((j % (int32_t)SYNC_EVERY) + (int32_t)SYNC_EVERY) % (int32_t)SYNC_EVERY);
     sy_err = m; sy_hits++;
   }
-  int sy_rx = 0;
-  if (sync) {                                               /* the beacons: the leader's at 0, each follower's at 2 x rank */
-    join = sy_cnt == 2u * sy_rank;
-    sy_rx = !join && (sy_mode == SY_LEAD ? (sy_cnt & 1u) == 0 : sy_cnt == 0);
-  }
+  int sy_rx = SY_RX_NONE;
+  if (sync) sy_schedule(&join, &sy_rx);
   if (!hw || !n) wait_until(t_c);                           /* mode 3: the compare starts the first POLL */
   if (hx_usb_cost > 40) hx_usb_cost -= (hx_usb_cost - 40 + 15) / 16;   /* decays back toward 40 us */
   hop_cycle_start();
@@ -2238,7 +2265,7 @@ void link_poll(void)
      window, while a whole slot still fits): its data waited a full cycle otherwise, and a weak link
      losing a few in a row piled those up. Off by default: with six devices only 106 of 1357 re-polls
      were answered (whatever lost the POLL was still there on the same channel). On: cmd 0x2F 1. */
-  if (repoll && !join)
+  if (repoll && !join && sy_rx != SY_RX_SIBLING)            /* leave the join window for a sibling */
     for (uint8_t i = 0; i < DML_SLOTS && missed; i++) {
       if (!((missed >> i) & 1)) continue;
       missed &= ~(1u << i);
