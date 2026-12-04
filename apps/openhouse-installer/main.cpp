@@ -18,6 +18,7 @@
 
 #include "common/crash_log.hpp"
 #include "common/desktop_identity.hpp"
+#include "common/ui_fonts.hpp"
 #include "common/ui_scale.hpp"
 #include "logo_rgba.h"
 #include "system.hpp"
@@ -67,6 +68,7 @@ int Run(const std::string& mode) {
   GLFWimage icon{openhouse::overlay::kLogoSize, openhouse::overlay::kLogoSize, const_cast<unsigned char*>(openhouse::overlay::kLogoRgba)};
   glfwSetWindowIcon(window, 1, &icon);
   ImGui::CreateContext();
+  lh::ui::AppFonts fonts;
   Ui::SetUpImGui(activeScale);
   ImGui_ImplGlfw_InitForOpenGL(window, true);
   ImGui_ImplOpenGL2_Init();
@@ -106,6 +108,7 @@ int Run(const std::string& mode) {
       }
       ImGui_ImplOpenGL2_NewFrame();
       ImGui_ImplGlfw_NewFrame();
+      fonts.Apply();
       ImGui::NewFrame();
       if (!snapshot && lh::ui::HandleScaleShortcuts(scaleChoice, activeScale, kBaseW, kBaseH, window)) {
         scaleDirty = true;
