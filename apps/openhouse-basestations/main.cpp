@@ -465,8 +465,10 @@ class Manager {
         (bases_.empty() || std::any_of(stations_.begin(), stations_.end(), [](const Station& s) { return !s.serial.empty(); }))) {
       autoOn_ = false;
       waking_ = true;   // the whole turn-on at start (one notification, however fast each command is)
+      std::vector<std::string> ids;
       for (auto& s : stations_)
-        if (!s.serial.empty() || (bases_.empty() && s.version)) SetPower(s, "on");
+        if (!s.serial.empty() || (bases_.empty() && s.version)) ids.push_back(s.id);
+      PowerAll(ids, "on");
       waking_ = false;
       dirty_ = true;
     }
@@ -484,15 +486,25 @@ class Manager {
     const std::string c = cmd.value("cmd", std::string());
     if (c == "config") Config(cmd);
     else if (c == "scan") scanDue_ = Clock::now();
-    else if (c == "power" || c == "channel") Act(cmd);
+    else if (c == "power") {
+      // Power commands waiting together (the overlay's All on / All off) go out together.
+      std::vector<json> batch{cmd};
+      {
+        std::lock_guard l(g_inMutex);
+        while (!g_in.empty() && g_in.front().value("cmd", std::string()) == "power") { batch.push_back(std::move(g_in.front())); g_in.pop_front(); }
+      }
+      PowerMany(batch);
+    } else if (c == "channel") Act(cmd);
     else if (c == "exit") {
       // The driver stops reading now (it's unloading): our stdout closed first, the stations after.
       CloseOutput();
       const std::string state = cmd.value("state", std::string());
       if (!state.empty() && adapter_) {
         if (!scanned_) Scan(Clock::now());
+        std::vector<std::string> ids;
         for (auto& s : stations_)
-          if (!s.serial.empty()) SetPower(s, s.version == 1 && state == "standby" ? "off" : state);
+          if (!s.serial.empty()) ids.push_back(s.id);
+        PowerAll(ids, state);   // (1.0 has no standby: SetPower makes it off)
       }
       return false;
     }
@@ -500,6 +512,7 @@ class Manager {
   }
 
   void Status() {
+    std::lock_guard l(state_);
     dirty_ = false;
     nextStatus_ = Clock::now() + std::chrono::seconds(2);
     json st = json::array();
@@ -672,13 +685,52 @@ class Manager {
     if ((s = Find(id))) run(*s);
   }
 
+  // Every station at once, each on a thread of its own: a command first connects to its station (on Windows a
+  // second or more each), so one after another the last station waits for all the others. A station that fails
+  // gets one rescan, as in Act (a 2.0 station that just woke up advertises anew), and those go out together again.
+  void PowerAll(const std::vector<std::string>& ids, const std::string& state) {
+    std::vector<std::pair<std::string, std::string>> jobs;
+    for (const auto& id : ids) jobs.push_back({id, state});
+    PowerJobs(jobs);
+  }
+  void PowerMany(const std::vector<json>& cmds) {
+    std::vector<std::pair<std::string, std::string>> jobs;
+    for (const auto& cmd : cmds) {
+      const std::string who = cmd.value("serial", std::string());
+      if (!adapter_) { Log("warn", who + ": no Bluetooth adapter"); continue; }
+      Station* s = Find(who);
+      if (!s) { Scan(Clock::now()); s = Find(who); }
+      if (!s) { Log("warn", who + ": not found over Bluetooth"); continue; }
+      jobs.push_back({s->id, cmd.value("state", std::string("on"))});
+    }
+    PowerJobs(jobs);
+  }
+  void PowerJobs(const std::vector<std::pair<std::string, std::string>>& jobs) {
+    const auto run = [&](const std::vector<std::pair<std::string, std::string>>& list) {
+      std::vector<std::thread> threads;
+      for (const auto& [id, state] : list)
+        if (Station* s = Find(id)) threads.emplace_back([this, s, state] { SetPower(*s, state); });
+      for (auto& t : threads) t.join();
+    };
+    run(jobs);
+    std::vector<std::pair<std::string, std::string>> again;
+    for (const auto& job : jobs)
+      if (const Station* s = Find(job.first); s && !s->ok) again.push_back(job);
+    if (again.empty()) return;
+    Log("info", std::to_string(again.size()) + " base station(s): looking for them again");
+    Scan(Clock::now());
+    run(again);
+  }
+
   void Begin(Station& s, const std::string& action) {
+    std::lock_guard l(state_);
     s.busy = true;
     s.action = action;
     s.error.clear();
     Status();
   }
   void End(Station& s, int32_t r, const char* what) {
+    std::lock_guard l(state_);
     s.busy = false;
     s.ok = r == 0;
     s.error = s.ok ? std::string() : lib_.Error(what);
@@ -694,7 +746,7 @@ class Manager {
     // 1.0 takes its full ID with the command: the linked room serial's 8 digits
     std::string bsid;
     if (s.version == 1) {
-      if (s.serial.size() != 12) { s.ok = false; s.error = "not linked to a base station of this room"; dirty_ = true; return; }
+      if (s.serial.size() != 12) { std::lock_guard l(state_); s.ok = false; s.error = "not linked to a base station of this room"; dirty_ = true; return; }
       bsid = s.serial.substr(4);
     }
     Begin(s, state == "on" ? "turned on" : state == "standby" ? "put in standby" : "turned off");
@@ -731,6 +783,7 @@ class Manager {
   std::vector<Station> stations_;
   bool manage_ = false, scanned_ = false, scanning_ = false, autoOn_ = false, dirty_ = true, waking_ = false;
   bool autoOnRetrying_ = false;
+  std::recursive_mutex state_;   // the stations' state, while their commands run on threads (PowerJobs)
   Clock::time_point autoOnSince_{};   // when auto-on first found none of the room
 #ifndef _WIN32
   std::map<std::string, std::unique_ptr<AttLink>> links_;   // by station id, the room's stations
@@ -755,13 +808,20 @@ class Manager {
   // The station's held link, waited for while it's still coming up (just after a scan: the auto-on at start).
   // Not up in 30 s: dropped, so the library's own connection doesn't collide with its attempt (it's opened
   // again on the next scan).
+  // (The map under the lock: stations' commands run on threads of their own; each only erases its own.)
   AttLink* Link(const Station& s) {
-    const auto it = links_.find(s.id);
-    if (it == links_.end()) return nullptr;
-    for (int i = 0; i < 300 && !it->second->Up(); ++i) std::this_thread::sleep_for(std::chrono::milliseconds(100));
-    if (it->second->Up()) return it->second.get();
+    AttLink* link = nullptr;
+    {
+      std::lock_guard l(state_);
+      const auto it = links_.find(s.id);
+      if (it == links_.end()) return nullptr;
+      link = it->second.get();
+    }
+    for (int i = 0; i < 300 && !link->Up(); ++i) std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    if (link->Up()) return link;
     Log("warn", (s.serial.empty() ? s.name : s.serial) + ": no Bluetooth link yet; trying the slow way");
-    links_.erase(it);
+    std::lock_guard l(state_);
+    links_.erase(s.id);
     return nullptr;
   }
 #endif
