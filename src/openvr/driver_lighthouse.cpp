@@ -998,10 +998,10 @@ class Device : public ITrackedDeviceServerDriver {
 
   bool HtcTracker() const { return info_.manufacturer.empty() || EqualsNoCase(info_.manufacturer, "htc"); }
 
-  // An HTC tracker's inputs, as {htc}/input/vive_tracker_profile.json names them. The stock
-  // driver (0x3f78a0, case 3) maps the wand's buttons onto them: system -> power, trackpad
-  // click -> thumb; menu, grip and trigger keep their names. The pogo pins drive grip
-  // (pin 3), trigger (pin 4), thumb (pin 5) and menu (pin 6).
+  // An HTC or Tundra tracker's inputs, as vive_tracker_profile.json and tundra_tracker_profile.json
+  // name them (the same paths). The stock driver (0x3f78a0, case 3) maps the wand's buttons onto
+  // them: system -> power, trackpad click -> thumb; menu, grip and trigger keep their names. The
+  // pogo pins drive grip (pin 3), trigger (pin 4), thumb (pin 5) and menu (pin 6).
   void CreateTrackerInputs() {
     auto* in = ComponentInput();
     const PropertyContainerHandle_t c = container_;
@@ -1014,11 +1014,6 @@ class Device : public ITrackedDeviceServerDriver {
       created(i, path, in->CreateBooleanComponent(c, path, &handles_[i]));
     };
     b(SystemClick, "/input/power/click");
-    // A Tundra Tracker's expansion port can carry a vibration motor, driven like a wand's.
-    if (info_.tundraTracker) {
-      in->CreateHapticComponent(c, "/output/haptic", &haptic_);
-      return;  // built-in button only
-    }
     b(MenuClick, "/input/application_menu/click");
     b(GripClick, "/input/grip/click");
     b(TriggerClick, "/input/trigger/click");

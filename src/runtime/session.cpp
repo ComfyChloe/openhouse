@@ -840,7 +840,7 @@ bool SessionImpl::SetUpDevice(const DeviceId& id, const std::string& config) {
     d.tracker->Source().SetMultiLayout(roomMulti_);   // the room's layout, from the devices before it
     d.multiLayout = roomMulti_;
     PushIdentities();
-    // HTC tracker inputs and the Tundra power button use the wand's button bits.
+    // HTC and Tundra tracker inputs (their expansion pins and power button) use the wand's button bits.
     const bool htc = d.info.manufacturer.empty() || Lower(d.info.manufacturer) == "htc";
     if (d.info.role == DeviceRole::Controller) d.input.emplace(d.info.controllerType);
     else if (d.info.role == DeviceRole::Tracker && (htc || d.info.IsTundraTracker()))
