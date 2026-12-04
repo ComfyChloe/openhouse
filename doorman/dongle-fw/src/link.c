@@ -856,7 +856,11 @@ static int auto_may_listen(int n)
 #define TX_ADDR_US     64u             /* TXEN to the packet's ADDRESS: 40 ramp-up + 24 */
 #define SYNC_EVERY       8u
 #define SYNC_DISCOVER_MS 5000u
+#define SYNC_RETRY_MS     500u
 #define SYNC_LISTEN_US   22000u
+#define SYNC_RX_GUARD_US   1000u                 /* radio ramp, JOIN airtime and transmit lag */
+#define SYNC_PERIOD_GROWTH_US 400u               /* per-cycle growth allowed for in a recovery scan */
+#define SYNC_RECOVER_MAX_US (SYNC_EVERY * PERIOD_MAX_US + SYNC_RX_GUARD_US)
 #define SYNC_PEER_MS     6000u                 /* a dongle not heard this long is gone */
 #define SYNC_LOST_MS     2000u                 /* a follower without its leader's beacon this long: on its own */
 #define SYNC_PEERS       4
@@ -902,8 +906,9 @@ static void sy_heard(const uint8_t *p, int n, uint32_t ta)
   }
 }
 /* Listens on the join channel until `until` for other dongles' JOINs. */
-static void sy_listen(uint32_t until, int service)
+static void sy_listen(uint32_t until, int service, int stop_on_root)
 {
+  const uint32_t heard = sy_hits0();
   radio_off();
   NRF_RADIO->FREQUENCY = DML_JOIN_CHANNEL;
   NRF_RADIO->BASE0 = DML_JOIN_BASE; NRF_RADIO->PREFIX0 = DML_JOIN_PREFIX; NRF_RADIO->RXADDRESSES = 1;
@@ -918,7 +923,10 @@ static void sy_listen(uint32_t until, int service)
       const uint32_t ta = NRF_TIMER3->CC[CC_ADDR];
       const uint8_t *p = pkt_rx + 1;
       const int n = pkt_rx[0] > DML_MAXLEN ? DML_MAXLEN : pkt_rx[0];
-      if (NRF_RADIO->CRCSTATUS && n >= DML_JOIN_LEN && p[0] == DML_JOIN) sy_heard(p, n, ta);
+      if (NRF_RADIO->CRCSTATUS && n >= DML_JOIN_LEN && p[0] == DML_JOIN) {
+        sy_heard(p, n, ta);
+        if (stop_on_root && sy_hits0() != heard) break;
+      }
       NRF_RADIO->TASKS_START = 1;
     }
     if (service && idle_hook) idle_hook();
@@ -935,10 +943,31 @@ static void sy_window(int beacon, int listen)
   if (beacon) { wait_until(sy_tail); sy_my_beacon = 1; last_join_ms = ms_ticks; join_beacon(); }
   else if (listen) {
     const uint32_t h = sy_hits0();
-    wait_until(sy_tail - 200u); sy_listen(sy_tail + 600u, 0);
+    wait_until(sy_tail - 200u); sy_listen(sy_tail + 600u, 0, 0);
     sy_win++; if (sy_hits0() != h) sy_win_ok++;
   }
 }
+static int sy_discover_due(int n)
+{
+  if (!n || sy_off) return 0;
+  if (sy_mode == SY_FOLLOW) {
+    /* A missed JOIN can leave us using a stale period, so the next scheduled listens
+       may miss clean beacons too. Try the discovery listen before giving up the leader. */
+    const uint32_t age = ms_ticks - sy_root_ms;
+    return age >= SYNC_RETRY_MS && age < SYNC_LOST_MS && ms_ticks - sy_disc_ms >= SYNC_RETRY_MS;
+  }
+  const uint32_t interval = sy_lost && ms_ticks - sy_lost_ms < 10000u ? SYNC_RETRY_MS : SYNC_DISCOVER_MS;
+  return sy_mode == SY_ALONE && ms_ticks - sy_disc_ms >= interval;
+}
+
+static uint32_t sy_discover_us(void)
+{
+  if (sy_mode != SY_FOLLOW) return SYNC_LISTEN_US;
+  /* The leader may have lengthened the cycle in the beacon we missed. */
+  const uint32_t listen = SYNC_EVERY * (sy_period() + SYNC_PERIOD_GROWTH_US) + SYNC_RX_GUARD_US;
+  return listen < SYNC_RECOVER_MAX_US ? listen : SYNC_RECOVER_MAX_US;
+}
+
 /* Once a cycle, before it's planned: who leads, who follows. */
 static void sy_decide(int n, int sat)
 {
@@ -2055,11 +2084,10 @@ void link_poll(void)
     auto_listen_ms = ms_ticks;
     if (hear_busy_main(AUTO_LISTEN_US)) { auto_rep = 1; auto_busy_ms = ms_ticks; return; }   /* a repeater from the next call */
   }
-  /* other dongles to run in step with: every SYNC_DISCOVER_MS, or every 0.5 s for 10 s after losing the leader */
-  if (sy_mode == SY_ALONE && n && !sy_off &&
-      ms_ticks - sy_disc_ms >= (sy_lost && ms_ticks - sy_lost_ms < 10000u ? 500u : SYNC_DISCOVER_MS)) {
+  /* Find other mains, or reacquire the leader when the scheduled listens have gone quiet. */
+  if (sy_discover_due(n)) {
     sy_disc_ms = ms_ticks;
-    sy_listen(us_now() + SYNC_LISTEN_US, 1);
+    sy_listen(us_now() + sy_discover_us(), 1, sy_mode == SY_FOLLOW);
   }
   if (ms_ticks - sizing_ms >= 2000) { sizing_ms = ms_ticks; sizing_eval(&sizing); }
   max_resp = (uint8_t)sizing_resp(&sizing, n);   /* sizing.h: the size for this many devices, or large answers while saturated */
