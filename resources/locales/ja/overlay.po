@@ -592,11 +592,11 @@ msgstr "チャンネルの競合を自動で解決"
 
 #: apps/openhouse-overlay/ui.cpp:923
 msgid "turned on"
-msgstr "オン"
+msgstr "電源オン"
 
 #: apps/openhouse-overlay/ui.cpp:924
 msgid "turned off"
-msgstr "オフ"
+msgstr "電源オフ"
 
 #: apps/openhouse-overlay/ui.cpp:925
 msgid "put in standby"
