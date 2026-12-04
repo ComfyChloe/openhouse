@@ -12,10 +12,22 @@
  *      hand; a dongle that had a device of its own lately never becomes a repeater on its own.
  *   5. Dongle sync: the leader takes the slot, count and reserve its last beacon gave the followers.
  *      A follower that misses a changed period can find the leader again before the sync timeout.
+ *   6. Saved repeater target filters JOINs, and returning to normal restores automatic selection.
  *   hop_test            exit status 0 when every check passed */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "nrf.h"
+
+/* Allow radio_off's timer wait to finish when a test starts the stub receiver. */
+static int run_radio_clock;
+static NRF_TIMER_Type *test_timer3(void)
+{
+  if (run_radio_clock) stub_timer3.CC[0]++;
+  return &stub_timer3;
+}
+#undef NRF_TIMER3
+#define NRF_TIMER3 test_timer3()
 #include "../dongle-fw/src/link.c"
 
 volatile uint32_t ms_ticks;
@@ -393,6 +405,65 @@ static void test_repeater_mode(void)
   CHECK(d[12] == 1, "0x3F d[12] says enabled: %u", d[12]);
 }
 
+static void repeater_join(uint32_t base, uint8_t len, uint8_t loss, uint32_t named)
+{
+  uint8_t *b = sr_buf[sr_cur], *p = b + 1;
+  memset(b, 0, 1 + DML_JOIN_LEN_X);
+  b[0] = len; p[0] = DML_JOIN;
+  memcpy(p + 1, &base, 4);
+  p[21] = loss; p[22] = 0x40;
+  if (named) { p[23] = 0x80; memcpy(p + 24, &named, 4); }
+  stub_radio.CRCSTATUS = 1;
+  stub_radio.RSSISAMPLE = 45;
+  stub_radio.EVENTS_END = 1;
+  RADIO_IRQHandler();
+}
+
+static void test_repeater_target(void)
+{
+  const uint32_t pinned = 0x11131517, other = 0x21232527;
+  net_base = 0x31333537;
+  ms_ticks = 100000;
+  run_radio_clock = 1;
+  pairs.r.role = 1; pairs.r.sat_id = 1; pairs.r.main_base = pinned;
+  sv_begin();
+  CHECK(!sv_auto && sv_search && sv_mbase == pinned && sv_id == 1, "saved repeater starts by looking for its main and id");
+  repeater_join(other, DML_JOIN_LEN_X, 75, net_base);
+  CHECK(sv_search && sv_mbase == pinned, "pinned repeater ignores a busier main even if named");
+  repeater_join(pinned, DML_JOIN_LEN, 0, 0);
+  CHECK(!sv_search && sv_mbase == pinned, "pinned repeater accepts the older 21-byte JOIN from its main");
+
+  stub_radio.EVENTS_DISABLED = 1;
+  RADIO_IRQHandler();
+  ms_ticks += 1001;
+  sat_poll();
+  CHECK(sv_search && sv_mbase == pinned, "after signal loss the repeater searches for the same main");
+
+  /* The existing return-to-normal / mode-off paths can leave main_base in a role-0 saved page. */
+  CHECK(cmd_repeater_mode(0, NULL) == 0 && pairs.r.role == 0, "turning repeater mode off clears the manual role");
+  CHECK(cmd_repeater_mode(1, NULL) == 0, "turn automatic mode back on");
+  pairs.r.main_base = pinned;  /* simulate an existing role-0 page containing the old pin */
+  memset(sv_mains, 0, sizeof sv_mains);
+  ms_ticks += AUTO_ALONE_MS + 1;
+  CHECK(auto_may_listen(0), "back to normal may start automatic repeater mode");
+  auto_rep = 1;
+  sv_begin();
+  CHECK(sv_auto && sv_search && !sv_mbase, "automatic start ignores a stale pin in a role-0 page");
+  repeater_join(pinned, DML_JOIN_LEN_X, 5, 0);
+  repeater_join(other, DML_JOIN_LEN_X, 75, 0);
+  ms_ticks += 1001;
+  sat_poll();
+  CHECK(sv_want == other, "automatic repeater chooses the other main when it needs more help");
+  repeater_join(other, DML_JOIN_LEN_X, 75, net_base);
+  CHECK(!sv_search && sv_mbase == other && sv_id == 0, "automatic repeater takes the id assigned by its new main");
+
+  auto_rep = 0; pairs.r.role = 1; pairs.r.main_base = 0;
+  sv_begin();
+  CHECK(sv_auto && sv_search && !sv_mbase, "dedicated repeater with base zero may still choose a main automatically");
+  memset(&pairs.r, 0, sizeof pairs.r); pairs_dirty = 0;
+  run_radio_clock = 0;
+}
+
 static void test_sync_cycle(void)
 {
   uint8_t beacon[DML_JOIN_LEN_S] = { DML_JOIN };
@@ -526,6 +597,7 @@ int main(void)
   test_fixed();
   test_tuning();
   test_repeater_mode();
+  test_repeater_target();
   test_sync_cycle();
   test_sync_missed_period();
   printf("hop_test: %d checks, %d failed\n", checks, fails);

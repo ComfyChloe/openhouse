@@ -1878,7 +1878,7 @@ static void sv_begin(void)   /* (re)start the repeater: look for the main's JOIN
   /* TinyUSB stops the crystal when VBUS drops (a weak charger), and the radio needs it */
   if (!(NRF_CLOCK->HFCLKSTAT & CLOCK_HFCLKSTAT_SRC_Msk)) NRF_CLOCK->TASKS_HFCLKSTART = 1;
   sv_search = 1; sv_started = 1; sv_listen = 0;
-  sv_auto = pairs.r.main_base == 0;
+  sv_auto = !pairs.r.role || pairs.r.main_base == 0;      /* a normal dongle can retain a former pin */
   if (!sv_auto) { sv_mbase = pairs.r.main_base; sv_id = pairs.r.sat_id; }
   else { sv_mbase = 0; sv_want = 0; sv_confirm = 0; }
   sv_heard_ms = sv_isr_ms = ms_ticks;
