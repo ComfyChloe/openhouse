@@ -129,12 +129,12 @@ msgstr "弱い"
 #: apps/doorman-dongle-manager/ui.cpp:199
 #, c-format
 msgid "%u h %02u min"
-msgstr ""
+msgstr "%u 時間 %02u 分"
 
 #: apps/doorman-dongle-manager/ui.cpp:200
 #, c-format
 msgid "%u min %02u s"
-msgstr ""
+msgstr "%u 分 %02u 秒"
 
 #: apps/doorman-dongle-manager/ui.cpp:313
 msgid "Unknown device"
@@ -315,17 +315,17 @@ msgstr "応答 %d B"
 #: apps/doorman-dongle-manager/ui.cpp:673
 #, c-format
 msgid " (large, normally %d)"
-msgstr ""
+msgstr "（拡大中、通常 %d）"
 
 #: apps/doorman-dongle-manager/ui.cpp:674
 #, c-format
 msgid "  |  cycle %.1f ms"
-msgstr ""
+msgstr "  |  サイクル %.1f ms"
 
 #: apps/doorman-dongle-manager/ui.cpp:675
 #, c-format
 msgid "  |  saturation %d %%"
-msgstr ""
+msgstr "  |  飽和 %d %%"
 
 #: apps/doorman-dongle-manager/ui.cpp:686
 msgid "Link full: move some devices to a second dongle"
@@ -373,11 +373,11 @@ msgstr "ドライバーから取得"
 
 #: apps/doorman-dongle-manager/ui.cpp:793
 msgid "from firmware"
-msgstr ""
+msgstr "ファームウェアから取得"
 
 #: apps/doorman-dongle-manager/ui.cpp:794
 msgid "from config"
-msgstr ""
+msgstr "設定から取得"
 
 #: apps/doorman-dongle-manager/ui.cpp:801
 #, c-format
@@ -582,19 +582,19 @@ msgstr "settings.json を保存できませんでした：%s"
 
 #: apps/doorman-dongle-manager/ui.cpp:1049
 msgid "Clean"
-msgstr ""
+msgstr "良好"
 
 #: apps/doorman-dongle-manager/ui.cpp:1049
 msgid "Fair"
-msgstr ""
+msgstr "普通"
 
 #: apps/doorman-dongle-manager/ui.cpp:1050
 msgid "Busy"
-msgstr ""
+msgstr "混雑"
 
 #: apps/doorman-dongle-manager/ui.cpp:1050
 msgid "Crowded"
-msgstr ""
+msgstr "過密"
 
 #: apps/doorman-dongle-manager/ui.cpp:1055
 #, c-format
@@ -657,11 +657,11 @@ msgstr "ファームウェア 0x%04X ではチャンネルを制限できませ�
 
 #: apps/doorman-dongle-manager/ui.cpp:1168
 msgid "blk"
-msgstr ""
+msgstr "禁止"
 
 #: apps/doorman-dongle-manager/ui.cpp:1169
 msgid "out"
-msgstr ""
+msgstr "担当外"
 
 #: apps/doorman-dongle-manager/ui.cpp:1170
 #: apps/doorman-dongle-manager/ui.cpp:1171
@@ -930,7 +930,7 @@ msgstr "平均 %.1f%%、ピーク %d%%"
 #: apps/doorman-dongle-manager/ui.cpp:1441
 #, c-format
 msgid "%ux (%u s)"
-msgstr ""
+msgstr "%u 回（%u 秒）"
 
 #: apps/doorman-dongle-manager/ui.cpp:1442
 #, c-format
@@ -1403,7 +1403,7 @@ msgstr "%u us"
 
 #: apps/doorman-dongle-manager/ui.cpp:2999
 msgid "join"
-msgstr ""
+msgstr "接続"
 
 #: apps/doorman-dongle-manager/ui.cpp:3034
 msgid "timing modes"
@@ -1464,7 +1464,7 @@ msgstr "サイクル/s"
 
 #: apps/doorman-dongle-manager/ui.cpp:3198
 msgid "ms"
-msgstr ""
+msgstr "ms"
 
 #: apps/doorman-dongle-manager/ui.cpp:3212
 #, c-format
@@ -1479,7 +1479,7 @@ msgstr "%d  %s\nスロット幅 %s\n送受信 %s\n最長 %s\n最大応答 %d B"
 #: apps/doorman-dongle-manager/ui.cpp:3236
 #, c-format
 msgid "Join window %s"
-msgstr "参加ウィンドウ %s"
+msgstr "接続受付 %s"
 
 #: apps/doorman-dongle-manager/ui.cpp:3263
 msgid "dongle"
@@ -1534,19 +1534,19 @@ msgstr "タイミングはメインで設定されています。"
 #: apps/doorman-dongle-manager/ui.cpp:3409
 #, c-format
 msgid "%d (%s%s%s)"
-msgstr ""
+msgstr "%d（%s%s%s）"
 
 #: apps/doorman-dongle-manager/ui.cpp:3410
 msgid ", bank A"
-msgstr ""
+msgstr "、bank A"
 
 #: apps/doorman-dongle-manager/ui.cpp:3410
 msgid ", bank B"
-msgstr ""
+msgstr "、bank B"
 
 #: apps/doorman-dongle-manager/ui.cpp:3411
 msgid ", watchdog"
-msgstr ""
+msgstr "、watchdog"
 
 #: apps/doorman-dongle-manager/ui.cpp:3413
 msgid "Up for"
@@ -1566,11 +1566,11 @@ msgstr "リセット端子"
 
 #: apps/doorman-dongle-manager/ui.cpp:3415
 msgid "software"
-msgstr ""
+msgstr "ソフトウェア"
 
 #: apps/doorman-dongle-manager/ui.cpp:3415
 msgid "watchdog"
-msgstr ""
+msgstr "watchdog"
 
 #: apps/doorman-dongle-manager/ui.cpp:3417
 msgid "Join requests heard"
