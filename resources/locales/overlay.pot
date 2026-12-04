@@ -1020,6 +1020,15 @@ msgstr ""
 msgid "Less lag on fast moves"
 msgstr ""
 
+#: apps/openhouse-overlay/ui.cpp:1553
+msgid "Show repeaters in SteamVR"
+msgstr ""
+
+#: apps/openhouse-overlay/ui.cpp:1553
+#: apps/openhouse-overlay/ui.cpp:1568
+msgid "Restart SteamVR after changing it"
+msgstr ""
+
 #: apps/openhouse-overlay/ui.cpp:1550
 msgid "Mixed basestations (experimental)"
 msgstr ""
@@ -1062,10 +1071,6 @@ msgstr ""
 
 #: apps/openhouse-overlay/ui.cpp:1563
 msgid "Use SteamVR's rooms"
-msgstr ""
-
-#: apps/openhouse-overlay/ui.cpp:1563
-msgid "Restart SteamVR after changing it"
 msgstr ""
 
 #: apps/openhouse-overlay/ui.cpp:1595

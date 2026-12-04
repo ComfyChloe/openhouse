@@ -1,0 +1,15 @@
+# Fusion Pixel UI subsets
+
+OpenHouse embeds two subsets of the 12 px monospaced [Fusion Pixel Font 2026.11.10](https://github.com/TakWolf/fusion-pixel-font/releases/tag/2026.11.10). The Japanese and Simplified Chinese subsets preserve the upstream regional glyphs. Both include the language picker names. System fonts can supply additional characters in device names and user input.
+
+The same labels rendered with ImGui and FreeType on Ubuntu at 100% UI scale, enlarged 2× for comparison.
+
+![Simplified Chinese and Japanese labels using system Noto CJK and Fusion Pixel](preview.png)
+
+The TTFs are checked in so ordinary builds work offline. After updating the catalogs, regenerate them from the upstream `fusion-pixel-font-12px-monospaced-ttf-v2026.11.10.zip` with Python and fonttools (generated with 4.69.1).
+
+```sh
+python3 scripts/subset-ui-fonts.py /path/to/fusion-pixel-font-12px-monospaced-ttf-v2026.11.10.zip
+```
+
+The subsets are renamed OpenHouse UI Pixel. The upstream OFL 1.1 license and component notices ship in [licenses](licenses/).

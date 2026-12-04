@@ -1023,6 +1023,15 @@ msgstr "加速度预测"
 msgid "Less lag on fast moves"
 msgstr "快速移动时更跟手"
 
+#: apps/openhouse-overlay/ui.cpp:1553
+msgid "Show repeaters in SteamVR"
+msgstr "在 SteamVR 中显示中继器"
+
+#: apps/openhouse-overlay/ui.cpp:1553
+#: apps/openhouse-overlay/ui.cpp:1568
+msgid "Restart SteamVR after changing it"
+msgstr "更改此项需重启 SteamVR"
+
 #: apps/openhouse-overlay/ui.cpp:1550
 msgid "Mixed basestations (experimental)"
 msgstr "混合基站（实验性）"
@@ -1066,10 +1075,6 @@ msgstr "房间"
 #: apps/openhouse-overlay/ui.cpp:1563
 msgid "Use SteamVR's rooms"
 msgstr "使用 SteamVR 的房间"
-
-#: apps/openhouse-overlay/ui.cpp:1563
-msgid "Restart SteamVR after changing it"
-msgstr "更改此项需重启 SteamVR"
 
 #: apps/openhouse-overlay/ui.cpp:1595
 #, c-format

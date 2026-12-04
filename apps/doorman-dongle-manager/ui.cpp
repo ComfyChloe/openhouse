@@ -1,7 +1,7 @@
 #include "platform/platform.hpp"
 #include "common/i18n.hpp"
 #include "common/ui_language.hpp"
-#include "common/ui_name_fonts.hpp"
+#include "common/ui_fonts.hpp"
 #include "ui.hpp"
 
 #include <imgui.h>
@@ -37,8 +37,6 @@ namespace {
 using json = nlohmann::json;
 namespace fs = std::filesystem;
 
-ImFont* g_title = nullptr;
-ImFont* g_huge = nullptr;
 
 // openhouse-overlay's colours
 const ImVec4 kGood{0.36f, 0.80f, 0.45f, 1}, kWarn{1.00f, 0.78f, 0.30f, 1}, kBad{1.00f, 0.42f, 0.40f, 1},
@@ -80,7 +78,7 @@ void Dot(const ImVec4& color, float radius = 5, bool frame = false) {
 
 // A page's title: large, with its icon before it.
 void Title(const char* text, lh::ui::Icon icon) {
-  ImGui::PushFont(g_title);
+  ImGui::PushFont(nullptr, lh::ui::kTitleSize);
   const float s = ImGui::GetTextLineHeight();
   const ImVec2 p = ImGui::GetCursorScreenPos();
   lh::ui::DrawIcon(ImGui::GetWindowDrawList(), icon, ImVec2(p.x + s / 2, p.y + s / 2), s * 0.85f, lh::ui::kAccent);
@@ -133,12 +131,12 @@ bool Confirm(const char* id, const char* text, const char* yes_label = TR("Yes")
 // A summary tile: a big value and what it is.
 void Tile(const char* id, const char* value, const char* label, const ImVec4& color, float width) {
   const ImGuiStyle& st = ImGui::GetStyle();
-  ImGui::PushFont(g_huge);
+  ImGui::PushFont(nullptr, lh::ui::kLargeSize);
   const float big = ImGui::GetTextLineHeight();
   ImGui::PopFont();
   const float h = big + ImGui::GetTextLineHeight() + st.ItemSpacing.y + st.WindowPadding.y * 2 + 2;
   ImGui::BeginChild(id, ImVec2(width, h), ImGuiChildFlags_Borders, ImGuiWindowFlags_NoScrollbar);
-  ImGui::PushFont(g_huge);
+  ImGui::PushFont(nullptr, lh::ui::kLargeSize);
   ImGui::TextColored(color, "%s", value);
   ImGui::PopFont();
   ImGui::TextDisabled("%s", label);
@@ -265,38 +263,6 @@ void Ui::SaveSettings() {
 void Ui::SetUpImGui(float k) {
   ImGuiIO& io = ImGui::GetIO();
   io.IniFilename = nullptr;
-  static ImFont *bodyBmp = nullptr, *titleBmp = nullptr, *hugeBmp = nullptr;
-  static ImFont *bodyVec = nullptr, *titleVec = nullptr, *hugeVec = nullptr;
-  if (io.Fonts->Fonts.empty()) {
-    ImFontConfig bmp;
-    bmp.OversampleH = bmp.OversampleV = 1;
-    bmp.PixelSnapH = true;
-    bmp.SizePixels = 13.f;
-    bodyBmp = io.Fonts->AddFontDefaultBitmap(&bmp);
-    lh::ui::MergeTrackerNameFonts(*io.Fonts);   // other scripts (translations, names)
-    bmp.SizePixels = 26.f;
-    titleBmp = io.Fonts->AddFontDefaultBitmap(&bmp);
-    lh::ui::MergeTrackerNameFonts(*io.Fonts);   // other scripts (translations, names)
-    bmp.SizePixels = 39.f;
-    hugeBmp = io.Fonts->AddFontDefaultBitmap(&bmp);
-    lh::ui::MergeTrackerNameFonts(*io.Fonts);   // other scripts (translations, names)
-
-    ImFontConfig vec;
-    vec.PixelSnapH = true;
-    vec.SizePixels = 13.f;
-    bodyVec = io.Fonts->AddFontDefaultVector(&vec);
-    lh::ui::MergeTrackerNameFonts(*io.Fonts);   // other scripts (translations, names)
-    vec.SizePixels = 26.f;
-    titleVec = io.Fonts->AddFontDefaultVector(&vec);
-    lh::ui::MergeTrackerNameFonts(*io.Fonts);   // other scripts (translations, names)
-    vec.SizePixels = 39.f;
-    hugeVec = io.Fonts->AddFontDefaultVector(&vec);
-    lh::ui::MergeTrackerNameFonts(*io.Fonts);   // other scripts (translations, names)
-  }
-  const bool integerScale = std::fabs(k - std::round(k)) < 0.01f;
-  io.FontDefault = integerScale ? bodyBmp : bodyVec;
-  g_title = integerScale ? titleBmp : titleVec;
-  g_huge = integerScale ? hugeBmp : hugeVec;
   ImGui::GetStyle() = ImGuiStyle();
   ImGui::StyleColorsDark();
   ImGuiStyle& style = ImGui::GetStyle();
@@ -413,7 +379,6 @@ void Ui::Poll(double now) {
 // ---- layout ----
 
 void Ui::Draw(float width, float height) {
-  lh::i18n::Poll();   // a language picked in another app
   ImGui::SetNextWindowPos(ImVec2(0, 0));
   ImGui::SetNextWindowSize(ImVec2(width, height));
   ImGui::Begin(TR("Doorman Dongle"), nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
@@ -513,7 +478,7 @@ std::string RName(int id) { return "R" + std::to_string(id + 1); }   // ids 0 an
 }  // namespace
 
 void Ui::Sidebar(float height) {
-  ImGui::PushFont(g_title);
+  ImGui::PushFont(nullptr, lh::ui::kTitleSize);
   const float name = ImGui::CalcTextSize(NOTR("openhouse")).x;
   ImGui::PopFont();
   const float logoSide = ImGui::GetFontSize() * 2.6f;
@@ -524,7 +489,7 @@ void Ui::Sidebar(float height) {
     ImGui::SameLine();
   }
   ImGui::BeginGroup();
-  ImGui::PushFont(g_title);
+  ImGui::PushFont(nullptr, lh::ui::kTitleSize);
   ImGui::TextUnformatted(NOTR("openhouse"));
   ImGui::PopFont();
   ImGui::TextDisabled(TR("Dongle manager"));
@@ -636,7 +601,7 @@ void Ui::PairBar(const DongleState& d) {
                   left >= 0 ? ("  -  " + lh::i18n::Fmt(TR("%d s left"), int(left))).c_str() : "");
     ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.12f, 0.18f, 0.28f, 1));
     // One row: the title and the button, centred on each other; the height fits it at any scale.
-    ImGui::PushFont(g_title);
+    ImGui::PushFont(nullptr, lh::ui::kTitleSize);
     const float titleH = ImGui::GetTextLineHeight();
     ImGui::PopFont();
     const float rowH = std::max(titleH, ImGui::GetFrameHeight());
@@ -645,7 +610,7 @@ void Ui::PairBar(const DongleState& d) {
                       ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
     const float y0 = ImGui::GetCursorPosY();
     ImGui::SetCursorPosY(y0 + (rowH - titleH) * 0.5f);
-    ImGui::PushFont(g_title);   // first: the dot centres on the title's line
+    ImGui::PushFont(nullptr, lh::ui::kTitleSize);   // first: the dot centres on the title's line
     Dot(kInfo, 6);
     ImGui::TextColored(kInfo, "%s", text);
     ImGui::PopFont();
@@ -779,7 +744,7 @@ void Ui::SlotCard(const DongleState& d, int i, float width) {
   ImGui::PushID(i);
   ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(edge.x, edge.y, edge.z, s.used ? 0.7f : 0.25f));
   // header (title font) + separator + four lines + the buttons
-  ImGui::PushFont(g_title);
+  ImGui::PushFont(nullptr, lh::ui::kTitleSize);
   const float titleH = ImGui::GetTextLineHeight();
   ImGui::PopFont();
   const ImGuiStyle& st = ImGui::GetStyle();
@@ -788,7 +753,7 @@ void Ui::SlotCard(const DongleState& d, int i, float width) {
   ImGui::BeginChild("card", ImVec2(width, cardH), ImGuiChildFlags_Borders, ImGuiWindowFlags_NoScrollbar);
   ImGui::PopStyleColor();
   // header: slot number and state
-  ImGui::PushFont(g_title);
+  ImGui::PushFont(nullptr, lh::ui::kTitleSize);
   ImGui::Text(TR("Slot %d"), i);
   ImGui::PopFont();
   ImGui::SameLine();
@@ -1717,25 +1682,25 @@ const char* SatWord(Sat s) {
 
 float Px() { return lh::ui::Scale(); }
 float TitleHeight() {
-  ImGui::PushFont(g_title);
+  ImGui::PushFont(nullptr, lh::ui::kTitleSize);
   const float h = ImGui::GetTextLineHeight();
   ImGui::PopFont();
   return h;
 }
-ImVec2 TextSize(const char* t, ImFont* font = nullptr) {
-  if (font) ImGui::PushFont(font);
+ImVec2 TextSize(const char* t, float size = 0.f) {
+  if (size) ImGui::PushFont(nullptr, size);
   const ImVec2 s = ImGui::CalcTextSize(t);
-  if (font) ImGui::PopFont();
+  if (size) ImGui::PopFont();
   return s;
 }
-void TextAt(ImDrawList* dl, ImVec2 p, const ImVec4& c, const char* t, ImFont* font = nullptr, float alpha = 1) {
-  if (font) ImGui::PushFont(font);
+void TextAt(ImDrawList* dl, ImVec2 p, const ImVec4& c, const char* t, float size = 0.f, float alpha = 1) {
+  if (size) ImGui::PushFont(nullptr, size);
   dl->AddText(p, U32(c, alpha), t);
-  if (font) ImGui::PopFont();
+  if (size) ImGui::PopFont();
 }
-void TextCentered(ImDrawList* dl, ImVec2 c, const ImVec4& col, const char* t, ImFont* font = nullptr, float alpha = 1) {
-  const ImVec2 s = TextSize(t, font);
-  TextAt(dl, ImVec2(c.x - s.x / 2, c.y - s.y / 2), col, t, font, alpha);
+void TextCentered(ImDrawList* dl, ImVec2 c, const ImVec4& col, const char* t, float size = 0.f, float alpha = 1) {
+  const ImVec2 s = TextSize(t, size);
+  TextAt(dl, ImVec2(c.x - s.x / 2, c.y - s.y / 2), col, t, size, alpha);
 }
 
 // A tooltip for a drawn area (no item there).
@@ -1854,7 +1819,7 @@ void NodeCard(ImDrawList* dl, ImVec2 a, ImVec2 b, const ImVec4& c, const char* w
   float y = (a.y + b.y - iconS - fs * 0.3f - tlh - lh - (more ? fs * 0.6f + lh : 0)) / 2;
   lh::ui::DrawIcon(dl, Icon::Dongle, ImVec2(cx, y + iconS / 2), iconS, U32(col, absent ? 0.6f : 1));
   y += iconS + fs * 0.3f;
-  TextCentered(dl, ImVec2(cx, y + tlh / 2), col, word, g_title);
+  TextCentered(dl, ImVec2(cx, y + tlh / 2), col, word, lh::ui::kTitleSize);
   y += tlh;
   TextCentered(dl, ImVec2(cx, y + lh / 2), kMuted, absent ? absent : id.c_str());
   y += lh + fs * 0.6f + lh / 2;
@@ -2305,7 +2270,7 @@ void Ui::DongleStrip(const DongleState& d) {
   const float tlh = TitleHeight(), pad = fs * 0.6f, gap = fs * 1.1f, W = ImGui::GetContentRegionAvail().x;
   float cw = fs * 14;
   for (const auto& s : list)
-    cw = std::max(cw, pad * 2 + tlh + fs * 0.45f + TextSize(BoardName(s.board, s.softdeviceVariant).c_str(), g_title).x);
+    cw = std::max(cw, pad * 2 + tlh + fs * 0.45f + TextSize(BoardName(s.board, s.softdeviceVariant).c_str(), lh::ui::kTitleSize).x);
   cw = std::min(cw, W);
   const float ch = pad * 2 + tlh + lh + fh + fs * 0.4f, rowStep = ch + fs * 1.3f;
   const int perRow = std::max(1, int((W + gap) / (cw + gap)));
@@ -2343,7 +2308,7 @@ void Ui::DongleStrip(const DongleState& d) {
     lh::ui::DrawIcon(dl, role == Role::Repeater ? Icon::Repeater : Icon::Dongle, ImVec2(x + tlh / 2, y + tlh / 2), tlh, U32(rc, alpha));
     const float tx = x + tlh + fs * 0.45f;
     dl->PushClipRect(a, b, true);
-    TextAt(dl, ImVec2(tx, y), rc, BoardName(s.board, s.softdeviceVariant).c_str(), g_title, alpha);
+    TextAt(dl, ImVec2(tx, y), rc, BoardName(s.board, s.softdeviceVariant).c_str(), lh::ui::kTitleSize, alpha);
     dl->PopClipRect();
     y += tlh + fs * 0.2f;
     float sx = x;
@@ -2351,7 +2316,7 @@ void Ui::DongleStrip(const DongleState& d) {
       TextAt(dl, ImVec2(x, y), kAccent, RName(s.satId).c_str());
       sx += ImGui::CalcTextSize("R1").x + fs * 0.6f;
     }
-    TextAt(dl, ImVec2(sx, y), kMuted, ShortSerial(s.serial).c_str(), nullptr, alpha);
+    TextAt(dl, ImVec2(sx, y), kMuted, ShortSerial(s.serial).c_str(), 0.f, alpha);
     y += lh + fs * 0.2f;
     const float cy = y + fh / 2;
     if (!s.open) {
@@ -2471,7 +2436,7 @@ void Ui::RepeaterMain(const DongleState& d) {
       dl->AddCircle(c, tlh * 0.42f, U32(kOff, 0.8f), 16, 1.5f * px);
       dl->AddLine(ImVec2(c.x - tlh * 0.2f, c.y), ImVec2(c.x + tlh * 0.2f, c.y), U32(kOff), 1.5f * px);
       dl->AddLine(ImVec2(c.x, c.y - tlh * 0.2f), ImVec2(c.x, c.y + tlh * 0.2f), U32(kOff), 1.5f * px);
-      TextAt(dl, ImVec2(c.x + tlh / 2 + fs * 0.45f, a.y + pad), kOff, RName(k).c_str(), g_title);
+      TextAt(dl, ImVec2(c.x + tlh / 2 + fs * 0.45f, a.y + pad), kOff, RName(k).c_str(), lh::ui::kTitleSize);
       const float y = a.y + pad + tlh + fs * 0.3f;
       TextAt(dl, ImVec2(a.x + pad, y + (fh - lh) / 2), kOff, TR("Empty"));
       ImGui::PopID();
@@ -2487,7 +2452,7 @@ void Ui::RepeaterMain(const DongleState& d) {
                      ImVec2(a.x + pad + tlh / 2, iy + tlh / 2), tlh, U32(kAccent, st == Sock::Off ? 0.6f : 1));
     const float titleRight = b.x - pad - lh - fs * (st == Sock::Lost ? 1.8f : 0.3f);
     dl->PushClipRect(a, ImVec2(titleRight, b.y), true);
-    TextAt(dl, ImVec2(a.x + pad + tlh + fs * 0.45f, iy), kAccent, title.c_str(), wireless ? nullptr : g_title);
+    TextAt(dl, ImVec2(a.x + pad + tlh + fs * 0.45f, iy), kAccent, title.c_str(), wireless ? 0.f : lh::ui::kTitleSize);
     dl->PopClipRect();
     if (st == Sock::Lost && std::fmod(now_, 1.0) < 0.6) {
       const ImVec2 c(b.x - pad - lh - fs * 1.1f, iy + tlh / 2);
@@ -2573,7 +2538,7 @@ void Ui::RepeaterMain(const DongleState& d) {
     lh::ui::DrawIcon(dl, Icon::Tracker, ImVec2(xIcon + lh / 2, cy), lh, U32(s.active ? kText : kOff, s.active ? 0.85f : 0.6f));
     char num[8];
     std::snprintf(num, sizeof num, "%d", i);
-    TextAt(dl, ImVec2(xIcon + lh + fs * 0.5f, cy - lh / 2), kMuted, num, nullptr, dim);
+    TextAt(dl, ImVec2(xIcon + lh + fs * 0.5f, cy - lh / 2), kMuted, num, 0.f, dim);
     const std::string name = DeviceLabel(s);
     dl->PushClipRect(ImVec2(xName, y0), ImVec2(xName + nameW, y0 + rowH), true);
     TextAt(dl, ImVec2(xName, cy - lh / 2), s.active ? kText : kOff, name.c_str());
@@ -2708,7 +2673,7 @@ void Ui::RepeaterSelf(const DongleState& d) {
     if (sat == Sat::Searching) {
       Line(dl, b0, b3, U32(kWarn, 0.55f), 1.5f * px, Stroke::Dotted);
       dl->AddCircleFilled(ImVec2(mx, cy), lh * 0.75f, U32(ImVec4(0.067f, 0.075f, 0.098f, 1)), 16);
-      TextCentered(dl, ImVec2(mx, cy), kWarn, "?", g_title);
+      TextCentered(dl, ImVec2(mx, cy), kWarn, "?", lh::ui::kTitleSize);
       Radar(dl, ImVec2(ra.x, cy), fs * 6, kWarn, now_);
     } else if (sat == Sat::Following) {
       SignalLink(dl, b0, b3, d.satMainRssi, mx, lh * 0.9f, lh);
@@ -2723,11 +2688,11 @@ void Ui::RepeaterSelf(const DongleState& d) {
     float y = ra.y + pad;
     const float x = ra.x + pad;
     lh::ui::DrawIcon(dl, Icon::Repeater, ImVec2(x + tlh / 2, y + tlh / 2), tlh, U32(kAccent));
-    TextAt(dl, ImVec2(x + tlh + fs * 0.45f, y), kAccent, RName(d.satId).c_str(), g_title);
+    TextAt(dl, ImVec2(x + tlh + fs * 0.45f, y), kAccent, RName(d.satId).c_str(), lh::ui::kTitleSize);
     y += tlh + fs * 0.5f;
     if (sat == Sat::Starting) WaitDots(dl, ImVec2(x, y + lh / 2), fs * 0.25f, kOff, now_);
     else dl->AddCircleFilled(ImVec2(x + fs * 0.3f, y + lh / 2), fs * 0.3f, U32(sc), 12);
-    TextAt(dl, ImVec2(x + fs * (sat == Sat::Starting ? 1.6f : 1.0f), y), sc, SatWord(sat), g_title);
+    TextAt(dl, ImVec2(x + fs * (sat == Sat::Starting ? 1.6f : 1.0f), y), sc, SatWord(sat), lh::ui::kTitleSize);
     y += tlh + fs * 0.5f;
     TextAt(dl, ImVec2(x, y), kMuted, TR("LED"));
     LedGlyph(dl, ImVec2(x + fs * 2.4f, y + lh / 2), lh, sat == Sat::Searching ? Led::Searching : Led::Following, now_, sat == Sat::Starting ? 0.35f : 1);
@@ -2824,7 +2789,7 @@ void Ui::PlacementPanel(bool tooFar) {
     if (i < 3) {
       char num[4];
       std::snprintf(num, sizeof num, "%d", i + 1);
-      TextAt(dl, ImVec2(a.x + fs * 0.6f, a.y + fs * 0.4f), kMuted, num, g_title);
+      TextAt(dl, ImVec2(a.x + fs * 0.6f, a.y + fs * 0.4f), kMuted, num, lh::ui::kTitleSize);
     }
     return std::make_pair(a, b);
   };
@@ -2865,7 +2830,7 @@ void Ui::PlacementPanel(bool tooFar) {
   }
   {   // the LED, live
     const auto [a, b] = tile(3, lw, kOff);
-    TextAt(dl, ImVec2(a.x + fs * 0.6f, a.y + fs * 0.4f), kMuted, TR("LED"), g_title);
+    TextAt(dl, ImVec2(a.x + fs * 0.6f, a.y + fs * 0.4f), kMuted, TR("LED"), lh::ui::kTitleSize);
     const float y1 = a.y + fs * 0.4f + tlh + fs * 0.7f, step = lh * 1.45f, x = a.x + fs * 0.8f;
     const float w = LedGlyph(dl, ImVec2(x, y1), lh * 1.2f, Led::Following, now_);
     TextAt(dl, ImVec2(x + w + fs * 0.8f, y1 - lh / 2), kGood, TR("Following"));
@@ -2981,10 +2946,10 @@ void Stripes(ImDrawList* dl, ImVec2 a, ImVec2 b, const ImVec4& c, float fill, fl
 void TileAt(ImDrawList* dl, ImVec2 a, ImVec2 b, const char* value, const char* label, const ImVec4& color) {
   const float fs = ImGui::GetFontSize();
   Card(dl, a, b, kOff, 0.35f);
-  ImGui::PushFont(g_huge);
+  ImGui::PushFont(nullptr, lh::ui::kLargeSize);
   const float big = ImGui::GetTextLineHeight();
   ImGui::PopFont();
-  TextAt(dl, ImVec2(a.x + fs * 0.7f, a.y + fs * 0.5f), color, value, g_huge);
+  TextAt(dl, ImVec2(a.x + fs * 0.7f, a.y + fs * 0.5f), color, value, lh::ui::kLargeSize);
   TextAt(dl, ImVec2(a.x + fs * 0.7f, a.y + fs * 0.5f + big + fs * 0.1f), kMuted, label);
 }
 
@@ -3069,15 +3034,15 @@ void Ui::Loadout(const DongleState& d, bool oldFw) {
     float y = a.y + pad;
     char num[4];
     std::snprintf(num, sizeof num, "%d", m);
-    TextAt(dl, ImVec2(a.x + pad, y), st == CardState::Running ? kGood : kText, num, g_title, alpha);
+    TextAt(dl, ImVec2(a.x + pad, y), st == CardState::Running ? kGood : kText, num, lh::ui::kTitleSize, alpha);
     if (const char* tag = ModeTag(m)) {
       const ImVec2 bs = BadgeSize(tag);
       Badge(dl, ImVec2(b.x - pad - bs.x, y + (tlh - bs.y) / 2), tag, kGood, alpha);
     }
     y += tlh;
-    TextAt(dl, ImVec2(a.x + pad, y), kText, ModeWord(m), nullptr, alpha);
+    TextAt(dl, ImVec2(a.x + pad, y), kText, ModeWord(m), 0.f, alpha);
     y += lh;
-    TextAt(dl, ImVec2(a.x + pad, y), kMuted, ModeUse(m), nullptr, alpha);
+    TextAt(dl, ImVec2(a.x + pad, y), kMuted, ModeUse(m), 0.f, alpha);
     y += lh + fs * 0.5f;
     CycleGlyph(dl, ImVec2(a.x + pad, y), ImVec2(b.x - pad, y + glyphH), m, st == CardState::Running ? float(std::fmod(now_, 1.0)) : -1.f, alpha);
     // footer: the state at the left, the pin at the right
@@ -3091,7 +3056,7 @@ void Ui::Loadout(const DongleState& d, bool oldFw) {
         const float r = fs * 0.3f, la = st == CardState::Running ? 1.f : 0.5f;
         if (st == CardState::Running && std::fmod(now_, 1.0) > 0.1) dl->AddCircleFilled(ImVec2(a.x + pad + r, cy), r * 1.8f, U32(kGood, 0.2f), 16);
         dl->AddCircleFilled(ImVec2(a.x + pad + r, cy), r, U32(kGood, la), 16);
-        TextAt(dl, ImVec2(a.x + pad + r * 2 + fs * 0.45f, cy - lh / 2), kGood, TR("ON"), nullptr, la);
+        TextAt(dl, ImVec2(a.x + pad + r * 2 + fs * 0.45f, cy - lh / 2), kGood, TR("ON"), 0.f, la);
       } else if (st == CardState::Switching) {
         WaitDots(dl, ImVec2(a.x + pad, cy), fs * 0.18f, kInfo, now_);
         TextAt(dl, ImVec2(a.x + pad + fs * 1.7f, cy - lh / 2), kInfo, TR("SWITCHING"));
@@ -3150,7 +3115,7 @@ void Ui::LiveCycle(const DongleState& d) {
   const float W = ImGui::GetContentRegionAvail().x, gap = fs * 0.8f;
   const ImVec2 p = ImGui::GetCursorScreenPos();
   const bool stale = !d.haveTiming || Now() - d.timingTime > 12;
-  ImGui::PushFont(g_huge);
+  ImGui::PushFont(nullptr, lh::ui::kLargeSize);
   const float big = ImGui::GetTextLineHeight();
   const float digits = ImGui::CalcTextSize("00000").x;   // (five digits fit)
   ImGui::PopFont();
@@ -3283,7 +3248,7 @@ void Ui::TimingDevices(const DongleState& d) {
     lh::ui::DrawIcon(dl, Icon::Tracker, ImVec2(xIcon + lh / 2, cy), lh, U32(s.active ? kText : kOff, s.active ? 0.85f : 0.6f));
     char num[8];
     std::snprintf(num, sizeof num, "%d", i);
-    TextAt(dl, ImVec2(xNum, cy - lh / 2), kMuted, num, nullptr, dim);
+    TextAt(dl, ImVec2(xNum, cy - lh / 2), kMuted, num, 0.f, dim);
     const std::string name = DeviceLabel(s);
     dl->PushClipRect(ImVec2(xName, y0), ImVec2(xName + nameW, y0 + rowH), true);
     TextAt(dl, ImVec2(xName, cy - lh / 2), s.active ? kText : kOff, name.c_str());

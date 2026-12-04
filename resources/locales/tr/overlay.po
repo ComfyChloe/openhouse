@@ -1022,6 +1022,15 @@ msgstr "İvme tahmini"
 msgid "Less lag on fast moves"
 msgstr "Hızlı hareketlerde daha az gecikme"
 
+#: apps/openhouse-overlay/ui.cpp:1553
+msgid "Show repeaters in SteamVR"
+msgstr "Repeater'ları SteamVR'da göster"
+
+#: apps/openhouse-overlay/ui.cpp:1553
+#: apps/openhouse-overlay/ui.cpp:1568
+msgid "Restart SteamVR after changing it"
+msgstr "Değiştirdikten sonra SteamVR'ı yeniden başlat"
+
 #: apps/openhouse-overlay/ui.cpp:1550
 msgid "Mixed basestations (experimental)"
 msgstr "Karışık base station'lar (deneysel)"
@@ -1065,10 +1074,6 @@ msgstr "Oda"
 #: apps/openhouse-overlay/ui.cpp:1563
 msgid "Use SteamVR's rooms"
 msgstr "SteamVR'ın odalarını kullan"
-
-#: apps/openhouse-overlay/ui.cpp:1563
-msgid "Restart SteamVR after changing it"
-msgstr "Değiştirdikten sonra SteamVR'ı yeniden başlat"
 
 #: apps/openhouse-overlay/ui.cpp:1595
 #, c-format
