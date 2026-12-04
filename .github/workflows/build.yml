@@ -230,13 +230,16 @@ jobs:
       - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y gcc-arm-none-eabi libnewlib-arm-none-eabi
+          sudo apt-get install -y gcc-arm-none-eabi libnewlib-arm-none-eabi python3-fonttools
       # The packages carry the images (scripts/stage-firmwares.py); this checks lhbs on the host.
       - name: Build and host test
         run: scripts/build-firmware.sh
       # The apps' board table has to match doorman/boards.
       - name: Board table
         run: python3 doorman/tools/boards.py check-cpp src/common/doorman_boards.hpp
+      # Every character the translations use has to be in the UI font its language is drawn with.
+      - name: UI fonts
+        run: python3 scripts/check-ui-fonts.py
       # Every image the packages carry: one zip per dongle board, the radios, lhbs.
       - name: Build the firmwares
         run: python3 scripts/stage-firmwares.py "$RUNNER_TEMP/stage"

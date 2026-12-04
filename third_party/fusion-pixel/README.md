@@ -12,4 +12,6 @@ The TTFs are checked in so ordinary builds work offline. After updating the cata
 python3 scripts/subset-ui-fonts.py /path/to/fusion-pixel-font-12px-monospaced-ttf-v2026.11.10.zip
 ```
 
+CI runs `scripts/check-ui-fonts.py`, which fails when a translation uses a character its subset doesn't have. Fusion Pixel doesn't have every character (`‹` for one), so if regenerating doesn't fix it, use another character in the translation.
+
 The subsets are renamed OpenHouse UI Pixel. The upstream OFL 1.1 license and component notices ship in [licenses](licenses/).

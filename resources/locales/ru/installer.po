@@ -143,12 +143,12 @@ msgstr "донгл не обнаружен после прошивки. Пере
 #: apps/openhouse-installer/ui.cpp:2271
 #: apps/openhouse-installer/ui.cpp:2308
 msgid "< Home"
-msgstr "‹ Главная"
+msgstr "< Главная"
 
 #: apps/openhouse-installer/ui.cpp:940
 #: apps/openhouse-installer/ui.cpp:947
 msgid "< Back"
-msgstr "‹ Назад"
+msgstr "< Назад"
 
 #: apps/openhouse-installer/ui.cpp:956
 msgid "openhouse installer"
