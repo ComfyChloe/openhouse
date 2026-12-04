@@ -287,7 +287,7 @@ msgstr "このフォルダーを使用"
 
 #: apps/openhouse-installer/ui.cpp:1129
 msgid "That isn't a SteamVR folder"
-msgstr "SteamVR のフォルダーを指定してください"
+msgstr "SteamVR のフォルダーではありません"
 
 #: apps/openhouse-installer/ui.cpp:1133
 msgid "Not now"
@@ -329,7 +329,7 @@ msgstr "操作を選択してください"
 
 #: apps/openhouse-installer/ui.cpp:1242
 msgid "SteamVR replaced the openhouse driver"
-msgstr "SteamVR によって openhouse ドライバーが置き換わりました"
+msgstr "SteamVR によって openhouse ドライバーが置き換えられました"
 
 #: apps/openhouse-installer/ui.cpp:1243
 #, c-format
@@ -404,7 +404,7 @@ msgstr "ファームウェアの\n書き込み・更新"
 
 #: apps/openhouse-installer/ui.cpp:1256
 msgid "For base stations, dongles, trackers and controllers"
-msgstr "ベースステーション、ドングル、トラッカーなど"
+msgstr "ベースステーション、ドングル、トラッカー、コントローラー"
 
 #: apps/openhouse-installer/ui.cpp:1257
 #: apps/openhouse-installer/ui.cpp:1649
@@ -451,19 +451,19 @@ msgstr "ドライバーを再インストール"
 
 #: apps/openhouse-installer/ui.cpp:1304
 msgid "Installing openhouse..."
-msgstr "openhouse をインストールしています..."
+msgstr "openhouse をインストールしています…"
 
 #: apps/openhouse-installer/ui.cpp:1304
 msgid "Updating openhouse..."
-msgstr "openhouse を更新しています..."
+msgstr "openhouse を更新しています…"
 
 #: apps/openhouse-installer/ui.cpp:1304
 msgid "Reinstalling openhouse..."
-msgstr "openhouse を再インストールしています..."
+msgstr "openhouse を再インストールしています…"
 
 #: apps/openhouse-installer/ui.cpp:1305
 msgid "Repairing openhouse..."
-msgstr "openhouse を修復しています..."
+msgstr "openhouse を修復しています…"
 
 #: apps/openhouse-installer/ui.cpp:1306
 msgid "openhouse has been installed"
@@ -521,7 +521,7 @@ msgstr "アンインストールに失敗しました"
 
 #: apps/openhouse-installer/ui.cpp:1339
 msgid "Uninstalling openhouse..."
-msgstr "openhouse をアンインストールしています..."
+msgstr "openhouse をアンインストールしています…"
 
 #: apps/openhouse-installer/ui.cpp:1350
 msgid "Driver not found next to the installer. Extract the whole package first"
@@ -609,7 +609,7 @@ msgstr "Doorman の無線ファームウェアが導入済みで、Doorman ド�
 
 #: apps/openhouse-installer/ui.cpp:1497
 msgid "Install or Update Firmware"
-msgstr "ファームウェア書き込み・更新"
+msgstr "ファームウェアの書き込み・更新"
 
 #: apps/openhouse-installer/ui.cpp:1499
 #: apps/openhouse-installer/ui.cpp:1615
@@ -644,7 +644,7 @@ msgstr "設定から種類を判定できません"
 #: apps/openhouse-installer/ui.cpp:1542
 #, c-format
 msgid "couldn't read its config: %s"
-msgstr "設定を読み取れませんでした: %s"
+msgstr "設定を読み取れませんでした：%s"
 
 #: apps/openhouse-installer/ui.cpp:1553
 #: apps/openhouse-installer/ui.cpp:2491
@@ -912,7 +912,7 @@ msgstr "書き込み中"
 
 #: apps/openhouse-installer/ui.cpp:1899
 msgid "Verifying:"
-msgstr "書き込み結果の確認"
+msgstr "書き込み検証中:"
 
 #: apps/openhouse-installer/ui.cpp:1901
 msgid "Hold the button again and plug the power cable back in"
@@ -1021,7 +1021,7 @@ msgstr "その他のドングル"
 
 #: apps/openhouse-installer/ui.cpp:2071
 msgid "Generic and community-added dongles for nRF52840 and nRF52833. Not all dongles are tested"
-msgstr "nRF52840 および nRF52833 向けの汎用・コミュニティ追加ドングル。すべてのドングルが動作確認済みではありません"
+msgstr "nRF52840 / nRF52833 向けの汎用・コミュニティ追加ドングル。すべてのドングルの動作確認を行っているわけではありません"
 
 #: apps/openhouse-installer/ui.cpp:2115
 msgid "Chip"
@@ -1055,9 +1055,7 @@ msgstr "Valve Index 専用です！"
 msgid ""
 "It can brick any headset other than the Valve Index.\n"
 "Do not use it if you are not certain you want to flash your Index, or if you use a wired headset other than the Index!"
-msgstr ""
-"Valve Index 以外のヘッドセットは故障する可能性があります。\n"
-"Index に書き込むか確信がない場合や、Index 以外の有線ヘッドセットを使っている場合は使用しないでください！"
+msgstr "Valve Index 以外のヘッドセットに使うと、故障する恐れがあります。\nIndex に書き込める確信がない場合や、Index 以外の有線ヘッドセットを使っている場合は使用しないでください！"
 
 #: apps/openhouse-installer/ui.cpp:2152
 msgid "I understand, this is a Valve Index"
@@ -1173,7 +1171,7 @@ msgstr "Index に書き込みますか？"
 
 #: apps/openhouse-installer/ui.cpp:2342
 msgid "This is only for the Valve Index, not for any other headset."
-msgstr "これは Valve Index 専用であり、他のヘッドセット用ではありません。"
+msgstr "Valve Index 専用です。ほかのヘッドセットには使用できません。"
 
 #: apps/openhouse-installer/ui.cpp:2344
 msgid "The radio gets SteamVR's firmware back. If it's interrupted, just do it again. Continue?"
@@ -1181,7 +1179,7 @@ msgstr "無線モジュールを SteamVR のファームウェアに戻します
 
 #: apps/openhouse-installer/ui.cpp:2346
 msgid "Don't use it on other headsets: it can brick them"
-msgstr "他のヘッドセットには使用しないでください。故障する可能性があります"
+msgstr "他のヘッドセットには使用しないでください。故障する恐れがあります"
 
 #: apps/openhouse-installer/ui.cpp:2347
 msgid "SteamVR can't turn base stations on and off through the headset afterwards."
@@ -1207,7 +1205,7 @@ msgstr "%s の SlimeVR ドングルを読み取り中…"
 #: apps/openhouse-installer/ui.cpp:2378
 #, c-format
 msgid "SlimeVR receiver (%s): put into DFU mode and flash"
-msgstr "SlimeVR ドングル (%s): DFU モードにして書き込む"
+msgstr "SlimeVR ドングル (%s)：DFU モードにして書き込む"
 
 #: apps/openhouse-installer/ui.cpp:2403
 msgid "Rebooting into DFU mode"
@@ -1322,7 +1320,7 @@ msgstr "更新済み（電源オフ）"
 
 #: apps/openhouse-installer/ui.cpp:2740
 msgid "Failed. Connect it with a cable and flash it from Install or Update Firmware"
-msgstr "失敗しました。ケーブルで接続し、「ファームウェアのインストールまたは更新」から書き込んでください"
+msgstr "失敗しました。ケーブルで接続し、「ファームウェアの書き込み・更新」から書き込んでください"
 
 #: apps/openhouse-installer/ui.cpp:2750
 msgid "Updating the radio"
@@ -1335,7 +1333,7 @@ msgstr "新しいファームウェアで再起動しませんでした"
 
 #: apps/openhouse-installer/ui.cpp:2759
 msgid "Failed. Power cycle the headset and try again from Install or Update Firmware > Doorman > Valve Index"
-msgstr "失敗しました。ヘッドセットの電源を入れ直し、「ファームウェアのインストールまたは更新 > Doorman > Valve Index」から再試行してください"
+msgstr "失敗しました。ヘッドセットの電源を入れ直し、「ファームウェアの書き込み・更新 > Doorman > Valve Index」から再試行してください"
 
 #: apps/openhouse-installer/ui.cpp:2760
 msgid "the radio wasn't updated"
@@ -1343,7 +1341,7 @@ msgstr "無線モジュールを更新できませんでした"
 
 #: apps/openhouse-installer/ui.cpp:2764
 msgid "Its firmware is too old to update here: use Install or Update Firmware > Doorman"
-msgstr "ファームウェアが古いためここでは更新できません。「ファームウェアのインストールまたは更新 > Doorman」から更新してください"
+msgstr "ファームウェアが古いためここでは更新できません。「ファームウェアの書き込み・更新 > Doorman」から更新してください"
 
 #: apps/openhouse-installer/ui.cpp:2765
 #: apps/openhouse-installer/ui.cpp:2768
@@ -1383,7 +1381,7 @@ msgstr "電源オフ、要更新（無線ファーム %08X）：電源を入れ�
 
 #: apps/openhouse-installer/ui.cpp:2867
 msgid "Off: turn it on"
-msgstr "電源を入れてください"
+msgstr "電源オフ：電源を入れてください"
 
 #: apps/openhouse-installer/ui.cpp:2870
 msgid "Its firmware isn't in this installer's firmwares folder"
@@ -1414,7 +1412,7 @@ msgstr "更新処理が完了しました"
 
 #: apps/openhouse-installer/ui.cpp:2909
 msgid "This dongle's firmware is too old to update here: use Install or Update Firmware > Doorman"
-msgstr "このドングルのファームウェアが古いためここでは更新できません。「ファームウェアのインストールまたは更新 > Doorman」から更新してください"
+msgstr "このドングルのファームウェアが古いためここでは更新できません。「ファームウェアの書き込み・更新 > Doorman」から更新してください"
 
 #: apps/openhouse-installer/ui.cpp:2916
 msgid "Everything on this dongle is up to date"
