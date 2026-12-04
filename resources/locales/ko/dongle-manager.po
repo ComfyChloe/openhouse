@@ -137,12 +137,12 @@ msgstr "약함"
 #: apps/doorman-dongle-manager/ui.cpp:199
 #, c-format
 msgid "%u h %02u min"
-msgstr ""
+msgstr "%u시간 %02u분"
 
 #: apps/doorman-dongle-manager/ui.cpp:200
 #, c-format
 msgid "%u min %02u s"
-msgstr ""
+msgstr "%u분 %02u초"
 
 #: apps/doorman-dongle-manager/ui.cpp:313
 msgid "Unknown device"
@@ -323,17 +323,17 @@ msgstr "응답 %d B"
 #: apps/doorman-dongle-manager/ui.cpp:673
 #, c-format
 msgid " (large, normally %d)"
-msgstr ""
+msgstr " (큼, 평소 %d)"
 
 #: apps/doorman-dongle-manager/ui.cpp:674
 #, c-format
 msgid "  |  cycle %.1f ms"
-msgstr ""
+msgstr "  |  사이클 %.1f ms"
 
 #: apps/doorman-dongle-manager/ui.cpp:675
 #, c-format
 msgid "  |  saturation %d %%"
-msgstr ""
+msgstr "  |  포화도 %d %%"
 
 #: apps/doorman-dongle-manager/ui.cpp:686
 msgid "Link full: move some devices to a second dongle"
@@ -381,11 +381,11 @@ msgstr "드라이버에서"
 
 #: apps/doorman-dongle-manager/ui.cpp:793
 msgid "from firmware"
-msgstr ""
+msgstr "펌웨어에서"
 
 #: apps/doorman-dongle-manager/ui.cpp:794
 msgid "from config"
-msgstr ""
+msgstr "설정에서"
 
 #: apps/doorman-dongle-manager/ui.cpp:801
 #, c-format
@@ -590,19 +590,19 @@ msgstr "settings.json을 저장할 수 없습니다: %s"
 
 #: apps/doorman-dongle-manager/ui.cpp:1049
 msgid "Clean"
-msgstr ""
+msgstr "깨끗함"
 
 #: apps/doorman-dongle-manager/ui.cpp:1049
 msgid "Fair"
-msgstr ""
+msgstr "보통"
 
 #: apps/doorman-dongle-manager/ui.cpp:1050
 msgid "Busy"
-msgstr ""
+msgstr "혼잡"
 
 #: apps/doorman-dongle-manager/ui.cpp:1050
 msgid "Crowded"
-msgstr ""
+msgstr "매우 혼잡"
 
 #: apps/doorman-dongle-manager/ui.cpp:1055
 #, c-format
@@ -665,11 +665,11 @@ msgstr "펌웨어 0x%04X는 채널을 제한할 수 없습니다. 업데이트�
 
 #: apps/doorman-dongle-manager/ui.cpp:1168
 msgid "blk"
-msgstr ""
+msgstr "차단"
 
 #: apps/doorman-dongle-manager/ui.cpp:1169
 msgid "out"
-msgstr ""
+msgstr "외부"
 
 #: apps/doorman-dongle-manager/ui.cpp:1170
 #: apps/doorman-dongle-manager/ui.cpp:1171
@@ -716,11 +716,11 @@ msgstr "\n동글 RF: %s (최대 %d dBm, 평균 %d dBm, 사용률 %d%%)"
 
 #: apps/doorman-dongle-manager/ui.cpp:1199
 msgid "\nClick to block"
-msgstr "\n클릭하여 차단"
+msgstr "\n클릭해 차단"
 
 #: apps/doorman-dongle-manager/ui.cpp:1199
 msgid "\nClick to allow"
-msgstr "\n클릭하여 허용"
+msgstr "\n클릭해 허용"
 
 #: apps/doorman-dongle-manager/ui.cpp:1206
 #: apps/doorman-dongle-manager/ui.cpp:1498
@@ -938,7 +938,7 @@ msgstr "평균 %.1f%%, 최대 %d%%"
 #: apps/doorman-dongle-manager/ui.cpp:1441
 #, c-format
 msgid "%ux (%u s)"
-msgstr ""
+msgstr "%u회 (%u초)"
 
 #: apps/doorman-dongle-manager/ui.cpp:1442
 #, c-format
@@ -1272,7 +1272,7 @@ msgstr "%s\n마지막 응답 %s\n요청 %.0f/s\n응답 %.0f/s\n수신 %.0f/s%s%s
 #: apps/doorman-dongle-manager/ui.cpp:2560
 #, c-format
 msgid "\nJoined on its own\nHears the main at %d dBm\nHeard at %d dBm%s"
-msgstr "\n스스로 참여함\n메인 수신 강도 %d dBm\n메인에서 들리는 강도 %d dBm%s"
+msgstr "\n스스로 참여함\n리시버의 메인 수신 강도 %d dBm\n메인의 리시버 수신 강도 %d dBm%s"
 
 #: apps/doorman-dongle-manager/ui.cpp:2562
 msgid "\nNot helping: it hears too little of the devices. Move it"
@@ -1324,7 +1324,7 @@ msgstr "메인 단독"
 
 #: apps/doorman-dongle-manager/ui.cpp:2689
 msgid "still lost"
-msgstr "여전히 손실"
+msgstr "여전히 손실됨"
 
 #: apps/doorman-dongle-manager/ui.cpp:2693
 #, c-format
@@ -1411,7 +1411,7 @@ msgstr "%u us"
 
 #: apps/doorman-dongle-manager/ui.cpp:2999
 msgid "join"
-msgstr ""
+msgstr "참여"
 
 #: apps/doorman-dongle-manager/ui.cpp:3034
 msgid "timing modes"
@@ -1468,11 +1468,11 @@ msgstr "실시간 사이클"
 
 #: apps/doorman-dongle-manager/ui.cpp:3196
 msgid "cycles/s"
-msgstr "사이클/s"
+msgstr "초당 사이클"
 
 #: apps/doorman-dongle-manager/ui.cpp:3198
 msgid "ms"
-msgstr ""
+msgstr "ms"
 
 #: apps/doorman-dongle-manager/ui.cpp:3212
 #, c-format
@@ -1542,19 +1542,19 @@ msgstr "타이밍은 메인에서 설정합니다."
 #: apps/doorman-dongle-manager/ui.cpp:3409
 #, c-format
 msgid "%d (%s%s%s)"
-msgstr ""
+msgstr "%d (%s%s%s)"
 
 #: apps/doorman-dongle-manager/ui.cpp:3410
 msgid ", bank A"
-msgstr ""
+msgstr ", 뱅크 A"
 
 #: apps/doorman-dongle-manager/ui.cpp:3410
 msgid ", bank B"
-msgstr ""
+msgstr ", 뱅크 B"
 
 #: apps/doorman-dongle-manager/ui.cpp:3411
 msgid ", watchdog"
-msgstr ""
+msgstr ", 워치독"
 
 #: apps/doorman-dongle-manager/ui.cpp:3413
 msgid "Up for"
@@ -1574,11 +1574,11 @@ msgstr "리셋 핀"
 
 #: apps/doorman-dongle-manager/ui.cpp:3415
 msgid "software"
-msgstr ""
+msgstr "소프트웨어"
 
 #: apps/doorman-dongle-manager/ui.cpp:3415
 msgid "watchdog"
-msgstr ""
+msgstr "워치독"
 
 #: apps/doorman-dongle-manager/ui.cpp:3417
 msgid "Join requests heard"
