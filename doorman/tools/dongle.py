@@ -195,7 +195,7 @@ def board_name(board_id, softdevice):
 def bank_update(folder):
     """Self-update of a two-bank board (dongle-fw/src/banks.h): no bootloader, no reset pin."""
     import zlib
-    h = open_dev()
+    h = open_dev(prefix="Doorman Dongle")
     st, d = cmd(h, 0x01)
     if d[59] not in (1, 2): sys.exit("older firmware without banks: update it through its bootloader (flash)")
     running = "a" if d[59] == 1 else "b"
