@@ -26,6 +26,7 @@
 #include <thread>
 #include "common/crash_log.hpp"
 #include "common/desktop_identity.hpp"
+#include "common/ui_fonts.hpp"
 #include "common/ui_scale.hpp"
 #include "driver_check.hpp"
 #include <cstdlib>
@@ -121,6 +122,7 @@ int RunDesktop() {
   GLFWimage icon{kLogoSize, kLogoSize, const_cast<unsigned char*>(kLogoRgba)};
   glfwSetWindowIcon(window, 1, &icon);
   ImGui::CreateContext();
+  lh::ui::AppFonts fonts;
   Ui::SetUpImGui(activeScale);
   ImGui_ImplGlfw_InitForOpenGL(window, true);
   ImGui_ImplOpenGL2_Init();
@@ -165,6 +167,7 @@ int RunDesktop() {
     ui.Poll(glfwGetTime());
     ImGui_ImplOpenGL2_NewFrame();
     ImGui_ImplGlfw_NewFrame();
+    fonts.Apply();
     ImGui::NewFrame();
     if (!snapshot && lh::ui::HandleScaleShortcuts(scaleChoice, activeScale, kBaseW, kBaseH, window)) {
       scaleDirty = true;
@@ -266,6 +269,7 @@ int RunOverlay() {
     return 1;
   }
   ImGui::CreateContext();
+  lh::ui::AppFonts fonts;
   Ui::SetUpImGui(2);
   ImGuiIO& io = ImGui::GetIO();
   io.DisplaySize = ImVec2(float(kTextureWidth), float(kTextureHeight));
@@ -386,6 +390,7 @@ int RunOverlay() {
     io.DeltaTime = std::max(1e-4f, std::chrono::duration<float>(now - last).count());
     last = now;
     ImGui_ImplOpenGL2_NewFrame();
+    fonts.Apply();
     ImGui::NewFrame();
     ui.Draw(float(kTextureWidth), float(kTextureHeight));
     ImGui::Render();
