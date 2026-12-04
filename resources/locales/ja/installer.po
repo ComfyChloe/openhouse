@@ -1381,7 +1381,7 @@ msgstr "電源オフ、要更新（無線ファーム %08X）：電源を入れ�
 
 #: apps/openhouse-installer/ui.cpp:2894
 msgid "Off: turn it on"
-msgstr "電源を入れてください"
+msgstr "電源オフ：電源を入れてください"
 
 #: apps/openhouse-installer/ui.cpp:2897
 msgid "Its firmware isn't in this installer's firmwares folder"

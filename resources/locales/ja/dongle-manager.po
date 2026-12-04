@@ -15,7 +15,7 @@ msgstr "ドングルにこの名前を設定できませんでした"
 
 #: apps/doorman-dongle-manager/dongle.cpp:825
 msgid "the repeater didn't answer (update its firmware by cable once)"
-msgstr "リピーターから応答がありません。まず USB ケーブルでファームウェアを一度更新してください"
+msgstr "リピーターから応答がありません。まず USB ケーブルで繋いでファームウェアを一度更新してください"
 
 #: apps/doorman-dongle-manager/dongle.cpp:852
 msgid "the new firmware didn't check out; it keeps its firmware"
@@ -23,7 +23,7 @@ msgstr "新しいファームウェアを検証できませんでした。リピ
 
 #: apps/doorman-dongle-manager/dongle.cpp:853
 msgid "Done: the repeater restarts with the new firmware"
-msgstr "更新が完了しました。リピーターは新しいファームウェアで再起動します"
+msgstr "更新が完了しました。リピーターが新しいファームウェアで再起動します"
 
 #: apps/doorman-dongle-manager/dongle.cpp:923
 #: apps/doorman-dongle-manager/dongle.cpp:935
@@ -72,7 +72,7 @@ msgstr "新しいファームウェアを検証できませんでした"
 
 #: apps/doorman-dongle-manager/dongle.cpp:1254
 msgid "Done: the dongle restarts with the new firmware"
-msgstr "更新が完了しました。ドングルは新しいファームウェアで再起動します"
+msgstr "更新が完了しました。ドングルが新しいファームウェアで再起動します"
 
 #: apps/doorman-dongle-manager/dongle.cpp:1280
 msgid "the device didn't answer (is it on?)"
@@ -691,17 +691,17 @@ msgstr "統計をリセット"
 
 #: apps/doorman-dongle-manager/ui.cpp:1237
 msgid "Block high-loss"
-msgstr "高ロスをブロック"
+msgstr "高損失をブロック"
 
 #: apps/doorman-dongle-manager/ui.cpp:1242
 msgid "No channel is over the loss cutoff"
-msgstr "ロス上限を超えるチャンネルはありません"
+msgstr "損失上限を超えるチャンネルはありません"
 
 #: apps/doorman-dongle-manager/ui.cpp:1246
 #, c-format
 msgid "Blocked %d high-loss channel (%d/%d allowed)"
 msgid_plural "Blocked %d high-loss channels (%d/%d allowed)"
-msgstr[0] "高ロスチャンネルを %d 個ブロックしました（%d/%d 許可）"
+msgstr[0] "高損失チャンネルを %d 個ブロックしました（%d/%d 許可）"
 msgstr[1] ""
 
 #: apps/doorman-dongle-manager/ui.cpp:1255
@@ -728,7 +728,7 @@ msgstr "ハイブリッド（RF + 損失）"
 
 #: apps/doorman-dongle-manager/ui.cpp:1294
 msgid "Tracking loss only"
-msgstr "トラッキングロスのみ"
+msgstr "トラッキング損失のみ"
 
 #: apps/doorman-dongle-manager/ui.cpp:1296
 msgid "Continuous RF scan"
@@ -753,7 +753,7 @@ msgstr "デバイス未接続：トラッカーの電源を入れるか、RF モ
 
 #: apps/doorman-dongle-manager/ui.cpp:1315
 msgid "Start a scan, then see each channel's summary"
-msgstr "スキャンを開始すると、各チャンネルのサマリーが表示されます"
+msgstr "スキャンを開始すると、各チャンネルの概要が表示されます"
 
 #: apps/doorman-dongle-manager/ui.cpp:1317
 msgid "Last debug scan ready below."
@@ -762,7 +762,7 @@ msgstr "前回のデバッグスキャン結果を下に表示しています。
 #: apps/doorman-dongle-manager/ui.cpp:1340
 #, c-format
 msgid "Diagnostic summary (%d s, %d RF passes, %d s tracking): %d Clean, %d Fair, %d Busy, %d Crowded"
-msgstr "診断サマリー（%d 秒、RF スキャン %d 回、トラッキング %d 秒）：良好 %d、普通 %d、混雑 %d、過密 %d"
+msgstr "診断概要（%d 秒、RF スキャン %d 回、トラッキング %d 秒）：良好 %d、普通 %d、混雑 %d、過密 %d"
 
 #: apps/doorman-dongle-manager/ui.cpp:1343
 msgid "Auto-block recommended"
@@ -779,11 +779,11 @@ msgstr "診断の推奨設定を適用しました（%d/%d 許可、%d ブロッ
 
 #: apps/doorman-dongle-manager/ui.cpp:1358
 msgid "Copy summary"
-msgstr "サマリーをコピー"
+msgstr "概要をコピー"
 
 #: apps/doorman-dongle-manager/ui.cpp:1380
 msgid "Diagnostic summary copied to clipboard"
-msgstr "診断サマリーをクリップボードにコピーしました"
+msgstr "診断概要をクリップボードにコピーしました"
 
 #: apps/doorman-dongle-manager/ui.cpp:1383
 msgid "Sort: Worst first"
@@ -795,7 +795,7 @@ msgstr "並び替え：MHz 順"
 
 #: apps/doorman-dongle-manager/ui.cpp:1387
 msgid "Clear summary"
-msgstr "サマリーをクリア"
+msgstr "概要をクリア"
 
 #: apps/doorman-dongle-manager/ui.cpp:1405
 msgid "Wi-Fi"
@@ -807,7 +807,7 @@ msgstr "RF 混雑度"
 
 #: apps/doorman-dongle-manager/ui.cpp:1407
 msgid "Real loss"
-msgstr "実測ロス"
+msgstr "実測損失"
 
 #: apps/doorman-dongle-manager/ui.cpp:1408
 msgid "Auto-drops"
@@ -892,11 +892,11 @@ msgstr "ファームウェアの自動除外を再開しました"
 
 #: apps/doorman-dongle-manager/ui.cpp:1497
 msgid "Use clean-channel baseline (25th percentile instead of median)"
-msgstr "ロスの少ないチャンネルを基準にする（中央値ではなく 25 パーセンタイル）"
+msgstr "損失の少ないチャンネルを基準にする（中央値ではなく 25 パーセンタイル）"
 
 #: apps/doorman-dongle-manager/ui.cpp:1498
 msgid "Clean-channel 25th-pct baseline enabled"
-msgstr "ロスの少ないチャンネルを基準にしました（25 パーセンタイル）"
+msgstr "損失の少ないチャンネルを基準にしました（25 パーセンタイル）"
 
 #: apps/doorman-dongle-manager/ui.cpp:1498
 msgid "Median baseline restored"
@@ -936,7 +936,7 @@ msgstr "最小有効チャンネル数を %d に設定しました"
 
 #: apps/doorman-dongle-manager/ui.cpp:1526
 msgid "All-band loss cutoff (occlusion guard)"
-msgstr "全帯域ロスカットオフ（遮蔽ガード）"
+msgstr "全帯域損失カットオフ（遮蔽ガード）"
 
 #: apps/doorman-dongle-manager/ui.cpp:1529
 #, c-format
@@ -1425,7 +1425,7 @@ msgstr "信号"
 #: apps/doorman-dongle-manager/ui.cpp:3306
 #, c-format
 msgid "Loss %.1f %%"
-msgstr "ロス %.1f %%"
+msgstr "損失 %.1f %%"
 
 #: apps/doorman-dongle-manager/ui.cpp:3311
 #, c-format
