@@ -854,6 +854,10 @@ static int auto_may_listen(int n)
    Dongles find each other with a 22 ms listen every SYNC_DISCOVER_MS while on their own. While a dongle uses
    repeaters it runs on its own (their NEEDs move its cycle). */
 #define TX_ADDR_US     64u             /* TXEN to the packet's ADDRESS: 40 ramp-up + 24 */
+/* One probe before JOIN: 60 us tail, 172 us NEED (10 wanted), 300 us for a 31-byte SREP with
+   turnaround and processing, 60 us for a late setup (including 20 us to arm), and 560 us for
+   a POLL that ran past its slot. need_round still skips a probe if the last answer runs too late. */
+#define SAT_PROBE_US  1152u
 #define SYNC_EVERY       8u
 #define SYNC_DISCOVER_MS 5000u
 #define SYNC_RETRY_MS     500u
@@ -993,8 +997,12 @@ static int sy_discover_due(int n)
 static uint32_t sy_discover_us(void)
 {
   if (sy_mode != SY_FOLLOW) return SYNC_LISTEN_US;
-  /* The leader may have lengthened the cycle in the beacon we missed. */
-  const uint32_t listen = SYNC_EVERY * (sy_period() + SYNC_PERIOD_GROWTH_US) + SYNC_RX_GUARD_US;
+  /* A missed JOIN can announce the full probe reserve at once. */
+  const uint32_t stale = sy_period();
+  const uint32_t probe_period = stale - sy_r8 * 8u + SAT_PROBE_US;
+  uint32_t period = stale + SYNC_PERIOD_GROWTH_US;
+  if (period < probe_period) period = probe_period;
+  const uint32_t listen = SYNC_EVERY * period + SYNC_RX_GUARD_US;
   return listen < SYNC_RECOVER_MAX_US ? listen : SYNC_RECOVER_MAX_US;
 }
 
@@ -1331,6 +1339,7 @@ static void hop_cycle_start(void)
 #define SAT_TAIL_US    60u             /* kept free before the next cycle's first POLL */
 #define SAT_PROC_US    40u             /* to take an SREP's records */
 #define SAT_JOIN_US    700u            /* the join window */
+#define SAT_MIN_SREP (DML_SREP_HDR + DML_SLOTS + 2 + DML_RESP_HDR + 8)   /* one short answer with RSSIs */
 /* RADIO END events so far (TIMER2 counts them) */
 static uint32_t end_count(void) { NRF_TIMER2->TASKS_CAPTURE[0] = 1; return NRF_TIMER2->CC[0]; }
 /* ---- main side ---- */
@@ -1450,6 +1459,9 @@ static uint16_t sat_listen(uint32_t missed)
 static uint16_t need_one(uint8_t sid, uint16_t want, uint16_t listen, uint32_t target, uint32_t t_next, uint32_t t_lim, int cmd)
 {
   satst_t *st = &sats[sid];
+  /* An absent repeater must answer its probe even if every direct answer got through. */
+  const uint16_t wanted = want;
+  if (sy_in && !want && !cmd && sat_absent(sid)) want = (uint16_t)(listen & -listen);
   /* At least 20 us ahead, so the compare starts it (unless building the NEED takes more than 10 us). */
   const uint32_t soon = us_time() + 20;
   if ((int32_t)(target - soon) < 0) target = soon;
@@ -1462,7 +1474,10 @@ static uint16_t need_one(uint8_t sid, uint16_t want, uint16_t listen, uint32_t t
   /* No room for a useful SREP (one small answer; that's 260 us of room, more than the SAT_WAIT_US the main waits
      for one): the NEED still goes out (it carries the next cycle's timing), asking for nothing. */
   if (cmd && cap < DML_SREP_HDR + DML_SLOTS + 3 + DML_CMD_MAX) { cmd = 0; len -= 2 + rc_len; }   /* next cycle */
-  if (cap < DML_SREP_HDR + DML_SLOTS + 2 + DML_RESP_HDR + 8) { want = 0; len = DML_NEED_HDR + (cmd ? 2 + rc_len : 0); if (!cmd) cap = 0; }
+  if (cap < SAT_MIN_SREP) { want = 0; len = DML_NEED_HDR + (cmd ? 2 + rc_len : 0); if (!cmd) cap = 0; }
+  /* A probe that ran out of room must still keep JOIN clear. */
+  if (sy_in && !want && !cmd && sat_absent(sid) &&
+      (int32_t)(t_lim - target) < (int32_t)(HX_RAMP_US + 4u * (9u + DML_NEED_HDR))) return 0;
   uint8_t *p = hx_buf + 1;
   uint32_t to_next = t_next - (target + TX_ADDR_US);
   const uint8_t late = (int32_t)to_next <= 0 || to_next > 0xFFFFu;   /* this cycle overran: no next start to announce */
@@ -1483,6 +1498,7 @@ static uint16_t need_one(uint8_t sid, uint16_t want, uint16_t listen, uint32_t t
   const uint8_t *r = hx_buf + 1;
   if (n < DML_SREP_HDR || r[0] != DML_SREP || r[1] != sid || r[2] != cycle) { if (st->quiet < 0xFFFF) st->quiet++; return 0; }
   st->quiet = 0; st->sreps++; st->last_ms = ms_ticks; sat_rssi_add(sid, (uint8_t)NRF_RADIO->RSSISAMPLE);
+  want &= wanted;                                          /* the probe only checks presence */
   const uint16_t heard = (uint16_t)(r[3] | r[4] << 8);
   int q = DML_SREP_HDR;
   for (uint8_t i = 0; i < DML_SLOTS; i++) if ((heard >> i) & 1) { rly[i].rssi = q < n ? r[q] : 0; q++; }
@@ -1527,15 +1543,19 @@ static int need_round(uint16_t want, uint16_t listen, uint32_t target, uint32_t 
      its interval), its window is kept free first. */
   const int join_force = ms_ticks - last_join_ms >= 40 || sy_in;   /* in step: the window is every one's */
   const uint32_t t_lim = t_next - SAT_TAIL_US - (join_force ? SAT_JOIN_US : 0u);
-  const uint32_t last_start = t_lim - (uint32_t)popc(sat_on) * SAT_NEED_US;   /* latest start that fits all NEEDs */
+  uint8_t ask = 0;
+  for (uint8_t sid = 0; sid < DML_SAT_MAX; sid++) {
+    /* Stagger absent repeaters in step. Walk the phase so a late POLL on the same hop cannot block every probe. */
+    const int phase = sy_in ? cycle / SAT_ABSENT_EVERY + sid * (SAT_ABSENT_EVERY / DML_SAT_MAX) : 0;
+    const int probe = cycle % SAT_ABSENT_EVERY == phase % SAT_ABSENT_EVERY;
+    if (((sat_on >> sid) & 1 && (!sat_absent(sid) || probe)) || (rc_state == 1 && rc_sid == sid))
+      ask |= (uint8_t)(1u << sid);
+  }
+  const uint8_t scheduled = sy_in ? ask : sat_on;
+  const uint32_t last_start = t_lim - (uint32_t)popc(scheduled) * SAT_NEED_US;  /* latest start that fits all NEEDs */
   /* The NEEDs were pushed back to wait out a late answer from the last slot and no longer fit: none this
      cycle, rather than send over that answer. */
   const int skip = (int32_t)(target - last_start) > 0 && (int32_t)(target - t_plan) > 0;
-  uint8_t ask = 0;
-  for (uint8_t sid = 0; sid < DML_SAT_MAX; sid++)
-    /* absent: every 16th cycle (relaying); a waiting command's repeater: every cycle */
-    if (((sat_on >> sid) & 1 && !(sat_absent(sid) && (cycle % SAT_ABSENT_EVERY))) || (rc_state == 1 && rc_sid == sid))
-      ask |= (uint8_t)(1u << sid);
   for (uint8_t sid = 0; sid < DML_SAT_MAX && !skip; sid++) {
     if (!((ask >> sid) & 1)) continue;
     const uint32_t later = (uint32_t)popc(ask >> (sid + 1)) * SAT_NEED_US;   /* room for the NEEDs after this one */
@@ -2156,6 +2176,7 @@ void link_poll(void)
     uint32_t r = sat_on && ru_on ? sat_reserve() : 0u;
     if (rc_state == 1 && r < RC_RESERVE_US) r = RC_RESERVE_US;   /* a relayed command's reply (before the window: */
     if (r) r += SAT_JOIN_US - SAT_TAIL_US;                       /* in step the NEEDs end ahead of it too) */
+    else if (sat_on && ru_on) r = SAT_PROBE_US;               /* all absent: one short probe before JOIN */
     r = (r + 7u) / 8u;
     sy_need_r8 = (uint8_t)(r > 255u ? 255u : r);
   }
