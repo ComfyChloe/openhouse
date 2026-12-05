@@ -784,7 +784,13 @@ bool FlashNekoVrRadios(Job& j, const std::vector<NekoVrRadio>& radios, bool rest
       // Ours has another serial in its bootloader: the one that comes up on this hub port, whatever else appears.
       serial.clear();
       status(0, TR("Rebooting into DFU mode"));
-      if (!RebootToBootloader(r.dongle)) error = TR("couldn't open the dongle, close SteamVR and doorman-dongle-manager");
+      // Its HID path as it is now: on Linux the hidraw node can change while earlier radios are flashed.
+      const auto radios = FindNekoVrRadios();
+      const auto now = std::find_if(radios.begin(), radios.end(), [&](const NekoVrRadio& n) {
+        return n.hub == r.hub && n.port == r.port && n.state == NekoVrRadio::State::Doorman;
+      });
+      if (now == radios.end()) error = TR("it isn't on Doorman any more: unplug the receiver, plug it back in and try again");
+      else if (!RebootToBootloader(now->dongle)) error = TR("couldn't open the dongle, close SteamVR and doorman-dongle-manager");
       for (int t = 0; t < 60 && error.empty() && serial.empty(); ++t) {
         std::this_thread::sleep_for(std::chrono::milliseconds(250));
         for (const auto& now : FindNekoVrRadios())
@@ -2422,8 +2428,8 @@ void Ui::DonglePage() {
         for (const bool restore : {false, true}) {
           if (!restore && indexRestoreOnly_) continue;
           std::vector<NekoVrRadio> pick;
-          for (const auto& r : board)
-            if (wanted(r, restore)) pick.push_back(r);
+          for (const auto& r : board)   // Restore all leaves bootloader radios out: most still hold NekoVR's app
+            if (wanted(r, restore) && !(restore && r.state == NekoVrRadio::State::Bootloader)) pick.push_back(r);
           ImGui::BeginDisabled(pick.empty());
           if (BigButton(restore ? TR("Restore all") : TR("Flash all"), fs * 12)) ask(pick, restore);
           ImGui::EndDisabled();

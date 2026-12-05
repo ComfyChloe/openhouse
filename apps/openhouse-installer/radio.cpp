@@ -968,7 +968,9 @@ std::vector<NekoVrRadio> FindNekoVrRadios(const std::vector<std::string>& stock,
     r.state = NekoVrRadio::State::Bootloader;
     add(kValve, 0x2104, r);
   }
-  for (const auto& d : dongles) {   // behind the hub it's a radio, even one that didn't answer
+  for (const auto& d : dongles) {
+    // 1A86:8091 is also WCH's generic CH334 hub: only an Index build is a radio (one that didn't answer isn't, this time).
+    if (!d.IndexRadio()) continue;
     NekoVrRadio r;
     r.serial = d.serial;
     r.state = NekoVrRadio::State::Doorman;

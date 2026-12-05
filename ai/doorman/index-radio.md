@@ -136,7 +136,9 @@ Dongles for one already running Doorman). It does what `radiotool flash` does, i
   one already runs Doorman (a mic radio flashed by an earlier beta is restored by hand first). Radios behind
   a NekoVR receiver's hub (`1A86:8091` / `809E`) are left out of this page and don't count: they have their
   own page, Doorman > Dongle > NekoVR receiver, which flashes several per receiver, one at a time
-  (`FindNekoVrRadios`, `nekovr-todo.md` item 5);
+  (`FindNekoVrRadios`, `nekovr-todo.md` item 5). `1A86:8091` is also WCH's CH334, a common generic 4-port
+  hub, so behind it only Valve radio serials (`28DE:2102`/`2104`) and Index-build Doorman dongles count as
+  NekoVR radios; another board's Doorman dongle in a CH334 hub stays on its own page;
 * refuses (and exits the bootloader) unless the bootloader's application starts at `0x26000` and the
   reference is hardware `0x2102`; the version is the one the bootloader holds;
 * the image is `firmwares/dongle/doorman-index.bin` (`build/doorman_dongle_idx.bin`).

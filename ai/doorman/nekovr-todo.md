@@ -95,7 +95,9 @@ Left out of #207 on purpose (old bug, not NekoVR, or needs a decision). Ranked.
   Firmware (restore only). A warning with an "I understand" checkbox (Doorman devices only; NekoVR's
   firmware can't be put back; 4 radios kept in step), then one section per receiver with a row per radio,
   Flash / Restore per radio and Flash all / Restore all. Flash skips radios already on the packaged
-  Doorman; Restore takes Doorman and bootloader radios only.
+  Doorman; Restore takes Doorman and bootloader radios only, and Restore all leaves bootloader radios out
+  (one parked there after a failed flash usually still holds NekoVR's app, and a replug brings it back).
+  `1A86:8091` is also the generic CH334 hub, so only Index-build Doorman dongles count behind it.
 * **Job** (`FlashNekoVrRadios`): one radio at a time through `FlashIndexRadio`, each verified by its hub
   port (Doorman at the packaged version, or Valve's app) within 20 s. It stops at the first failure and
   says the rest weren't touched.
