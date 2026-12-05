@@ -223,6 +223,8 @@ class Ui {
   bool indexRestore_ = false;              // ...and it puts SteamVR's radio firmware back
   bool indexRestoreOnly_ = false;          // the Index or NekoVR page from Restore Firmware: restore buttons only
   int nekoCount_ = 0;                      // radios the NekoVR popup is about
+  uint16_t nekoVersion_ = 0;               // the packaged Doorman for Index radios, read as the NekoVR list opens
+  bool nekoJob_ = false;                   // the job running or done is the NekoVR list's: Flash Again goes back there
   void WatchNekoVr();
   void WatchDongles(int board);
   Watcher<DongleSeen> dongleSeen_;

@@ -944,24 +944,31 @@ bool TriggerIndexRadioDfu(const std::string& serial) {
 }
 
 std::vector<NekoVrRadio> FindNekoVrRadios() {
+  std::vector<std::string> bootloaders;
+  for (const auto& p : lh::dfu::FindValveBootloaders()) bootloaders.push_back(p.serial);
+  return FindNekoVrRadios(FindIndexRadios(), bootloaders, FindDoormanDongles());
+}
+
+std::vector<NekoVrRadio> FindNekoVrRadios(const std::vector<std::string>& stock, const std::vector<std::string>& bootloaders,
+                                          const std::vector<DoormanDongleInfo>& dongles) {
   std::vector<NekoVrRadio> out;
   const auto add = [&](uint16_t vid, uint16_t pid, NekoVrRadio r) {
     r.port = lh::dfu::NekoVrHubPort(vid, pid, r.serial, &r.hub);
     if (r.port) out.push_back(r);
   };
-  for (const auto& s : FindIndexRadios()) {   // NekoVR's app names itself "<chip>-<port>YX", Valve's "<chip>-RYB"
+  for (const auto& s : stock) {   // NekoVR's app names itself "<chip>-<port>YX", Valve's "<chip>-RYB"
     NekoVrRadio r;
     r.serial = s;
     r.state = s.size() >= 2 && s.compare(s.size() - 2, 2, "YX") == 0 ? NekoVrRadio::State::NekoVr : NekoVrRadio::State::Valve;
     add(kValve, kWatchmanV2, r);
   }
-  for (const auto& p : lh::dfu::FindValveBootloaders()) {
+  for (const auto& serial : bootloaders) {
     NekoVrRadio r;
-    r.serial = p.serial;
+    r.serial = serial;
     r.state = NekoVrRadio::State::Bootloader;
     add(kValve, 0x2104, r);
   }
-  for (const auto& d : FindDoormanDongles()) {   // behind the hub it's a radio, even one that didn't answer
+  for (const auto& d : dongles) {   // behind the hub it's a radio, even one that didn't answer
     NekoVrRadio r;
     r.serial = d.serial;
     r.state = NekoVrRadio::State::Doorman;

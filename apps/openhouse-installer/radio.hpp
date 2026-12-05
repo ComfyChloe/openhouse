@@ -152,6 +152,9 @@ struct NekoVrRadio {
   DoormanDongleInfo dongle; // Doorman: its firmware, and how it restarts into the bootloader
 };
 std::vector<NekoVrRadio> FindNekoVrRadios();   // by receiver, then radio
+// The same out of scans already made: FindIndexRadios(), the Valve bootloaders' serials, FindDoormanDongles().
+std::vector<NekoVrRadio> FindNekoVrRadios(const std::vector<std::string>& stock, const std::vector<std::string>& bootloaders,
+                                          const std::vector<DoormanDongleInfo>& dongles);
 
 // A banked dongle writes `image` (the firmware for the bank it isn't running) and restarts into it.
 bool BankUpdate(const DoormanDongleInfo& d, std::vector<uint8_t> image, const std::function<void(float)>& progress,
