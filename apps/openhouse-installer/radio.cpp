@@ -992,7 +992,7 @@ std::vector<NekoVrRadio> FindNekoVrRadios(const std::vector<std::string>& stock,
   return out;
 }
 
-bool FlashIndexRadio(const std::string& serial, const std::function<bool()>& enterDfu, const std::string& imagePath,
+bool FlashIndexRadio(const std::string& radio, const std::function<bool(std::string& serial)>& enterDfu, const std::string& imagePath,
                      const std::string& package, const Progress& progress, std::string* error) {
   namespace dfu = lh::dfu;
   // The reference init packet and the stock application: the package's application entry (manifest.json).
@@ -1018,6 +1018,7 @@ bool FlashIndexRadio(const std::string& serial, const std::function<bool()>& ent
   image.data.resize((image.data.size() + 3) & ~size_t(3), 0xFF);
   if (package.empty() || !dfu::ReadZipEntry(package, datName, &dat)) { *error = "SteamVR's Index radio package wasn't found"; return false; }
 
+  std::string serial = radio;   // enterDfu may name the bootloader
   const auto before = dfu::FindValveBootloaders();
   const auto match = [&](const dfu::ValvePort& p) {
     if (!serial.empty()) return Chip(p.serial) == Chip(serial);
@@ -1029,7 +1030,7 @@ bool FlashIndexRadio(const std::string& serial, const std::function<bool()>& ent
   if (port.empty()) {
     progress(0, "Restarting the radio into its bootloader");
     g_dfuWhy.clear();
-    if (!enterDfu()) {
+    if (!enterDfu(serial)) {
       *error = "couldn't reach the radio" + (g_dfuWhy.empty() ? "" : " (" + g_dfuWhy + ")") + ", close SteamVR and try again";
       return false;
     }

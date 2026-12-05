@@ -776,16 +776,6 @@ std::vector<std::string> StockOffNekoVr() {
   return stock;
 }
 
-// What FlashIndexRadio needs, checked before a Doorman radio is put in its bootloader (it would stay there): "" when
-// it's all there.
-std::string IndexFlashMissing(const std::string& package, const fs::path& image, bool restore) {
-  if (package.empty()) return TR("SteamVR's Index radio package wasn't found");
-  std::error_code ec;
-  const auto size = fs::file_size(image, ec);
-  if (!restore && (ec || size < 1024)) return TR("firmware not found in the firmwares folder");
-  return "";
-}
-
 // A Doorman NekoVR radio into Valve's bootloader: the bootloader that comes up on its hub port, whatever else appears
 // (its serial there isn't its Doorman one). Returns that serial, or "" with error set.
 std::string NekoVrBootloader(const NekoVrRadio& r, std::string* error) {
@@ -817,21 +807,24 @@ bool FlashNekoVrRadios(Job& j, const std::vector<NekoVrRadio>& radios, bool rest
   const std::string package = IndexRadioPackage(steamvr);
   const fs::path image = IndexImage();
   const uint16_t version = IndexRadioVersion();
-  if (const std::string missing = IndexFlashMissing(package, image, restore); !missing.empty()) { j.Fail(missing); return false; }
   j.Log("Firmware: " + (restore ? "stock, from " + package.substr(package.find_last_of("/\\") + 1) : Utf8(image.filename())));
   const float n = float(radios.size());
   for (size_t i = 0; i < radios.size(); ++i) {
     const NekoVrRadio& r = radios[i];
     const std::string name = lh::i18n::Fmt(TR("Radio %d"), r.port);
     const auto status = [&](float f, const std::string& what) { j.Status((float(i) + f) / n, name + ": " + what); };
-    std::string error, serial = r.serial;   // a Valve radio: FlashIndexRadio finds its bootloader by its chip id
-    if (r.state == NekoVrRadio::State::Doorman) {
-      status(0, TR("Rebooting into DFU mode"));
-      serial = NekoVrBootloader(r, &error);
-    }
-    bool ok = !serial.empty() &&
-              FlashIndexRadio(serial, [s = serial] { return TriggerIndexRadioDfu(s); }, restore ? std::string() : Utf8(image), package,
+    // A Valve radio: FlashIndexRadio finds its bootloader by its chip id. Ours: the bootloader on its hub port, named by
+    // NekoVrBootloader once FlashIndexRadio has loaded everything.
+    const bool ours = r.state == NekoVrRadio::State::Doorman;
+    std::string error, why;
+    const auto enter = [&](std::string& serial) {
+      if (!ours) return TriggerIndexRadioDfu(serial);
+      serial = NekoVrBootloader(r, &why);
+      return !serial.empty();
+    };
+    bool ok = FlashIndexRadio(ours ? "" : r.serial, enter, restore ? std::string() : Utf8(image), package,
                               [&](float f, const std::string& what) { status(f * 0.8f, what); }, &error);
+    if (!why.empty()) error = why;
     if (ok) {
       ok = false;
       for (int t = 0; t < 100 && !ok; ++t) {   // 20 s for that port to come back as asked
@@ -2245,7 +2238,7 @@ void Ui::DonglePage() {
             const auto before = ConnectedDongleSerials();
             const size_t stockBefore = StockOffNekoVr().size();
             std::string error;
-            if (!FlashIndexRadio(serial, enter, restore ? std::string() : Utf8(image), package,
+            if (!FlashIndexRadio(serial, [&](std::string&) { return enter(); }, restore ? std::string() : Utf8(image), package,
                                  [&](float f, const std::string& what) { j.Status(f * 0.8f, what); }, &error)) {
               j.Fail(error);
               return false;
@@ -2834,14 +2827,21 @@ void Ui::StartDongleUpdate(const std::vector<DongleSlot>& slots) {
       std::string error;
       const fs::path image = IndexImage();
       const std::string package = IndexRadioPackage(Utf8(steamvr_.root));
-      const auto nekoRadios = FindNekoVrRadios(true);   // asked first: a radio that fails is gone from USB
-      const auto it = std::find_if(nekoRadios.begin(), nekoRadios.end(), [&](const NekoVrRadio& r) { return r.serial == dongle.serial; });
-      const bool neko = it != nekoRadios.end();
-      // Behind a NekoVR hub: the bootloader on its hub port (once the files are there). Otherwise the one that appears.
-      std::string serial;
-      if (neko && (error = IndexFlashMissing(package, image, false)).empty()) serial = NekoVrBootloader(*it, &error);
-      if ((!neko || !serial.empty()) &&
-          FlashIndexRadio(serial, [dongle] { return RebootToBootloader(dongle); }, Utf8(image), package,
+      // Asked first: a radio that fails is gone from USB. Behind a NekoVR hub it's flashed by its hub port; its failure
+      // points to the NekoVR page only if the page lists it.
+      const auto bySerial = [&](const std::vector<NekoVrRadio>& radios) {
+        return std::find_if(radios.begin(), radios.end(), [&](const NekoVrRadio& r) { return r.serial == dongle.serial; });
+      };
+      const auto nekoRadios = FindNekoVrRadios(true), onPage = FindNekoVrRadios();
+      const auto it = bySerial(nekoRadios);
+      const bool neko = it != nekoRadios.end(), nekoPage = bySerial(onPage) != onPage.end();
+      std::string why;
+      const auto enter = [&](std::string& serial) {
+        if (!neko) return RebootToBootloader(dongle);   // the bootloader that appears
+        serial = NekoVrBootloader(*it, &why);
+        return !serial.empty();
+      };
+      if (FlashIndexRadio("", enter, Utf8(image), package,
                           [&](float p, const std::string&) { j.Status((float(step) + p) / float(steps), TR("Updating the radio")); }, &error)) {
         for (int i = 0; i < 100; ++i) {
           std::this_thread::sleep_for(std::chrono::milliseconds(200));
@@ -2850,8 +2850,9 @@ void Ui::StartDongleUpdate(const std::vector<DongleSlot>& slots) {
         }
         error = TR("it didn't come back with the new firmware");
       }
+      if (!why.empty()) error = why;
       j.Log("Radio: " + error);
-      set(-1, 3, neko ? TR("Failed. Unplug the receiver, plug it back in and try again from Install or Update Firmware > Doorman > NekoVR receiver")
+      set(-1, 3, nekoPage ? TR("Failed. Unplug the receiver, plug it back in and try again from Install or Update Firmware > Doorman > NekoVR receiver")
                       : TR("Failed. Unplug the radio (or power cycle the headset), plug it back in and try again from Install or Update Firmware > Doorman > Valve Index"));
       j.Fail(TR("the radio wasn't updated"));
       return false;

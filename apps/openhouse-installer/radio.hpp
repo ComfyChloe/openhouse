@@ -138,8 +138,9 @@ std::string PickIndexRadio(const std::vector<std::string>& serials);   // the on
 std::string IndexRadioPackage(const std::string& steamvrRoot);
 // Flashes Doorman onto an Index radio (image "": SteamVR's stock radio firmware out of the package,
 // for a restore; either way signed at the version the bootloader holds). enterDfu puts it in Valve's bootloader (a stock radio: the
-// HID request; ours: cmd 0x10); serial: its USB serial, "" to take the bootloader that appears.
-bool FlashIndexRadio(const std::string& serial, const std::function<bool()>& enterDfu, const std::string& image,
+// HID request; ours: cmd 0x10), after everything is loaded; it may set the bootloader's serial when it knows it (a NekoVR
+// radio: the one on its hub port). serial: its USB serial, "" to take the bootloader that appears.
+bool FlashIndexRadio(const std::string& serial, const std::function<bool(std::string& serial)>& enterDfu, const std::string& image,
                      const std::string& package, const Progress& progress, std::string* error);
 bool TriggerIndexRadioDfu(const std::string& serial);    // a stock radio into its bootloader
 
