@@ -45,7 +45,7 @@ msgstr ""
 #: apps/doorman-dongle-manager/ui.cpp:535
 #: apps/doorman-dongle-manager/ui.cpp:3581
 #: apps/openhouse-overlay/ui.cpp:322
-#: apps/openhouse-overlay/ui.cpp:1595
+#: apps/openhouse-overlay/ui.cpp:1573
 msgid "About"
 msgstr ""
 
@@ -207,7 +207,7 @@ msgid "Up to date"
 msgstr ""
 
 #: apps/openhouse-installer/ui.cpp:1267
-#: apps/openhouse-overlay/ui.cpp:1614
+#: apps/openhouse-overlay/ui.cpp:1592
 msgid "Reinstall"
 msgstr ""
 

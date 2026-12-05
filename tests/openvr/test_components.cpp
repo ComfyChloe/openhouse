@@ -1260,6 +1260,18 @@ TEST(HandSkeletonTest, ThumbOnStickHonoursDeadzone) {
   EXPECT_TRUE(H::ThumbOnStick(in, 0.5f));
 }
 
+// The skeleton never runs without a deadzone: none set (or 0) still lifts a drifting thumb.
+TEST(HandSkeletonTest, StickDeadzoneHasAMinimum) {
+  lh::openvr::HandSkeleton hand;
+  EXPECT_FLOAT_EQ(hand.StickDeadzone(), lh::openvr::HandSkeleton::kMinStickDeadzone);
+  hand.SetStickDeadzone(0);
+  EXPECT_FLOAT_EQ(hand.StickDeadzone(), lh::openvr::HandSkeleton::kMinStickDeadzone);
+  hand.SetStickDeadzone(0.35f);
+  EXPECT_FLOAT_EQ(hand.StickDeadzone(), 0.35f);
+  hand.SetStickDeadzone(2);
+  EXPECT_FLOAT_EQ(hand.StickDeadzone(), 0.95f);
+}
+
 // Pushed right, the thumb tip goes right (the hand's +x). It went left (reported live).
 TEST(HandSkeletonTest, StickRightMovesThumbRight) {
   const char* file = std::getenv("LH_HAND_POSES");

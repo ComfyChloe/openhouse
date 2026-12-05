@@ -68,7 +68,6 @@ Under Monado/WiVRn you can also set the floor level from here with **Calibrate f
 - **Position / Rotation smoothing**: how long a tracking correction takes to show up, 60 ms by default. Lower means less delay, but small corrections can show up as tiny jumps. 0 turns it off
 - **Acceleration prediction**: helps SteamVR predict where your controllers will be during fast motion. On by default
 - **Mixed basestations**: using 1.0 and 2.0 base stations in one room. Experimental and off by default, see [Base stations](basestations.md#mixed-10-and-20-base-stations-experimental)
-- **Thumb deadzone** (Hands): on Index controllers, a thumbstick that doesn't sit exactly at the centre (drift) keeps the hand's thumb down on the stick in games that show your fingers, even with your thumb off it. Past the deadzone only does stick movement put the thumb on the stick; touching the stick still does at once. Off by default. Under SteamVR, **Thumb follows SteamVR's thumbstick deadzone** uses SteamVR's own thumbstick deadzone setting instead, and follows it when you change it
 - **Use SteamVR's rooms**: keeps openhouse in step with SteamVR's own room files, so Room Setup isn't asked for on every start. See [Configuration](configuration.md#use-steamvrs-rooms)
 
 They're saved to `settings.json` and apply while you play.

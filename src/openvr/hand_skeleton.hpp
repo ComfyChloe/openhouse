@@ -24,9 +24,13 @@ class HandSkeleton {
   // (on an Index any pull closes it all the way: the finger is already round the trigger).
   void SetIndexFromTrigger(bool on) { indexFromTrigger_ = on; }
   // The thumbstick deadzone (radius, 0..1) the thumb pose honours: inside it a stick whose touch
-  // sensor reads nothing doesn't count as the thumb on it, so drift doesn't hold the thumb down.
-  // 0, the default, is stock: any deflection at all puts the thumb on the stick.
-  void SetStickDeadzone(float radius) { stickDeadzone_ = std::isfinite(radius) ? std::clamp(radius, 0.f, 0.95f) : 0.f; }
+  // sensor reads nothing doesn't count as the thumb on it, so drift doesn't hold the thumb down
+  // (stock: any deflection at all does, a "stuck thumb"). The driver passes SteamVR's thumbstick
+  // deadzone; never below kMinStickDeadzone, so a drifting stick lifts the thumb without one too.
+  static constexpr float kMinStickDeadzone = 0.05f;  // the stock driver's synthesised stick touch
+  void SetStickDeadzone(float radius) {
+    stickDeadzone_ = std::isfinite(radius) ? std::clamp(radius, kMinStickDeadzone, 0.95f) : kMinStickDeadzone;
+  }
   float StickDeadzone() const { return stickDeadzone_; }
   // The thumb is on the stick: touched, clicked, or deflected past `deadzone` (radially, as
   // SteamVR applies its deadzone to the stick's actions). With no deadzone, any deflection.
@@ -64,7 +68,7 @@ class HandSkeleton {
   bool left_ = false;
   State state_;
   bool indexFromTrigger_ = false;
-  float stickDeadzone_ = 0;
+  float stickDeadzone_ = kMinStickDeadzone;
   std::array<double, 4> orientation_{1, 0, 0, 0};
   bool haveOrientation_ = false;
   Bones Rest(const State& s) const;
