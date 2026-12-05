@@ -217,7 +217,7 @@ class Ui {
     std::vector<lh::dfu::SlimeVrPort> slimeReceivers;
     std::vector<DoormanDongleInfo> dongles;
     std::vector<std::string> indexRadios, indexBootloaders;   // the Index's stock radios, and radios in Valve's bootloader
-    std::vector<NekoVrRadio> neko;                            // the NekoVR page: every receiver's radios
+    std::vector<NekoVrRadio> neko;                            // every receiver's radios (the Index page: the ones it leaves out)
   };
   std::function<bool(Job&)> indexFlash_;   // waits for the Index (or NekoVR) popup's Continue
   bool indexRestore_ = false;              // ...and it puts SteamVR's radio firmware back

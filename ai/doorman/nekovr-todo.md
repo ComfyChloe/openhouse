@@ -97,7 +97,8 @@ Left out of #207 on purpose (old bug, not NekoVR, or needs a decision). Ranked.
   Flash / Restore per radio and Flash all / Restore all. Flash skips radios already on the packaged
   Doorman; Restore takes Doorman and bootloader radios only, and Restore all leaves bootloader radios out
   (one parked there after a failed flash usually still holds NekoVR's app, and a replug brings it back).
-  `1A86:8091` is also the generic CH334 hub, so only Index-build Doorman dongles count behind it.
+  `1A86:8091` is also the generic CH334 hub, so only Index-build Doorman dongles count behind it, and a hub
+  (either id) counts as a receiver only with at least 3 radios behind it (a headset has at most 2).
 * **Job** (`FlashNekoVrRadios`): one radio at a time through `FlashIndexRadio`, each verified by its hub
   port (Doorman at the packaged version, or Valve's app) within 20 s. It stops at the first failure and
   says the rest weren't touched.

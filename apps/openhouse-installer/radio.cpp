@@ -956,10 +956,11 @@ std::vector<NekoVrRadio> FindNekoVrRadios(const std::vector<std::string>& stock,
     r.port = lh::dfu::NekoVrHubPort(vid, pid, r.serial, &r.hub);
     if (r.port) out.push_back(r);
   };
-  for (const auto& s : stock) {   // NekoVR's app names itself "<chip>-<port>YX", Valve's "<chip>-RYB"
+  for (const auto& s : stock) {   // NekoVR's app names itself "<chip>-<port>YX", Valve's "<chip>-RYB" (a headset's other: "-LYX")
     NekoVrRadio r;
     r.serial = s;
-    r.state = s.size() >= 2 && s.compare(s.size() - 2, 2, "YX") == 0 ? NekoVrRadio::State::NekoVr : NekoVrRadio::State::Valve;
+    const bool neko = s.size() >= 3 && std::isdigit(static_cast<unsigned char>(s[s.size() - 3])) && s.compare(s.size() - 2, 2, "YX") == 0;
+    r.state = neko ? NekoVrRadio::State::NekoVr : NekoVrRadio::State::Valve;
     add(kValve, kWatchmanV2, r);
   }
   for (const auto& serial : bootloaders) {
@@ -977,6 +978,11 @@ std::vector<NekoVrRadio> FindNekoVrRadios(const std::vector<std::string>& stock,
     r.dongle = d;
     add(kDoormanVid, kDoormanPid, r);
   }
+  // Both hubs are generic WCH parts too: a receiver has 4 or 7 radios behind one, a headset at most 2 (Index, Beyond,
+  // Pimax). 3 still holds while one radio of a 4-radio receiver is away restarting.
+  std::map<std::string, int> perHub;
+  for (const auto& r : out) ++perHub[r.hub];
+  std::erase_if(out, [&](const NekoVrRadio& r) { return perHub[r.hub] < 3; });
   std::sort(out.begin(), out.end(), [](const NekoVrRadio& a, const NekoVrRadio& b) { return std::tie(a.hub, a.port) < std::tie(b.hub, b.port); });
   return out;
 }

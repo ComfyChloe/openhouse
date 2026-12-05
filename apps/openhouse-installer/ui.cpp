@@ -767,6 +767,40 @@ std::string NekoVrState(const NekoVrRadio& r) {
   return {};
 }
 
+// The stock Valve radios (28DE:2102) not behind a NekoVR receiver, which has its own page.
+std::vector<std::string> StockOffNekoVr() {
+  auto stock = FindIndexRadios();
+  std::vector<std::string> bootloaders;
+  for (const auto& p : lh::dfu::FindValveBootloaders()) bootloaders.push_back(p.serial);
+  for (const auto& r : FindNekoVrRadios(stock, bootloaders, FindDoormanDongles())) std::erase(stock, r.serial);
+  return stock;
+}
+
+// A Doorman NekoVR radio into Valve's bootloader: the bootloader that comes up on its hub port, whatever else appears
+// (its serial there isn't its Doorman one). Returns that serial, or "" with error set.
+std::string NekoVrBootloader(const NekoVrRadio& r, std::string* error) {
+  // Its HID path as it is now: on Linux the hidraw node can change while earlier radios are flashed.
+  const auto radios = FindNekoVrRadios();
+  const auto now = std::find_if(radios.begin(), radios.end(), [&](const NekoVrRadio& n) {
+    return n.hub == r.hub && n.port == r.port && n.state == NekoVrRadio::State::Doorman;
+  });
+  if (now == radios.end()) {
+    *error = TR("it isn't on Doorman any more: close SteamVR and the dongle manager, unplug the receiver, plug it back in and try again");
+    return "";
+  }
+  if (!RebootToBootloader(now->dongle)) { *error = TR("couldn't open the dongle, close SteamVR and doorman-dongle-manager"); return ""; }
+  for (int t = 0; t < 60; ++t) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(250));
+    for (const auto& n : FindNekoVrRadios())
+      if (n.hub == r.hub && n.port == r.port && n.state == NekoVrRadio::State::Bootloader) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(500));   // let the port settle
+        return n.serial;
+      }
+  }
+  *error = TR("the radio didn't come up in its bootloader: unplug the receiver, plug it back in and try again");
+  return "";
+}
+
 // Flashes Doorman on (restore: Valve's Index firmware) NekoVR radios one at a time, each checked by its hub port.
 // Stops at the first that fails.
 bool FlashNekoVrRadios(Job& j, const std::vector<NekoVrRadio>& radios, bool restore, const std::string& steamvr) {
@@ -781,24 +815,8 @@ bool FlashNekoVrRadios(Job& j, const std::vector<NekoVrRadio>& radios, bool rest
     const auto status = [&](float f, const std::string& what) { j.Status((float(i) + f) / n, name + ": " + what); };
     std::string error, serial = r.serial;   // a Valve radio: FlashIndexRadio finds its bootloader by its chip id
     if (r.state == NekoVrRadio::State::Doorman) {
-      // Ours has another serial in its bootloader: the one that comes up on this hub port, whatever else appears.
-      serial.clear();
       status(0, TR("Rebooting into DFU mode"));
-      // Its HID path as it is now: on Linux the hidraw node can change while earlier radios are flashed.
-      const auto radios = FindNekoVrRadios();
-      const auto now = std::find_if(radios.begin(), radios.end(), [&](const NekoVrRadio& n) {
-        return n.hub == r.hub && n.port == r.port && n.state == NekoVrRadio::State::Doorman;
-      });
-      if (now == radios.end()) error = TR("it isn't on Doorman any more: unplug the receiver, plug it back in and try again");
-      else if (!RebootToBootloader(now->dongle)) error = TR("couldn't open the dongle, close SteamVR and doorman-dongle-manager");
-      for (int t = 0; t < 60 && error.empty() && serial.empty(); ++t) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(250));
-        for (const auto& now : FindNekoVrRadios())
-          if (now.hub == r.hub && now.port == r.port && now.state == NekoVrRadio::State::Bootloader) serial = now.serial;
-      }
-      if (error.empty() && serial.empty())
-        error = TR("the radio didn't come up in its bootloader: unplug the receiver, plug it back in and try again");
-      if (!serial.empty()) std::this_thread::sleep_for(std::chrono::milliseconds(500));   // let the port settle
+      serial = NekoVrBootloader(r, &error);
     }
     bool ok = !serial.empty() &&
               FlashIndexRadio(serial, [s = serial] { return TriggerIndexRadioDfu(s); }, restore ? std::string() : Utf8(image), package,
@@ -1861,7 +1879,8 @@ void Ui::WatchDongles(int board) {
     if (b && b->indexRadio) {
       s.indexRadios = FindIndexRadios();
       for (const auto& p : lh::dfu::FindValveBootloaders()) s.indexBootloaders.push_back(p.serial);
-      for (const auto& r : FindNekoVrRadios(s.indexRadios, s.indexBootloaders, dongles)) neko.insert(r.serial);
+      s.neko = FindNekoVrRadios(s.indexRadios, s.indexBootloaders, dongles);
+      for (const auto& r : s.neko) neko.insert(r.serial);
       std::erase_if(s.indexRadios, [&](const std::string& serial) { return neko.count(serial) > 0; });
       std::erase_if(s.indexBootloaders, [&](const std::string& serial) { return neko.count(serial) > 0; });
     } else if (b && std::strcmp(b->bootloader, "nordic_dfu") == 0) {
@@ -2190,6 +2209,9 @@ void Ui::DonglePage() {
         {
           ImGui::TextColored(kWarn, TR("Restore Firmware puts SteamVR's firmware on it"));
         }
+        if (!seen.neko.empty())
+          ImGui::TextColored(kMuted, indexRestoreOnly_ ? TR("A NekoVR receiver's radios are on their own page: Restore Firmware > NekoVR receiver")
+                                                       : TR("A NekoVR receiver's radios are on their own page: Doorman > NekoVR receiver"));
         ImGui::Spacing();
         if (steamvr_.root.empty()) {
           ImGui::TextColored(kBad, TR("SteamVR not found"));
@@ -2210,7 +2232,7 @@ void Ui::DonglePage() {
             j.Log("Firmware: " + (restore ? "stock, from " + package.substr(package.find_last_of("/\\") + 1) : Utf8(image.filename())));
             if (!serial.empty()) j.Log("Radio: " + serial);
             const auto before = ConnectedDongleSerials();
-            const size_t stockBefore = FindIndexRadios().size();
+            const size_t stockBefore = StockOffNekoVr().size();
             std::string error;
             if (!FlashIndexRadio(serial, enter, restore ? std::string() : Utf8(image), package,
                                  [&](float f, const std::string& what) { j.Status(f * 0.8f, what); }, &error)) {
@@ -2223,7 +2245,7 @@ void Ui::DonglePage() {
             for (int i = 0; i < 100; ++i) {
               j.Status(0.8f + 0.2f * float(i) / 100.f, TR("Verifying"));
               std::this_thread::sleep_for(std::chrono::milliseconds(200));
-              const auto stock = FindIndexRadios();
+              const auto stock = StockOffNekoVr();
               const auto ours = FindDoormanDongles();
               if (serial.empty() ? stock.size() > stockBefore && std::none_of(ours.begin(), ours.end(), [&](const DoormanDongleInfo& d) {
                                      return d.serial == expectedDoorman;
@@ -2793,8 +2815,12 @@ void Ui::StartDongleUpdate(const std::vector<DongleSlot>& slots) {
       std::string error;
       const fs::path image = IndexImage();
       const auto nekoRadios = FindNekoVrRadios();   // asked first: a radio that fails is gone from USB
-      const bool neko = std::any_of(nekoRadios.begin(), nekoRadios.end(), [&](const NekoVrRadio& r) { return r.serial == dongle.serial; });
-      if (FlashIndexRadio("", [dongle] { return RebootToBootloader(dongle); }, Utf8(image), IndexRadioPackage(Utf8(steamvr_.root)),
+      const auto it = std::find_if(nekoRadios.begin(), nekoRadios.end(), [&](const NekoVrRadio& r) { return r.serial == dongle.serial; });
+      const bool neko = it != nekoRadios.end();
+      // Behind a NekoVR hub: the bootloader on its hub port. Otherwise the one that appears.
+      const std::string serial = neko ? NekoVrBootloader(*it, &error) : "";
+      if ((!neko || !serial.empty()) &&
+          FlashIndexRadio(serial, [dongle] { return RebootToBootloader(dongle); }, Utf8(image), IndexRadioPackage(Utf8(steamvr_.root)),
                           [&](float p, const std::string&) { j.Status((float(step) + p) / float(steps), TR("Updating the radio")); }, &error)) {
         for (int i = 0; i < 100; ++i) {
           std::this_thread::sleep_for(std::chrono::milliseconds(200));
