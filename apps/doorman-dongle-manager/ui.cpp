@@ -1523,7 +1523,16 @@ void Ui::Channels(const DongleState& d) {
     for (const auto& [serial, rule] : channelPolicy_.dongles)
       blocked |= (rule.mode == lh::DoormanChannelPolicy::Mode::Blacklist && rule.mask != 0) ||
                  (rule.mode == lh::DoormanChannelPolicy::Mode::Whitelist && rule.mask != 0xFFFF);
-    if (blocked) ImGui::TextColored(kWarn, TR("Blocked channels make the radios share again: click Allow all, or turn the split off"));
+    if (blocked) {
+      ImGui::TextColored(kWarn, TR("Blocked channels make the radios share again"));
+      ImGui::SameLine();
+      // Clears every dongle's rule, including unplugged ones that have no page of their own.
+      if (ImGui::Button(TR("Allow all channels on every dongle"))) {
+        channelPolicy_.globalBlacklist = 0;
+        channelPolicy_.dongles.clear();
+        ApplyChannelPolicy(TR("Allowed all 16 channels on every dongle"));
+      }
+    }
   }
 
   // Firmware adaptive-hopping threshold tuning (cmd 0x30, fw 0x0034+, RAM-only, no reflashing needed after fw 0x0034)
