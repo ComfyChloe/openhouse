@@ -11,9 +11,9 @@ msgid "Yes"
 msgstr "Evet"
 
 #: apps/doorman-dongle-manager/ui.cpp:130
-#: apps/openhouse-installer/ui.cpp:1202
-#: apps/openhouse-installer/ui.cpp:2319
-#: apps/openhouse-installer/ui.cpp:2508
+#: apps/openhouse-installer/ui.cpp:1203
+#: apps/openhouse-installer/ui.cpp:2320
+#: apps/openhouse-installer/ui.cpp:2516
 msgid "Cancel"
 msgstr "Vazgeç"
 
@@ -26,7 +26,7 @@ msgstr "Boş"
 
 #: apps/doorman-dongle-manager/ui.cpp:387
 #: apps/openhouse-installer/ui.cpp:702
-#: apps/openhouse-installer/ui.cpp:2996
+#: apps/openhouse-installer/ui.cpp:3004
 #: apps/openhouse-updater/ui.cpp:207
 msgid "Doorman Dongle"
 msgstr "Doorman Dongle"
@@ -53,13 +53,13 @@ msgstr "Hakkında"
 
 #: apps/doorman-dongle-manager/ui.cpp:692
 #: apps/doorman-dongle-manager/ui.cpp:891
-#: apps/openhouse-installer/ui.cpp:2938
+#: apps/openhouse-installer/ui.cpp:2946
 msgid "Slot"
 msgstr "Slot"
 
 #: apps/doorman-dongle-manager/ui.cpp:693
 #: apps/doorman-dongle-manager/ui.cpp:893
-#: apps/openhouse-installer/ui.cpp:2939
+#: apps/openhouse-installer/ui.cpp:2947
 #: apps/openhouse-overlay/ui.cpp:598
 msgid "Device"
 msgstr "Cihaz"
@@ -97,8 +97,8 @@ msgstr "Kapalı"
 
 #: apps/doorman-dongle-manager/ui.cpp:767
 #: apps/doorman-dongle-manager/ui.cpp:2801
-#: apps/openhouse-installer/ui.cpp:2936
-#: apps/openhouse-installer/ui.cpp:2960
+#: apps/openhouse-installer/ui.cpp:2944
+#: apps/openhouse-installer/ui.cpp:2968
 #, c-format
 msgid "Slot %d"
 msgstr "Slot %d"
@@ -111,7 +111,7 @@ msgid "Nothing paired"
 msgstr "Eşleşmiş bir şey yok"
 
 #: apps/doorman-dongle-manager/ui.cpp:832
-#: apps/openhouse-installer/ui.cpp:2068
+#: apps/openhouse-installer/ui.cpp:2069
 #: apps/openhouse-overlay/ui.cpp:765
 msgid "Name"
 msgstr "Ad"
@@ -137,9 +137,9 @@ msgid "Update"
 msgstr "Güncelle"
 
 #: apps/doorman-dongle-manager/ui.cpp:2272
-#: apps/openhouse-installer/ui.cpp:1225
-#: apps/openhouse-installer/ui.cpp:1671
-#: apps/openhouse-installer/ui.cpp:1869
+#: apps/openhouse-installer/ui.cpp:1226
+#: apps/openhouse-installer/ui.cpp:1672
+#: apps/openhouse-installer/ui.cpp:1870
 #, c-format
 msgid "Failed: %s"
 msgstr "Olmadı: %s"
@@ -169,9 +169,9 @@ msgid "%s failed: %s"
 msgstr "%s olmadı: %s"
 
 #: apps/doorman-dongle-manager/ui.cpp:3408
-#: apps/openhouse-installer/ui.cpp:1685
-#: apps/openhouse-installer/ui.cpp:2936
-#: apps/openhouse-installer/ui.cpp:2996
+#: apps/openhouse-installer/ui.cpp:1686
+#: apps/openhouse-installer/ui.cpp:2944
+#: apps/openhouse-installer/ui.cpp:3004
 msgid "Dongle"
 msgstr "Dongle"
 
@@ -194,104 +194,104 @@ msgstr "Güncelleme olmadı: %s"
 msgid "Valve Index Radio"
 msgstr "Valve Index radyosu"
 
-#: apps/openhouse-installer/ui.cpp:1314
+#: apps/openhouse-installer/ui.cpp:1315
 #: apps/openhouse-overlay/ui.cpp:487
 #: apps/openhouse-overlay/ui.cpp:494
 #: apps/openhouse-updater/ui.cpp:638
 msgid "Update available"
 msgstr "Güncelleme var"
 
-#: apps/openhouse-installer/ui.cpp:1315
-#: apps/openhouse-installer/ui.cpp:2834
-#: apps/openhouse-installer/ui.cpp:2982
-#: apps/openhouse-installer/ui.cpp:2995
+#: apps/openhouse-installer/ui.cpp:1316
+#: apps/openhouse-installer/ui.cpp:2842
+#: apps/openhouse-installer/ui.cpp:2990
+#: apps/openhouse-installer/ui.cpp:3003
 msgid "Up to date"
 msgstr "Güncel"
 
-#: apps/openhouse-installer/ui.cpp:1371
+#: apps/openhouse-installer/ui.cpp:1372
 #: apps/openhouse-overlay/ui.cpp:1592
 msgid "Reinstall"
 msgstr "Yeniden kur"
 
-#: apps/openhouse-installer/ui.cpp:1443
+#: apps/openhouse-installer/ui.cpp:1444
 #: apps/openhouse-overlay/ui.cpp:519
 msgid "Your room and settings are kept"
 msgstr "Odan ve ayarların silinmez"
 
-#: apps/openhouse-installer/ui.cpp:1461
+#: apps/openhouse-installer/ui.cpp:1462
 #: apps/openhouse-overlay/driver_check.cpp:319
 #: apps/openhouse-overlay/ui.cpp:522
 msgid "Uninstall"
 msgstr "Kaldır"
 
-#: apps/openhouse-installer/ui.cpp:1636
+#: apps/openhouse-installer/ui.cpp:1637
 #: apps/openhouse-overlay/ui.cpp:72
 msgid "Controller"
 msgstr "Kontrolcü"
 
-#: apps/openhouse-installer/ui.cpp:1636
+#: apps/openhouse-installer/ui.cpp:1637
 #: apps/openhouse-overlay/ui.cpp:72
 msgid "Tracker"
 msgstr "Tracker"
 
-#: apps/openhouse-installer/ui.cpp:1698
-#: apps/openhouse-installer/ui.cpp:1710
+#: apps/openhouse-installer/ui.cpp:1699
+#: apps/openhouse-installer/ui.cpp:1711
 #: apps/openhouse-overlay/ui.cpp:1239
 msgid "Wireless"
 msgstr "Kablosuz"
 
-#: apps/openhouse-installer/ui.cpp:2017
+#: apps/openhouse-installer/ui.cpp:2018
 #: apps/openhouse-overlay/ui.cpp:1152
 msgid "Kuroshin"
 msgstr "Kuroshin"
 
-#: apps/openhouse-installer/ui.cpp:2760
+#: apps/openhouse-installer/ui.cpp:2768
 #: apps/openhouse-updater/ui.cpp:522
 msgid "Select the dongle"
 msgstr "Dongle'ı seç"
 
-#: apps/openhouse-installer/ui.cpp:2777
+#: apps/openhouse-installer/ui.cpp:2785
 #: apps/openhouse-updater/ui.cpp:490
 msgid "No Doorman Dongles plugged in"
 msgstr "Takılı Doorman Dongle yok"
 
-#: apps/openhouse-installer/ui.cpp:2777
+#: apps/openhouse-installer/ui.cpp:2785
 #: apps/openhouse-updater/ui.cpp:490
 msgid "Looking for dongles..."
 msgstr "Dongle aranıyor..."
 
-#: apps/openhouse-installer/ui.cpp:2821
-#: apps/openhouse-installer/ui.cpp:2836
-#: apps/openhouse-installer/ui.cpp:2877
+#: apps/openhouse-installer/ui.cpp:2829
+#: apps/openhouse-installer/ui.cpp:2844
+#: apps/openhouse-installer/ui.cpp:2885
 #: apps/openhouse-updater/ui.cpp:628
 msgid "Updating"
 msgstr "Güncelleniyor"
 
-#: apps/openhouse-installer/ui.cpp:2859
-#: apps/openhouse-installer/ui.cpp:2882
-#: apps/openhouse-installer/ui.cpp:2889
+#: apps/openhouse-installer/ui.cpp:2867
+#: apps/openhouse-installer/ui.cpp:2890
+#: apps/openhouse-installer/ui.cpp:2897
 #: apps/openhouse-updater/ui.cpp:632
 msgid "Updated"
 msgstr "Güncellendi"
 
-#: apps/openhouse-installer/ui.cpp:2940
+#: apps/openhouse-installer/ui.cpp:2948
 #: apps/openhouse-overlay/ui.cpp:600
 #: apps/openhouse-overlay/ui.cpp:728
 msgid "State"
 msgstr "Durum"
 
-#: apps/openhouse-installer/ui.cpp:2963
+#: apps/openhouse-installer/ui.cpp:2971
 #: apps/openhouse-updater/ui.cpp:237
 msgid "Paired device"
 msgstr "Eşleşmiş cihaz"
 
-#: apps/openhouse-installer/ui.cpp:2973
+#: apps/openhouse-installer/ui.cpp:2981
 #: apps/openhouse-updater/ui.cpp:636
 msgid "Off, up to date"
 msgstr "Kapalı, güncel"
 
-#: apps/openhouse-installer/ui.cpp:3038
-#: apps/openhouse-installer/ui.cpp:3041
+#: apps/openhouse-installer/ui.cpp:3046
+#: apps/openhouse-installer/ui.cpp:3049
 #: apps/openhouse-updater/ui.cpp:498
 #: apps/openhouse-updater/ui.cpp:501
 msgid "Devices off"

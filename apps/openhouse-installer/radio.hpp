@@ -96,6 +96,7 @@ bool FlashWireless(const WirelessDevice& device, const RadioImage& image, const 
 // ---- Doorman Dongles ----
 struct DoormanDongleInfo {
   std::string serial, path;
+  std::string product;           // USB product string ("Doorman Valve Index Radio": the Index build), known without asking it
   uint16_t firmware = 0;
   bool softDeviceBuild = false;  // running the "_sd" build
   int board = 0;                 // 0 UF2 (Pro Micro style), 1 Holyiot 21017, 2 PCA10059, 3 Kuroshin (Nordic DFU),
@@ -146,7 +147,9 @@ bool TriggerIndexRadioDfu(const std::string& serial);    // a stock radio into i
 
 // ---- NekoVR receivers: Valve radios (nRF52840, Valve's bootloader) behind one hub, port = radio number ----
 struct NekoVrRadio {
-  enum class State { NekoVr, Valve, Bootloader, Doorman } state = State::NekoVr;   // whose firmware it runs
+  // Whose firmware it runs. Busy: an Index-build Doorman radio that didn't answer (SteamVR or the dongle manager holds
+  // it): it counts toward its receiver, but can't be flashed until it answers.
+  enum class State { NekoVr, Valve, Bootloader, Doorman, Busy } state = State::NekoVr;
   std::string hub;          // the receiver's hub: radios group by it
   int port = 0;             // its hub port: the radio's number
   std::string serial;       // its USB serial: Valve's (28DE:2102 or 2104, flashed by it) or the Doorman dongle's

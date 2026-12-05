@@ -804,6 +804,7 @@ std::vector<DoormanDongleInfo> FindDoormanDongles() {
     DoormanDongleInfo o;
     o.serial = Narrow(d->serial_number);
     o.path = d->path;
+    o.product = Narrow(d->product_string);
     DoormanDongle dev(o.path);
     uint8_t r[62];
     if (dev.Ok() && dev.Command(0x01, nullptr, 0, r) && std::memcmp(r + 1, "OHDG", 4) == 0) {
@@ -952,12 +953,9 @@ std::vector<NekoVrRadio> FindNekoVrRadios(bool anyHub) {
 std::vector<NekoVrRadio> FindNekoVrRadios(const std::vector<std::string>& stock, const std::vector<std::string>& bootloaders,
                                           const std::vector<DoormanDongleInfo>& dongles, bool anyHub) {
   std::vector<NekoVrRadio> out;
-  std::map<std::string, int> perHub;   // radios behind each hub, rows or not
-  const auto add = [&](uint16_t vid, uint16_t pid, NekoVrRadio r, bool row = true) {
+  const auto add = [&](uint16_t vid, uint16_t pid, NekoVrRadio r) {
     r.port = lh::dfu::NekoVrHubPort(vid, pid, r.serial, &r.hub);
-    if (!r.port) return;
-    ++perHub[r.hub];
-    if (row) out.push_back(r);
+    if (r.port) out.push_back(r);
   };
   // NekoVR's app names itself "<chip>-<port>YX", Valve's Index app (Restore's) "<chip>-RYB". Any other 28DE:2102 (Valve's
   // own dongles, a headset's "-LYX") isn't a NekoVR radio.
@@ -979,18 +977,19 @@ std::vector<NekoVrRadio> FindNekoVrRadios(const std::vector<std::string>& stock,
   }
   for (const auto& d : dongles) {
     // 1A86:8091 is also WCH's generic CH334 hub: another board's dongle isn't a radio. One that didn't answer (no
-    // firmware read: SteamVR or the dongle manager holds it) counts toward its receiver but gets no row, since it can't
-    // be flashed until it answers. (Board 0 alone can't say it: that's also the UF2 board's id.)
-    const bool busy = d.firmware == 0;
+    // firmware read) is an Index build by its product string. (Board 0 can't say it: that's also the UF2 board's id.)
+    const bool busy = d.firmware == 0 && d.product == "Doorman Valve Index Radio";
     if (!d.IndexRadio() && !busy) continue;
     NekoVrRadio r;
     r.serial = d.serial;
-    r.state = NekoVrRadio::State::Doorman;
+    r.state = busy ? NekoVrRadio::State::Busy : NekoVrRadio::State::Doorman;
     r.dongle = d;
-    add(kDoormanVid, kDoormanPid, r, !busy);
+    add(kDoormanVid, kDoormanPid, r);
   }
   // Both hubs are generic WCH parts too: a receiver has 4 or 7 radios behind one, a headset at most 2 (Index, Beyond,
   // Pimax). 3 still holds while one radio of a 4-radio receiver is away restarting.
+  std::map<std::string, int> perHub;
+  for (const auto& r : out) ++perHub[r.hub];
   if (!anyHub) std::erase_if(out, [&](const NekoVrRadio& r) { return perHub[r.hub] < 3; });
   std::sort(out.begin(), out.end(), [](const NekoVrRadio& a, const NekoVrRadio& b) { return std::tie(a.hub, a.port) < std::tie(b.hub, b.port); });
   return out;
