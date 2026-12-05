@@ -1333,17 +1333,25 @@ void UsbTransport::Run() {
       }
       // A receiver whose device went silent (a USB stall on a headset's hub left Index controllers
       // dead until a dongle reset, #211): keepalive it as stock does, then reopen it as one with no device.
-      if (!o.disconnected && o.info.kind == EndpointKind::Wireless && o.lastData > 0 &&
+      // Bluetooth-mode receivers get no Valve data by design; closing one would forget it for set_radio_mode_valve.
+      bool liveElsewhere = false;
+      if (!o.disconnected && !o.bluetooth && o.info.kind == EndpointKind::Wireless && o.lastData > 0 &&
           passStart - o.lastData > kRadioGap) {
         if (passStart - o.lastData > kSilentReopen) {
           Log(LogLevel::Info, "%s: no data for %.1fs; reopening receiver %s\n", o.info.serial.c_str(), passStart - o.lastData, o.receiver.c_str());
           o.disconnected = true;
+          // Handed over (USB cable, another receiver or a Doorman Dongle): close this one but keep the device attached.
+          for (const auto& other : open_)
+            if (&other != &o && !other.disconnected && other.info.serial == o.info.serial) liveElsewhere = true;
+          for (const auto& dongle : DoormanDongles())
+            for (const auto& serial : dongle->Connected())
+              if (serial == o.info.serial) liveElsewhere = true;
         } else if (passStart - o.lastKeepalive >= 1.0) {
           KeepAlive(o);
           o.lastKeepalive = passStart;
         }
       }
-      if (o.disconnected) sink_->OnDeviceDetached(o.info.serial);
+      if (o.disconnected && !liveElsewhere) sink_->OnDeviceDetached(o.info.serial);
     }
     PumpDoorman(HostNow());
     // Unplugged: close it and forget its path, so the probe thread reopens it when it
