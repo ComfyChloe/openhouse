@@ -1026,8 +1026,15 @@ bool FlashIndexRadio(const std::string& radio, const std::function<bool(std::str
 
   std::string serial = radio;   // enterDfu may name the bootloader
   const auto before = dfu::FindValveBootloaders();
+  // Any new bootloader, but never one on a NekoVR receiver's hub (the 3-radio set the Index page leaves out): a headset
+  // image there would erase NekoVR's firmware for good.
+  std::set<std::string> receivers;
+  if (serial.empty())
+    for (const auto& r : FindNekoVrRadios()) receivers.insert(r.hub);
   const auto match = [&](const dfu::ValvePort& p) {
     if (!serial.empty()) return Chip(p.serial) == Chip(serial);
+    std::string hub;
+    if (lh::dfu::NekoVrHubPort(0x28DE, 0x2104, p.serial, &hub) && receivers.count(hub)) return false;
     return std::none_of(before.begin(), before.end(), [&](const dfu::ValvePort& b) { return b.port == p.port; });
   };
   std::string port;
