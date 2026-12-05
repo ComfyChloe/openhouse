@@ -943,23 +943,28 @@ bool TriggerIndexRadioDfu(const std::string& serial) {
   return sent || opened > 0;
 }
 
-std::vector<NekoVrRadio> FindNekoVrRadios() {
+std::vector<NekoVrRadio> FindNekoVrRadios(bool anyHub) {
   std::vector<std::string> bootloaders;
   for (const auto& p : lh::dfu::FindValveBootloaders()) bootloaders.push_back(p.serial);
-  return FindNekoVrRadios(FindIndexRadios(), bootloaders, FindDoormanDongles());
+  return FindNekoVrRadios(FindIndexRadios(), bootloaders, FindDoormanDongles(), anyHub);
 }
 
 std::vector<NekoVrRadio> FindNekoVrRadios(const std::vector<std::string>& stock, const std::vector<std::string>& bootloaders,
-                                          const std::vector<DoormanDongleInfo>& dongles) {
+                                          const std::vector<DoormanDongleInfo>& dongles, bool anyHub) {
   std::vector<NekoVrRadio> out;
   const auto add = [&](uint16_t vid, uint16_t pid, NekoVrRadio r) {
     r.port = lh::dfu::NekoVrHubPort(vid, pid, r.serial, &r.hub);
     if (r.port) out.push_back(r);
   };
-  for (const auto& s : stock) {   // NekoVR's app names itself "<chip>-<port>YX", Valve's "<chip>-RYB" (a headset's other: "-LYX")
+  // NekoVR's app names itself "<chip>-<port>YX", Valve's Index app (Restore's) "<chip>-RYB". Any other 28DE:2102 (Valve's
+  // own dongles, a headset's "-LYX") isn't a NekoVR radio.
+  // shortcut: assumes no other Valve dongle app names itself "-RYB"; upgrade if one is seen behind a WCH hub.
+  for (const auto& s : stock) {
+    const bool neko = s.size() >= 3 && std::isdigit(static_cast<unsigned char>(s[s.size() - 3])) && s.compare(s.size() - 2, 2, "YX") == 0;
+    const bool valve = s.size() >= 4 && s.compare(s.size() - 4, 4, "-RYB") == 0;
+    if (!neko && !valve) continue;
     NekoVrRadio r;
     r.serial = s;
-    const bool neko = s.size() >= 3 && std::isdigit(static_cast<unsigned char>(s[s.size() - 3])) && s.compare(s.size() - 2, 2, "YX") == 0;
     r.state = neko ? NekoVrRadio::State::NekoVr : NekoVrRadio::State::Valve;
     add(kValve, kWatchmanV2, r);
   }
@@ -982,7 +987,7 @@ std::vector<NekoVrRadio> FindNekoVrRadios(const std::vector<std::string>& stock,
   // Pimax). 3 still holds while one radio of a 4-radio receiver is away restarting.
   std::map<std::string, int> perHub;
   for (const auto& r : out) ++perHub[r.hub];
-  std::erase_if(out, [&](const NekoVrRadio& r) { return perHub[r.hub] < 3; });
+  if (!anyHub) std::erase_if(out, [&](const NekoVrRadio& r) { return perHub[r.hub] < 3; });
   std::sort(out.begin(), out.end(), [](const NekoVrRadio& a, const NekoVrRadio& b) { return std::tie(a.hub, a.port) < std::tie(b.hub, b.port); });
   return out;
 }

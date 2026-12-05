@@ -780,7 +780,7 @@ std::vector<std::string> StockOffNekoVr() {
 // (its serial there isn't its Doorman one). Returns that serial, or "" with error set.
 std::string NekoVrBootloader(const NekoVrRadio& r, std::string* error) {
   // Its HID path as it is now: on Linux the hidraw node can change while earlier radios are flashed.
-  const auto radios = FindNekoVrRadios();
+  const auto radios = FindNekoVrRadios(true);
   const auto now = std::find_if(radios.begin(), radios.end(), [&](const NekoVrRadio& n) {
     return n.hub == r.hub && n.port == r.port && n.state == NekoVrRadio::State::Doorman;
   });
@@ -791,7 +791,7 @@ std::string NekoVrBootloader(const NekoVrRadio& r, std::string* error) {
   if (!RebootToBootloader(now->dongle)) { *error = TR("couldn't open the dongle, close SteamVR and doorman-dongle-manager"); return ""; }
   for (int t = 0; t < 60; ++t) {
     std::this_thread::sleep_for(std::chrono::milliseconds(250));
-    for (const auto& n : FindNekoVrRadios())
+    for (const auto& n : FindNekoVrRadios(true))
       if (n.hub == r.hub && n.port == r.port && n.state == NekoVrRadio::State::Bootloader) {
         std::this_thread::sleep_for(std::chrono::milliseconds(500));   // let the port settle
         return n.serial;
@@ -826,7 +826,7 @@ bool FlashNekoVrRadios(Job& j, const std::vector<NekoVrRadio>& radios, bool rest
       for (int t = 0; t < 100 && !ok; ++t) {   // 20 s for that port to come back as asked
         status(0.8f + 0.2f * float(t) / 100.f, TR("Verifying"));
         std::this_thread::sleep_for(std::chrono::milliseconds(200));
-        for (const auto& now : FindNekoVrRadios())
+        for (const auto& now : FindNekoVrRadios(true))
           if (now.hub == r.hub && now.port == r.port &&
               (restore ? now.state == NekoVrRadio::State::Valve
                        : now.state == NekoVrRadio::State::Doorman && now.dongle.firmware == version))
