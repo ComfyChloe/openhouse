@@ -42,6 +42,7 @@ namespace {
 
 // No wireless data for this long: a new radio epoch (the receiver may have missed the off notification).
 constexpr double kRadioGap = 1.0;  // s
+constexpr double kSilentReopen = 5.0;  // s: a silent receiver with a device is reopened after this
 // How long a receiver that doesn't say which device it has is asked again, and how often.
 constexpr double kDeviceCheck = 3.0, kDeviceRecheck = 0.25;  // s
 
@@ -1328,6 +1329,18 @@ void UsbTransport::Run() {
           o.lightAt = o.imuAt = reps[i].t;   // a new parser: its counts start over
           o.lightPackets = o.imuPackets = 0;
           o.wakes = 0;
+        }
+      }
+      // A receiver whose device went silent (a USB stall on a headset's hub left Index controllers
+      // dead until a dongle reset, #211): keepalive it as stock does, then reopen it as one with no device.
+      if (!o.disconnected && o.info.kind == EndpointKind::Wireless && o.lastData > 0 &&
+          passStart - o.lastData > kRadioGap) {
+        if (passStart - o.lastData > kSilentReopen) {
+          Log(LogLevel::Info, "%s: no data for %.1fs; reopening receiver %s\n", o.info.serial.c_str(), passStart - o.lastData, o.receiver.c_str());
+          o.disconnected = true;
+        } else if (passStart - o.lastKeepalive >= 1.0) {
+          KeepAlive(o);
+          o.lastKeepalive = passStart;
         }
       }
       if (o.disconnected) sink_->OnDeviceDetached(o.info.serial);
