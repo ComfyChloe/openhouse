@@ -1342,7 +1342,7 @@ void UsbTransport::Run() {
           o.disconnected = true;
           // Handed over (USB cable, another receiver or a Doorman Dongle): close this one but keep the device attached.
           for (const auto& other : open_)
-            if (&other != &o && !other.disconnected && other.info.serial == o.info.serial) liveElsewhere = true;
+            if (!other.disconnected && other.info.serial == o.info.serial) liveElsewhere = true;
           for (const auto& dongle : DoormanDongles())
             for (const auto& serial : dongle->Connected())
               if (serial == o.info.serial) liveElsewhere = true;
