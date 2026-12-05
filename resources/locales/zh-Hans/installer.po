@@ -1221,7 +1221,7 @@ msgstr "它没有以新固件重新上线"
 
 #: apps/openhouse-installer/ui.cpp:2586
 msgid "Failed. Unplug the radio (or power cycle the headset), plug it back in and try again from Install or Update Firmware > Doorman > Valve Index"
-msgstr "失败了,请拔下射频模块后重新插入(或给头显断电重启),然后从“安装或更新固件 > Doorman > Valve Index”重试"
+msgstr "失败了，请拔下射频模块后重新插入（或给头显断电重启），然后从“安装或更新固件 > Doorman > Valve Index”重试"
 
 #: apps/openhouse-installer/ui.cpp:2587
 msgid "the radio wasn't updated"
