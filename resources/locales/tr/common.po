@@ -11,7 +11,7 @@ msgid "Yes"
 msgstr "Evet"
 
 #: apps/doorman-dongle-manager/ui.cpp:130
-#: apps/openhouse-installer/ui.cpp:1214
+#: apps/openhouse-installer/ui.cpp:1216
 #: apps/openhouse-installer/ui.cpp:2341
 #: apps/openhouse-installer/ui.cpp:2543
 msgid "Cancel"
@@ -111,7 +111,7 @@ msgid "Nothing paired"
 msgstr "Eşleşmiş bir şey yok"
 
 #: apps/doorman-dongle-manager/ui.cpp:832
-#: apps/openhouse-installer/ui.cpp:2082
+#: apps/openhouse-installer/ui.cpp:2084
 #: apps/openhouse-overlay/ui.cpp:765
 msgid "Name"
 msgstr "Ad"
@@ -137,9 +137,9 @@ msgid "Update"
 msgstr "Güncelle"
 
 #: apps/doorman-dongle-manager/ui.cpp:2272
-#: apps/openhouse-installer/ui.cpp:1237
-#: apps/openhouse-installer/ui.cpp:1683
-#: apps/openhouse-installer/ui.cpp:1881
+#: apps/openhouse-installer/ui.cpp:1239
+#: apps/openhouse-installer/ui.cpp:1685
+#: apps/openhouse-installer/ui.cpp:1883
 #, c-format
 msgid "Failed: %s"
 msgstr "Olmadı: %s"
@@ -169,7 +169,7 @@ msgid "%s failed: %s"
 msgstr "%s olmadı: %s"
 
 #: apps/doorman-dongle-manager/ui.cpp:3408
-#: apps/openhouse-installer/ui.cpp:1697
+#: apps/openhouse-installer/ui.cpp:1699
 #: apps/openhouse-installer/ui.cpp:2969
 #: apps/openhouse-installer/ui.cpp:3029
 msgid "Dongle"
@@ -194,53 +194,53 @@ msgstr "Güncelleme olmadı: %s"
 msgid "Valve Index Radio"
 msgstr "Valve Index radyosu"
 
-#: apps/openhouse-installer/ui.cpp:1326
+#: apps/openhouse-installer/ui.cpp:1328
 #: apps/openhouse-overlay/ui.cpp:487
 #: apps/openhouse-overlay/ui.cpp:494
 #: apps/openhouse-updater/ui.cpp:638
 msgid "Update available"
 msgstr "Güncelleme var"
 
-#: apps/openhouse-installer/ui.cpp:1327
+#: apps/openhouse-installer/ui.cpp:1329
 #: apps/openhouse-installer/ui.cpp:2869
 #: apps/openhouse-installer/ui.cpp:3015
 #: apps/openhouse-installer/ui.cpp:3028
 msgid "Up to date"
 msgstr "Güncel"
 
-#: apps/openhouse-installer/ui.cpp:1383
+#: apps/openhouse-installer/ui.cpp:1385
 #: apps/openhouse-overlay/ui.cpp:1592
 msgid "Reinstall"
 msgstr "Yeniden kur"
 
-#: apps/openhouse-installer/ui.cpp:1455
+#: apps/openhouse-installer/ui.cpp:1457
 #: apps/openhouse-overlay/ui.cpp:519
 msgid "Your room and settings are kept"
 msgstr "Odan ve ayarların silinmez"
 
-#: apps/openhouse-installer/ui.cpp:1473
+#: apps/openhouse-installer/ui.cpp:1475
 #: apps/openhouse-overlay/driver_check.cpp:319
 #: apps/openhouse-overlay/ui.cpp:522
 msgid "Uninstall"
 msgstr "Kaldır"
 
-#: apps/openhouse-installer/ui.cpp:1648
+#: apps/openhouse-installer/ui.cpp:1650
 #: apps/openhouse-overlay/ui.cpp:72
 msgid "Controller"
 msgstr "Kontrolcü"
 
-#: apps/openhouse-installer/ui.cpp:1648
+#: apps/openhouse-installer/ui.cpp:1650
 #: apps/openhouse-overlay/ui.cpp:72
 msgid "Tracker"
 msgstr "Tracker"
 
-#: apps/openhouse-installer/ui.cpp:1710
-#: apps/openhouse-installer/ui.cpp:1722
+#: apps/openhouse-installer/ui.cpp:1712
+#: apps/openhouse-installer/ui.cpp:1724
 #: apps/openhouse-overlay/ui.cpp:1239
 msgid "Wireless"
 msgstr "Kablosuz"
 
-#: apps/openhouse-installer/ui.cpp:2031
+#: apps/openhouse-installer/ui.cpp:2033
 #: apps/openhouse-overlay/ui.cpp:1152
 msgid "Kuroshin"
 msgstr "Kuroshin"

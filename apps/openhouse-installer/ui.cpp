@@ -756,6 +756,12 @@ bool VerifyFlashedDongle(Job& job, const std::string& expectedSerial, const lh::
 
 uint16_t IndexRadioVersion() { return lh::dongle_firmware::Version(DongleFolder(), *lh::doorman_boards::Find(4, false)); }
 
+// Where a NekoVR receiver's radios are, from the Index page.
+const char* NekoVrPageHint(bool restoreOnly) {
+  return restoreOnly ? TR("A NekoVR receiver's radios are on their own page: Restore Firmware > NekoVR receiver")
+                     : TR("A NekoVR receiver's radios are on their own page: Install or Update Firmware > Doorman > Dongle > NekoVR receiver");
+}
+
 // A NekoVR radio's state, as its row shows it.
 std::string NekoVrState(const NekoVrRadio& r) {
   switch (r.state) {
@@ -796,10 +802,7 @@ std::string NekoVrBootloader(const NekoVrRadio& r, std::string* error) {
     std::this_thread::sleep_for(std::chrono::milliseconds(250));
     for (const auto& p : lh::dfu::FindValveBootloaders()) {
       std::string hub;
-      if (lh::dfu::NekoVrHubPort(0x28DE, 0x2104, p.serial, &hub) == r.port && hub == r.hub) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(500));   // let the port settle
-        return p.serial;
-      }
+      if (lh::dfu::NekoVrHubPort(0x28DE, 0x2104, p.serial, &hub) == r.port && hub == r.hub) return p.serial;
     }
   }
   *error = TR("the radio didn't come up in its bootloader: unplug the receiver, plug it back in and try again");
@@ -842,10 +845,9 @@ bool FlashNekoVrRadios(Job& j, const std::vector<NekoVrRadio>& radios, bool rest
         std::this_thread::sleep_for(std::chrono::milliseconds(200));
         busy = false;
         for (const auto& now : FindNekoVrRadios()) {
-          if (now.hub == r.hub && now.port == r.port && now.state == NekoVrRadio::State::Busy) busy = true;
-          if (now.hub == r.hub && now.port == r.port &&
-              (restore ? now.state == NekoVrRadio::State::Valve
-                       : now.state == NekoVrRadio::State::Doorman && now.dongle.firmware == version))
+          if (now.hub != r.hub || now.port != r.port) continue;
+          if (now.state == NekoVrRadio::State::Busy) busy = true;
+          if (restore ? now.state == NekoVrRadio::State::Valve : now.state == NekoVrRadio::State::Doorman && now.dongle.firmware == version)
             ok = true;
         }
       }
@@ -2236,8 +2238,7 @@ void Ui::DonglePage() {
           ImGui::TextColored(kWarn, "%s", TR("Restore Firmware puts SteamVR's firmware on it"));
         }
         if (!seen.neko.empty())
-          ImGui::TextColored(kMuted, "%s", indexRestoreOnly_ ? TR("A NekoVR receiver's radios are on their own page: Restore Firmware > NekoVR receiver")
-                                                       : TR("A NekoVR receiver's radios are on their own page: Install or Update Firmware > Doorman > Dongle > NekoVR receiver"));
+          ImGui::TextColored(kMuted, "%s", NekoVrPageHint(indexRestoreOnly_));
         ImGui::Spacing();
         if (steamvr_.root.empty()) {
           ImGui::TextColored(kBad, TR("SteamVR not found"));
@@ -2257,8 +2258,7 @@ void Ui::DonglePage() {
             const auto receiver = FindNekoVrRadios();
             const std::string& picked = serial.empty() ? expectedDoorman : serial;   // ours: its Doorman serial
             if (!picked.empty() && std::any_of(receiver.begin(), receiver.end(), [&](const NekoVrRadio& r) { return r.serial == picked; })) {
-              j.Fail(restoreOnly ? TR("A NekoVR receiver's radios are on their own page: Restore Firmware > NekoVR receiver")
-                                 : TR("A NekoVR receiver's radios are on their own page: Install or Update Firmware > Doorman > Dongle > NekoVR receiver"));
+              j.Fail(NekoVrPageHint(restoreOnly));
               return false;
             }
             const std::string package = IndexRadioPackage(steam);

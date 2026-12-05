@@ -129,6 +129,12 @@ Left out of #207 on purpose (old bug, not NekoVR, or needs a decision). Ranked.
 * Before supporting them, probe a real one with `snap.ps1` in each state: VID:PID, USB serial, parent device.
   Support would likely mean recognising `-<digit>YX` without a hub, plus another post-flash check (no hub port).
 
+### 8. Kotletka-Dongle 2.0 could pass as a NekoVR receiver (open: needs a check)
+* nekovr.md:50 says NekoVR's board sync is what the open-hardware Kotletka-Dongle 2.0 calls "Tundra SW".
+* If such a board names its radios `-<n>YX` (or `-RYB`) behind a WCH `1A86:8091`/`809E` hub with 3+ radios,
+  `FindNekoVrRadios` lists it as a NekoVR receiver and Flash all overwrites its firmware.
+* Check a Kotletka board's USB serials and hub before relying on the current rule.
+
 ### Not now
 * **Wired board sync (P0.26/P1.05), LED pin, TX power parity in the firmware:** Doorman's
   over-the-air "dongles in step" (`protocol.md`) already lines up radios that hear each other.
