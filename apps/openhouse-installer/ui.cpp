@@ -776,6 +776,16 @@ std::vector<std::string> StockOffNekoVr() {
   return stock;
 }
 
+// What FlashIndexRadio needs, checked before a Doorman radio is put in its bootloader (it would stay there): "" when
+// it's all there.
+std::string IndexFlashMissing(const std::string& package, const fs::path& image, bool restore) {
+  if (package.empty()) return TR("SteamVR's Index radio package wasn't found");
+  std::error_code ec;
+  const auto size = fs::file_size(image, ec);
+  if (!restore && (ec || size < 1024)) return TR("firmware not found in the firmwares folder");
+  return "";
+}
+
 // A Doorman NekoVR radio into Valve's bootloader: the bootloader that comes up on its hub port, whatever else appears
 // (its serial there isn't its Doorman one). Returns that serial, or "" with error set.
 std::string NekoVrBootloader(const NekoVrRadio& r, std::string* error) {
@@ -807,6 +817,7 @@ bool FlashNekoVrRadios(Job& j, const std::vector<NekoVrRadio>& radios, bool rest
   const std::string package = IndexRadioPackage(steamvr);
   const fs::path image = IndexImage();
   const uint16_t version = IndexRadioVersion();
+  if (const std::string missing = IndexFlashMissing(package, image, restore); !missing.empty()) { j.Fail(missing); return false; }
   j.Log("Firmware: " + (restore ? "stock, from " + package.substr(package.find_last_of("/\\") + 1) : Utf8(image.filename())));
   const float n = float(radios.size());
   for (size_t i = 0; i < radios.size(); ++i) {
@@ -2250,7 +2261,9 @@ void Ui::DonglePage() {
               if (serial.empty() ? stock.size() > stockBefore && std::none_of(ours.begin(), ours.end(), [&](const DoormanDongleInfo& d) {
                                      return d.serial == expectedDoorman;
                                    })
-                                 : std::find(stock.begin(), stock.end(), serial) != stock.end()) {
+                                 : std::any_of(stock.begin(), stock.end(), [&](const std::string& s) {   // by chip, as FlashIndexRadio
+                                     return s.substr(0, s.find('-')) == serial.substr(0, serial.find('-'));
+                                   })) {
                 j.Log("The radio is back on SteamVR's firmware");
                 j.Status(1, TR("Done"));
                 return true;
@@ -2422,6 +2435,12 @@ void Ui::DonglePage() {
         openPopup = true;
       };
       const float fs = ImGui::GetFontSize();
+      // Columns as wide as the widest radio name and state (they're longer in some languages).
+      float nameW = 0, stateW = 0;
+      for (const auto& r : radios) {
+        nameW = std::max(nameW, ImGui::CalcTextSize(lh::i18n::Fmt(TR("Radio %d"), r.port).c_str()).x);
+        stateW = std::max(stateW, ImGui::CalcTextSize(NekoVrState(r).c_str()).x);
+      }
       ImGui::BeginChild("##neko", ImVec2(0, ImGui::GetContentRegionAvail().y - ImGui::GetFrameHeightWithSpacing() * 1.6f));
       for (size_t i = 0; i < radios.size();) {
         size_t end = i;
@@ -2433,9 +2452,9 @@ void Ui::DonglePage() {
           ImGui::PushID(r.port);
           ImGui::AlignTextToFramePadding();
           ImGui::TextUnformatted(lh::i18n::Fmt(TR("Radio %d"), r.port).c_str());
-          ImGui::SameLine(fs * 6);
+          ImGui::SameLine(nameW + fs);
           ImGui::TextUnformatted(NekoVrState(r).c_str());
-          ImGui::SameLine(fs * 22);
+          ImGui::SameLine(nameW + stateW + fs * 2);
           if (!indexRestoreOnly_ && wanted(r, false)) {
             if (ImGui::Button(TR("Flash"))) ask({r}, false);
             ImGui::SameLine();
@@ -2814,13 +2833,15 @@ void Ui::StartDongleUpdate(const std::vector<DongleSlot>& slots) {
       set(-1, 1, TR("Updating"));
       std::string error;
       const fs::path image = IndexImage();
-      const auto nekoRadios = FindNekoVrRadios();   // asked first: a radio that fails is gone from USB
+      const std::string package = IndexRadioPackage(Utf8(steamvr_.root));
+      const auto nekoRadios = FindNekoVrRadios(true);   // asked first: a radio that fails is gone from USB
       const auto it = std::find_if(nekoRadios.begin(), nekoRadios.end(), [&](const NekoVrRadio& r) { return r.serial == dongle.serial; });
       const bool neko = it != nekoRadios.end();
-      // Behind a NekoVR hub: the bootloader on its hub port. Otherwise the one that appears.
-      const std::string serial = neko ? NekoVrBootloader(*it, &error) : "";
+      // Behind a NekoVR hub: the bootloader on its hub port (once the files are there). Otherwise the one that appears.
+      std::string serial;
+      if (neko && (error = IndexFlashMissing(package, image, false)).empty()) serial = NekoVrBootloader(*it, &error);
       if ((!neko || !serial.empty()) &&
-          FlashIndexRadio(serial, [dongle] { return RebootToBootloader(dongle); }, Utf8(image), IndexRadioPackage(Utf8(steamvr_.root)),
+          FlashIndexRadio(serial, [dongle] { return RebootToBootloader(dongle); }, Utf8(image), package,
                           [&](float p, const std::string&) { j.Status((float(step) + p) / float(steps), TR("Updating the radio")); }, &error)) {
         for (int i = 0; i < 100; ++i) {
           std::this_thread::sleep_for(std::chrono::milliseconds(200));

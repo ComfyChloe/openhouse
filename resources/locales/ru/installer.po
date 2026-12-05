@@ -113,9 +113,9 @@ msgid "firmware written; no device identity available to verify the receiver aft
 msgstr "прошивка записана, но идентификатор устройства недоступен для проверки приёмника после перезапуска"
 
 #: apps/openhouse-installer/ui.cpp:730
-#: apps/openhouse-installer/ui.cpp:827
-#: apps/openhouse-installer/ui.cpp:1829
-#: apps/openhouse-installer/ui.cpp:2246
+#: apps/openhouse-installer/ui.cpp:838
+#: apps/openhouse-installer/ui.cpp:1840
+#: apps/openhouse-installer/ui.cpp:2257
 msgid "Verifying"
 msgstr "Проверка"
 
@@ -125,9 +125,9 @@ msgid "%s is working (firmware %04X)"
 msgstr "%s работает (прошивка %04X)"
 
 #: apps/openhouse-installer/ui.cpp:746
-#: apps/openhouse-installer/ui.cpp:843
-#: apps/openhouse-installer/ui.cpp:845
-#: apps/openhouse-installer/ui.cpp:1658
+#: apps/openhouse-installer/ui.cpp:854
+#: apps/openhouse-installer/ui.cpp:856
+#: apps/openhouse-installer/ui.cpp:1669
 msgid "Done"
 msgstr "Готово"
 
@@ -157,626 +157,638 @@ msgid "Doorman (firmware %04X)"
 msgstr "Doorman (прошивка %04X)"
 
 #: apps/openhouse-installer/ui.cpp:765
-#: apps/openhouse-installer/ui.cpp:1558
+#: apps/openhouse-installer/ui.cpp:1569
 msgid "Doorman"
 msgstr "Doorman"
 
-#: apps/openhouse-installer/ui.cpp:788
+#: apps/openhouse-installer/ui.cpp:782
+msgid "SteamVR's Index radio package wasn't found"
+msgstr "пакет радиомодуля Index из SteamVR не найден"
+
+#: apps/openhouse-installer/ui.cpp:785
+#: apps/openhouse-installer/ui.cpp:1970
+#: apps/openhouse-installer/ui.cpp:2200
+#: apps/openhouse-installer/ui.cpp:2350
+msgid "firmware not found in the firmwares folder"
+msgstr "прошивка не найдена в папке firmwares"
+
+#: apps/openhouse-installer/ui.cpp:798
 msgid "it isn't on Doorman any more: close SteamVR and the dongle manager, unplug the receiver, plug it back in and try again"
 msgstr "на нём больше нет Doorman. Закройте SteamVR и менеджер донглов, отключите приёмник, подключите его снова и повторите попытку"
 
-#: apps/openhouse-installer/ui.cpp:791
-#: apps/openhouse-installer/ui.cpp:2352
+#: apps/openhouse-installer/ui.cpp:801
+#: apps/openhouse-installer/ui.cpp:2365
 msgid "couldn't open the dongle, close SteamVR and doorman-dongle-manager"
 msgstr "не удалось открыть донгл. Закройте SteamVR и приложение управления донглами Doorman"
 
-#: apps/openhouse-installer/ui.cpp:800
+#: apps/openhouse-installer/ui.cpp:810
 msgid "the radio didn't come up in its bootloader: unplug the receiver, plug it back in and try again"
 msgstr "радиомодуль не перешёл в режим загрузчика. Отключите приёмник, подключите его снова и повторите попытку"
 
-#: apps/openhouse-installer/ui.cpp:814
-#: apps/openhouse-installer/ui.cpp:2435
+#: apps/openhouse-installer/ui.cpp:825
+#: apps/openhouse-installer/ui.cpp:2441
+#: apps/openhouse-installer/ui.cpp:2454
 #, c-format
 msgid "Radio %d"
 msgstr "Радиомодуль %d"
 
-#: apps/openhouse-installer/ui.cpp:818
-#: apps/openhouse-installer/ui.cpp:2351
+#: apps/openhouse-installer/ui.cpp:829
+#: apps/openhouse-installer/ui.cpp:2364
 msgid "Rebooting into DFU mode"
 msgstr "Перезапуск в режиме DFU"
 
-#: apps/openhouse-installer/ui.cpp:835
+#: apps/openhouse-installer/ui.cpp:846
 msgid "it didn't come back as expected: unplug the receiver, plug it back in and flash it again"
 msgstr "он не вернулся в ожидаемом состоянии. Отключите приёмник, подключите его снова и прошейте ещё раз"
 
-#: apps/openhouse-installer/ui.cpp:839
+#: apps/openhouse-installer/ui.cpp:850
 msgid "The radios after it weren't touched."
 msgstr "Следующие радиомодули не затронуты."
 
-#: apps/openhouse-installer/ui.cpp:1032
-#: apps/openhouse-installer/ui.cpp:1861
-#: apps/openhouse-installer/ui.cpp:2514
-#: apps/openhouse-installer/ui.cpp:2551
+#: apps/openhouse-installer/ui.cpp:1043
+#: apps/openhouse-installer/ui.cpp:1872
+#: apps/openhouse-installer/ui.cpp:2533
+#: apps/openhouse-installer/ui.cpp:2570
 msgid "< Home"
 msgstr "< Главная"
 
-#: apps/openhouse-installer/ui.cpp:1032
-#: apps/openhouse-installer/ui.cpp:1039
+#: apps/openhouse-installer/ui.cpp:1043
+#: apps/openhouse-installer/ui.cpp:1050
 msgid "< Back"
 msgstr "< Назад"
 
-#: apps/openhouse-installer/ui.cpp:1048
+#: apps/openhouse-installer/ui.cpp:1059
 msgid "openhouse installer"
 msgstr "Установщик openhouse"
 
-#: apps/openhouse-installer/ui.cpp:1093
+#: apps/openhouse-installer/ui.cpp:1104
 #, c-format
 msgid "Installer v%s"
 msgstr "Установщик v%s"
 
-#: apps/openhouse-installer/ui.cpp:1111
-#: apps/openhouse-installer/ui.cpp:1400
-#: apps/openhouse-installer/ui.cpp:1571
-#: apps/openhouse-installer/ui.cpp:1737
+#: apps/openhouse-installer/ui.cpp:1122
+#: apps/openhouse-installer/ui.cpp:1411
+#: apps/openhouse-installer/ui.cpp:1582
+#: apps/openhouse-installer/ui.cpp:1748
 msgid "SteamVR not found"
 msgstr "SteamVR не найден"
 
-#: apps/openhouse-installer/ui.cpp:1113
+#: apps/openhouse-installer/ui.cpp:1124
 msgid "SteamVR's lighthouse driver not found"
 msgstr "Драйвер Lighthouse для SteamVR не найден"
 
-#: apps/openhouse-installer/ui.cpp:1115
+#: apps/openhouse-installer/ui.cpp:1126
 msgid "Installed: openhouse (1.0.3 or older)"
 msgstr "Установлено: openhouse (1.0.3 или более ранняя версия)"
 
-#: apps/openhouse-installer/ui.cpp:1116
+#: apps/openhouse-installer/ui.cpp:1127
 #, c-format
 msgid "Installed: openhouse v%s"
 msgstr "Установлено: openhouse v%s"
 
-#: apps/openhouse-installer/ui.cpp:1118
+#: apps/openhouse-installer/ui.cpp:1129
 msgid "Installed: SteamVR's own driver"
 msgstr "Установлен штатный драйвер SteamVR"
 
-#: apps/openhouse-installer/ui.cpp:1120
-#: apps/openhouse-installer/ui.cpp:1401
-#: apps/openhouse-installer/ui.cpp:1572
-#: apps/openhouse-installer/ui.cpp:1738
+#: apps/openhouse-installer/ui.cpp:1131
+#: apps/openhouse-installer/ui.cpp:1412
+#: apps/openhouse-installer/ui.cpp:1583
+#: apps/openhouse-installer/ui.cpp:1749
 msgid "Choose SteamVR folder"
 msgstr "Выбрать папку SteamVR"
 
-#: apps/openhouse-installer/ui.cpp:1120
+#: apps/openhouse-installer/ui.cpp:1131
 msgid "Change SteamVR folder"
 msgstr "Изменить папку SteamVR"
 
-#: apps/openhouse-installer/ui.cpp:1128
+#: apps/openhouse-installer/ui.cpp:1139
 msgid "SteamVR: Flatpak (not fully tested)"
 msgstr "SteamVR: Flatpak (проверен не полностью)"
 
-#: apps/openhouse-installer/ui.cpp:1136
+#: apps/openhouse-installer/ui.cpp:1147
 msgid "SteamVR: ..."
 msgstr "SteamVR: ..."
 
-#: apps/openhouse-installer/ui.cpp:1150
-#: apps/openhouse-installer/ui.cpp:1156
+#: apps/openhouse-installer/ui.cpp:1161
+#: apps/openhouse-installer/ui.cpp:1167
 msgid "SteamVR folder"
 msgstr "Папка SteamVR"
 
-#: apps/openhouse-installer/ui.cpp:1158
+#: apps/openhouse-installer/ui.cpp:1169
 msgid "SteamVR not found. Pick its folder"
 msgstr "SteamVR не найден. Выберите папку установки"
 
-#: apps/openhouse-installer/ui.cpp:1160
+#: apps/openhouse-installer/ui.cpp:1171
 msgid "Usually Steam/steamapps/common/SteamVR"
 msgstr "Обычно это Steam/steamapps/common/SteamVR"
 
-#: apps/openhouse-installer/ui.cpp:1162
+#: apps/openhouse-installer/ui.cpp:1173
 msgid "Flatpak Steam isn't fully tested"
 msgstr "Версия Steam из Flatpak проверена не полностью"
 
-#: apps/openhouse-installer/ui.cpp:1168
+#: apps/openhouse-installer/ui.cpp:1179
 msgid "Browse..."
 msgstr "Обзор…"
 
-#: apps/openhouse-installer/ui.cpp:1169
+#: apps/openhouse-installer/ui.cpp:1180
 msgid "Choose the SteamVR folder"
 msgstr "Выберите папку SteamVR"
 
-#: apps/openhouse-installer/ui.cpp:1174
+#: apps/openhouse-installer/ui.cpp:1185
 msgid "Use this folder"
 msgstr "Использовать эту папку"
 
-#: apps/openhouse-installer/ui.cpp:1186
+#: apps/openhouse-installer/ui.cpp:1197
 msgid "That isn't a SteamVR folder"
 msgstr "Это не папка SteamVR"
 
-#: apps/openhouse-installer/ui.cpp:1190
+#: apps/openhouse-installer/ui.cpp:1201
 msgid "Not now"
 msgstr "Не сейчас"
 
-#: apps/openhouse-installer/ui.cpp:1201
+#: apps/openhouse-installer/ui.cpp:1212
 msgid "Device access isn't set up"
 msgstr "Доступ к устройствам не настроен"
 
-#: apps/openhouse-installer/ui.cpp:1203
+#: apps/openhouse-installer/ui.cpp:1214
 msgid "Setting up..."
 msgstr "Настройка…"
 
-#: apps/openhouse-installer/ui.cpp:1203
+#: apps/openhouse-installer/ui.cpp:1214
 msgid "Set up device access"
 msgstr "Настроить доступ к устройствам"
 
-#: apps/openhouse-installer/ui.cpp:1229
-#: apps/openhouse-installer/ui.cpp:1241
+#: apps/openhouse-installer/ui.cpp:1240
+#: apps/openhouse-installer/ui.cpp:1252
 msgid "Couldn't close them, close them manually"
 msgstr "Не удалось закрыть приложения. Закройте их вручную"
 
-#: apps/openhouse-installer/ui.cpp:1236
+#: apps/openhouse-installer/ui.cpp:1247
 #, c-format
 msgid "Close these first: %s"
 msgstr "Сначала закройте: %s"
 
-#: apps/openhouse-installer/ui.cpp:1239
+#: apps/openhouse-installer/ui.cpp:1250
 msgid "Closing..."
 msgstr "Закрытие…"
 
-#: apps/openhouse-installer/ui.cpp:1239
+#: apps/openhouse-installer/ui.cpp:1250
 msgid "Close them"
 msgstr "Закрыть приложения"
 
-#: apps/openhouse-installer/ui.cpp:1286
+#: apps/openhouse-installer/ui.cpp:1297
 msgid "What would you like to do?"
 msgstr "Что вы хотите сделать?"
 
-#: apps/openhouse-installer/ui.cpp:1299
+#: apps/openhouse-installer/ui.cpp:1310
 msgid "SteamVR replaced the openhouse driver"
 msgstr "SteamVR заменил драйвер openhouse"
 
-#: apps/openhouse-installer/ui.cpp:1300
+#: apps/openhouse-installer/ui.cpp:1311
 #, c-format
 msgid "Installs openhouse v%s to SteamVR"
 msgstr "Устанавливает openhouse v%s для SteamVR"
 
-#: apps/openhouse-installer/ui.cpp:1301
+#: apps/openhouse-installer/ui.cpp:1312
 #, c-format
 msgid "Updates openhouse to v%s"
 msgstr "Обновляет openhouse до v%s"
 
-#: apps/openhouse-installer/ui.cpp:1301
+#: apps/openhouse-installer/ui.cpp:1312
 #, c-format
 msgid "Installs openhouse v%s again"
 msgstr "Заново устанавливает openhouse v%s"
 
-#: apps/openhouse-installer/ui.cpp:1303
+#: apps/openhouse-installer/ui.cpp:1314
 msgid "Dongles and their devices"
 msgstr "Донглы и их устройства"
 
-#: apps/openhouse-installer/ui.cpp:1305
-#: apps/openhouse-installer/ui.cpp:1360
+#: apps/openhouse-installer/ui.cpp:1316
+#: apps/openhouse-installer/ui.cpp:1371
 msgid "Repair Driver"
 msgstr "Восстановить драйвер"
 
-#: apps/openhouse-installer/ui.cpp:1307
-#: apps/openhouse-installer/ui.cpp:1360
+#: apps/openhouse-installer/ui.cpp:1318
+#: apps/openhouse-installer/ui.cpp:1371
 msgid "Update Driver"
 msgstr "Обновить драйвер"
 
-#: apps/openhouse-installer/ui.cpp:1307
+#: apps/openhouse-installer/ui.cpp:1318
 msgctxt "home tile"
 msgid "Reinstall Driver"
 msgstr "Переустановить\nдрайвер"
 
-#: apps/openhouse-installer/ui.cpp:1307
-#: apps/openhouse-installer/ui.cpp:1360
+#: apps/openhouse-installer/ui.cpp:1318
+#: apps/openhouse-installer/ui.cpp:1371
 msgid "Install Driver"
 msgstr "Установить драйвер"
 
-#: apps/openhouse-installer/ui.cpp:1310
+#: apps/openhouse-installer/ui.cpp:1321
 msgctxt "home tile"
 msgid "Uninstall Driver"
 msgstr "Удалить драйвер"
 
-#: apps/openhouse-installer/ui.cpp:1311
+#: apps/openhouse-installer/ui.cpp:1322
 msgid "Cleans up what's left of openhouse"
 msgstr "Удаляет оставшиеся файлы openhouse"
 
-#: apps/openhouse-installer/ui.cpp:1311
+#: apps/openhouse-installer/ui.cpp:1322
 msgid "Puts the SteamVR Lighthouse driver back"
 msgstr "Возвращает драйвер Lighthouse для SteamVR"
 
-#: apps/openhouse-installer/ui.cpp:1311
-#: apps/openhouse-installer/ui.cpp:1430
+#: apps/openhouse-installer/ui.cpp:1322
+#: apps/openhouse-installer/ui.cpp:1441
 msgid "openhouse isn't installed"
 msgstr "openhouse не установлен"
 
-#: apps/openhouse-installer/ui.cpp:1312
-#: apps/openhouse-installer/ui.cpp:1333
+#: apps/openhouse-installer/ui.cpp:1323
+#: apps/openhouse-installer/ui.cpp:1344
 msgid "Tools"
 msgstr "Инструменты"
 
-#: apps/openhouse-installer/ui.cpp:1312
+#: apps/openhouse-installer/ui.cpp:1323
 msgid "Dongle manager and device converter"
 msgstr "Управление донглами и смена типа устройств"
 
-#: apps/openhouse-installer/ui.cpp:1313
+#: apps/openhouse-installer/ui.cpp:1324
 msgctxt "home tile"
 msgid "Install or Update Firmware"
 msgstr "Установить или\nобновить прошивку"
 
-#: apps/openhouse-installer/ui.cpp:1313
+#: apps/openhouse-installer/ui.cpp:1324
 msgid "For base stations, dongles, trackers and controllers"
 msgstr "Для базовых станций, донглов, трекеров и контроллеров"
 
-#: apps/openhouse-installer/ui.cpp:1314
-#: apps/openhouse-installer/ui.cpp:1706
+#: apps/openhouse-installer/ui.cpp:1325
+#: apps/openhouse-installer/ui.cpp:1717
 msgid "Restore Firmware"
 msgstr "Восстановить прошивку"
 
-#: apps/openhouse-installer/ui.cpp:1314
+#: apps/openhouse-installer/ui.cpp:1325
 msgid "Puts the original firmware back"
 msgstr "Возвращает оригинальную прошивку"
 
-#: apps/openhouse-installer/ui.cpp:1315
-#: apps/openhouse-installer/ui.cpp:2732
+#: apps/openhouse-installer/ui.cpp:1326
+#: apps/openhouse-installer/ui.cpp:2751
 msgid "Update Dongles"
 msgstr "Обновить донглы"
 
-#: apps/openhouse-installer/ui.cpp:1340
+#: apps/openhouse-installer/ui.cpp:1351
 msgid "Dongle Manager"
 msgstr "Управление донглами"
 
-#: apps/openhouse-installer/ui.cpp:1340
+#: apps/openhouse-installer/ui.cpp:1351
 msgid "Pair devices and see your Doorman dongles"
 msgstr "Сопрягайте устройства и просматривайте донглы Doorman"
 
-#: apps/openhouse-installer/ui.cpp:1341
-#: apps/openhouse-installer/ui.cpp:1568
+#: apps/openhouse-installer/ui.cpp:1352
+#: apps/openhouse-installer/ui.cpp:1579
 msgid "Device Type"
 msgstr "Тип устройства"
 
-#: apps/openhouse-installer/ui.cpp:1341
+#: apps/openhouse-installer/ui.cpp:1352
 msgid "Convert your devices into trackers and vice versa"
 msgstr "Меняйте тип устройства с контроллера на трекер и обратно"
 
-#: apps/openhouse-installer/ui.cpp:1359
+#: apps/openhouse-installer/ui.cpp:1370
 msgid "Install"
 msgstr "Установить"
 
-#: apps/openhouse-installer/ui.cpp:1359
+#: apps/openhouse-installer/ui.cpp:1370
 msgid "Repair"
 msgstr "Восстановить"
 
-#: apps/openhouse-installer/ui.cpp:1360
+#: apps/openhouse-installer/ui.cpp:1371
 msgid "Reinstall Driver"
 msgstr "Переустановить драйвер"
 
-#: apps/openhouse-installer/ui.cpp:1361
+#: apps/openhouse-installer/ui.cpp:1372
 msgid "Installing openhouse..."
 msgstr "Установка openhouse…"
 
-#: apps/openhouse-installer/ui.cpp:1361
+#: apps/openhouse-installer/ui.cpp:1372
 msgid "Updating openhouse..."
 msgstr "Обновление openhouse…"
 
-#: apps/openhouse-installer/ui.cpp:1361
+#: apps/openhouse-installer/ui.cpp:1372
 msgid "Reinstalling openhouse..."
 msgstr "Переустановка openhouse…"
 
-#: apps/openhouse-installer/ui.cpp:1362
+#: apps/openhouse-installer/ui.cpp:1373
 msgid "Repairing openhouse..."
 msgstr "Восстановление openhouse…"
 
-#: apps/openhouse-installer/ui.cpp:1363
+#: apps/openhouse-installer/ui.cpp:1374
 msgid "openhouse has been installed"
 msgstr "openhouse установлен"
 
-#: apps/openhouse-installer/ui.cpp:1363
+#: apps/openhouse-installer/ui.cpp:1374
 msgid "openhouse has been updated"
 msgstr "openhouse обновлён"
 
-#: apps/openhouse-installer/ui.cpp:1364
+#: apps/openhouse-installer/ui.cpp:1375
 msgid "openhouse has been reinstalled"
 msgstr "openhouse переустановлен"
 
-#: apps/openhouse-installer/ui.cpp:1364
+#: apps/openhouse-installer/ui.cpp:1375
 msgid "openhouse has been repaired"
 msgstr "openhouse восстановлен"
 
-#: apps/openhouse-installer/ui.cpp:1365
+#: apps/openhouse-installer/ui.cpp:1376
 msgid "Install failed"
 msgstr "Не удалось установить"
 
-#: apps/openhouse-installer/ui.cpp:1365
-#: apps/openhouse-installer/ui.cpp:1533
-#: apps/openhouse-installer/ui.cpp:2973
+#: apps/openhouse-installer/ui.cpp:1376
+#: apps/openhouse-installer/ui.cpp:1544
+#: apps/openhouse-installer/ui.cpp:2994
 msgid "Update failed"
 msgstr "Не удалось обновить"
 
-#: apps/openhouse-installer/ui.cpp:1365
+#: apps/openhouse-installer/ui.cpp:1376
 msgid "Reinstall failed"
 msgstr "Не удалось переустановить"
 
-#: apps/openhouse-installer/ui.cpp:1365
+#: apps/openhouse-installer/ui.cpp:1376
 msgid "Repair failed"
 msgstr "Не удалось восстановить"
 
-#: apps/openhouse-installer/ui.cpp:1369
+#: apps/openhouse-installer/ui.cpp:1380
 msgid "Uninstall Driver"
 msgstr "Удалить драйвер"
 
-#: apps/openhouse-installer/ui.cpp:1377
+#: apps/openhouse-installer/ui.cpp:1388
 msgid "openhouse has been uninstalled"
 msgstr "openhouse удалён"
 
-#: apps/openhouse-installer/ui.cpp:1381
+#: apps/openhouse-installer/ui.cpp:1392
 msgid "You can start SteamVR again"
 msgstr "Можно снова запустить SteamVR"
 
-#: apps/openhouse-installer/ui.cpp:1383
+#: apps/openhouse-installer/ui.cpp:1394
 msgid "You can start SteamVR or Monado again"
 msgstr "Можно снова запустить SteamVR или Monado"
 
-#: apps/openhouse-installer/ui.cpp:1388
+#: apps/openhouse-installer/ui.cpp:1399
 msgid "Uninstall failed"
 msgstr "Не удалось удалить"
 
-#: apps/openhouse-installer/ui.cpp:1396
+#: apps/openhouse-installer/ui.cpp:1407
 msgid "Uninstalling openhouse..."
 msgstr "Удаление openhouse…"
 
-#: apps/openhouse-installer/ui.cpp:1407
+#: apps/openhouse-installer/ui.cpp:1418
 msgid "Driver not found next to the installer. Extract the whole package first"
 msgstr "Драйвер отсутствует в папке установщика. Сначала распакуйте архив целиком"
 
-#: apps/openhouse-installer/ui.cpp:1411
+#: apps/openhouse-installer/ui.cpp:1422
 msgid "1.0.3 or older"
 msgstr "1.0.3 или более ранняя версия"
 
-#: apps/openhouse-installer/ui.cpp:1412
+#: apps/openhouse-installer/ui.cpp:1423
 #, c-format
 msgid "SteamVR replaced the openhouse driver. Puts openhouse v%s back"
 msgstr "SteamVR заменил драйвер openhouse. Эта операция вернёт openhouse v%s"
 
-#: apps/openhouse-installer/ui.cpp:1413
+#: apps/openhouse-installer/ui.cpp:1424
 #, c-format
 msgid "Updates openhouse %s to v%s"
 msgstr "Обновляет openhouse с версии %s до v%s"
 
-#: apps/openhouse-installer/ui.cpp:1414
+#: apps/openhouse-installer/ui.cpp:1425
 #, c-format
 msgid "openhouse %s is installed. Reinstalls v%s"
 msgstr "Установлен openhouse %s. Эта операция заново установит v%s"
 
-#: apps/openhouse-installer/ui.cpp:1415
+#: apps/openhouse-installer/ui.cpp:1426
 #, c-format
 msgid "Installs openhouse v%s"
 msgstr "Устанавливает openhouse v%s"
 
-#: apps/openhouse-installer/ui.cpp:1417
+#: apps/openhouse-installer/ui.cpp:1428
 msgid "Flatpak Steam isn't fully tested and may cause problems"
 msgstr "Steam из Flatpak проверен не полностью и может работать с ошибками"
 
-#: apps/openhouse-installer/ui.cpp:1421
+#: apps/openhouse-installer/ui.cpp:1432
 msgid "Update check with Envision"
 msgstr "Проверка обновлений через Envision"
 
-#: apps/openhouse-installer/ui.cpp:1423
+#: apps/openhouse-installer/ui.cpp:1434
 msgid "Envision plugin"
 msgstr "Плагин Envision"
 
-#: apps/openhouse-installer/ui.cpp:1424
+#: apps/openhouse-installer/ui.cpp:1435
 msgid "Update check with systemd"
 msgstr "Проверка обновлений через systemd"
 
-#: apps/openhouse-installer/ui.cpp:1426
+#: apps/openhouse-installer/ui.cpp:1437
 msgid "Monado / WiVRn"
 msgstr "Monado / WiVRn"
 
-#: apps/openhouse-installer/ui.cpp:1429
+#: apps/openhouse-installer/ui.cpp:1440
 msgid "SteamVR replaced the openhouse driver. Cleans up what's left of openhouse"
 msgstr "SteamVR заменил драйвер openhouse. Эта операция удалит оставшиеся файлы openhouse"
 
-#: apps/openhouse-installer/ui.cpp:1499
+#: apps/openhouse-installer/ui.cpp:1510
 msgid "Your Doorman Dongle needs to be updated!"
 msgstr "Обновите донгл Doorman"
 
-#: apps/openhouse-installer/ui.cpp:1499
+#: apps/openhouse-installer/ui.cpp:1510
 msgid "Your Doorman Dongles need to be updated!"
 msgstr "Обновите донглы Doorman"
 
-#: apps/openhouse-installer/ui.cpp:1520
+#: apps/openhouse-installer/ui.cpp:1531
 msgid "Update openhouse"
 msgstr "Обновить openhouse"
 
-#: apps/openhouse-installer/ui.cpp:1526
+#: apps/openhouse-installer/ui.cpp:1537
 msgid "Couldn't start the new installer"
 msgstr "Не удалось запустить новый установщик"
 
-#: apps/openhouse-installer/ui.cpp:1536
+#: apps/openhouse-installer/ui.cpp:1547
 msgid "Try again"
 msgstr "Повторить попытку"
 
-#: apps/openhouse-installer/ui.cpp:1538
+#: apps/openhouse-installer/ui.cpp:1549
 msgid "Open releases page"
 msgstr "Открыть страницу выпусков"
 
-#: apps/openhouse-installer/ui.cpp:1543
+#: apps/openhouse-installer/ui.cpp:1554
 msgid "Starting"
 msgstr "Запуск"
 
-#: apps/openhouse-installer/ui.cpp:1550
+#: apps/openhouse-installer/ui.cpp:1561
 msgid "Only if your devices already run Doorman radio firmware and are paired to a Doorman dongle"
 msgstr "Подходит только для устройств с прошивкой радиомодуля Doorman, сопряжённых с донглом Doorman"
 
-#: apps/openhouse-installer/ui.cpp:1554
+#: apps/openhouse-installer/ui.cpp:1565
 msgid "Install or Update Firmware"
 msgstr "Установить или обновить прошивку"
 
-#: apps/openhouse-installer/ui.cpp:1556
-#: apps/openhouse-installer/ui.cpp:1672
+#: apps/openhouse-installer/ui.cpp:1567
+#: apps/openhouse-installer/ui.cpp:1683
 msgid "What do you want to flash?"
 msgstr "Что вы хотите прошить?"
 
-#: apps/openhouse-installer/ui.cpp:1557
-#: apps/openhouse-installer/ui.cpp:1709
+#: apps/openhouse-installer/ui.cpp:1568
+#: apps/openhouse-installer/ui.cpp:1720
 msgid "1.0 Base Stations"
 msgstr "Базовые станции 1.0"
 
-#: apps/openhouse-installer/ui.cpp:1557
+#: apps/openhouse-installer/ui.cpp:1568
 msgid "Flashes lhbs to your 1.0 base stations"
 msgstr "Устанавливает прошивку lhbs на базовые станции 1.0"
 
-#: apps/openhouse-installer/ui.cpp:1558
+#: apps/openhouse-installer/ui.cpp:1569
 msgid "Flashes your dongle or your devices"
 msgstr "Устанавливает прошивку на донгл или устройства"
 
-#: apps/openhouse-installer/ui.cpp:1569
+#: apps/openhouse-installer/ui.cpp:1580
 msgid "Plug the device in with a USB cable."
 msgstr "Подключите устройство USB-кабелем."
 
-#: apps/openhouse-installer/ui.cpp:1597
+#: apps/openhouse-installer/ui.cpp:1608
 msgid "can't tell from its config"
 msgstr "не удалось определить по конфигурации"
 
-#: apps/openhouse-installer/ui.cpp:1599
+#: apps/openhouse-installer/ui.cpp:1610
 #, c-format
 msgid "couldn't read its config: %s"
 msgstr "не удалось прочитать конфигурацию: %s"
 
-#: apps/openhouse-installer/ui.cpp:1610
-#: apps/openhouse-installer/ui.cpp:2559
-#: apps/openhouse-installer/ui.cpp:2666
+#: apps/openhouse-installer/ui.cpp:1621
+#: apps/openhouse-installer/ui.cpp:2578
+#: apps/openhouse-installer/ui.cpp:2685
 msgid "Waiting for devices..."
 msgstr "Ожидание устройств…"
 
-#: apps/openhouse-installer/ui.cpp:1622
+#: apps/openhouse-installer/ui.cpp:1633
 msgid "Reading..."
 msgstr "Чтение…"
 
-#: apps/openhouse-installer/ui.cpp:1628
+#: apps/openhouse-installer/ui.cpp:1639
 msgid "Make it a tracker"
 msgstr "Сделать трекером"
 
-#: apps/openhouse-installer/ui.cpp:1628
+#: apps/openhouse-installer/ui.cpp:1639
 msgid "Make it a controller"
 msgstr "Сделать контроллером"
 
-#: apps/openhouse-installer/ui.cpp:1645
+#: apps/openhouse-installer/ui.cpp:1656
 msgid "(headset, not changed here)"
 msgstr "(шлем, тип устройства изменить нельзя)"
 
-#: apps/openhouse-installer/ui.cpp:1655
+#: apps/openhouse-installer/ui.cpp:1666
 msgid "Working"
 msgstr "Выполняется"
 
-#: apps/openhouse-installer/ui.cpp:1658
+#: apps/openhouse-installer/ui.cpp:1669
 #, c-format
 msgid "%s. Unplug it and turn it on."
 msgstr "%s. Отсоедините кабель и включите устройство."
 
-#: apps/openhouse-installer/ui.cpp:1662
+#: apps/openhouse-installer/ui.cpp:1673
 #, c-format
 msgid "Configs are backed up to %s before they're changed."
 msgstr "Перед изменением конфигурации резервные копии сохраняются в %s."
 
-#: apps/openhouse-installer/ui.cpp:1668
+#: apps/openhouse-installer/ui.cpp:1679
 msgid "Doorman Firmware"
 msgstr "Прошивка Doorman"
 
-#: apps/openhouse-installer/ui.cpp:1670
+#: apps/openhouse-installer/ui.cpp:1681
 msgid "Flash the dongle first, then your devices"
 msgstr "Сначала прошейте донгл, затем устройства"
 
-#: apps/openhouse-installer/ui.cpp:1673
+#: apps/openhouse-installer/ui.cpp:1684
 msgid "Flashes the Doorman firmware to your dongle"
 msgstr "Устанавливает прошивку Doorman на донгл"
 
-#: apps/openhouse-installer/ui.cpp:1674
-#: apps/openhouse-installer/ui.cpp:1682
-#: apps/openhouse-installer/ui.cpp:1710
+#: apps/openhouse-installer/ui.cpp:1685
+#: apps/openhouse-installer/ui.cpp:1693
+#: apps/openhouse-installer/ui.cpp:1721
 msgid "Trackers & Controllers"
 msgstr "Трекеры и контроллеры"
 
-#: apps/openhouse-installer/ui.cpp:1674
+#: apps/openhouse-installer/ui.cpp:1685
 msgid "Flashes the Doorman radio firmware to your devices"
 msgstr "Устанавливает прошивку радиомодулей Doorman на устройства"
 
-#: apps/openhouse-installer/ui.cpp:1684
-#: apps/openhouse-installer/ui.cpp:1696
+#: apps/openhouse-installer/ui.cpp:1695
+#: apps/openhouse-installer/ui.cpp:1707
 msgid "How are your devices connected?"
 msgstr "Как подключены устройства?"
 
-#: apps/openhouse-installer/ui.cpp:1685
-#: apps/openhouse-installer/ui.cpp:1697
+#: apps/openhouse-installer/ui.cpp:1696
+#: apps/openhouse-installer/ui.cpp:1708
 msgid "Wired"
 msgstr "По кабелю"
 
-#: apps/openhouse-installer/ui.cpp:1685
-#: apps/openhouse-installer/ui.cpp:1697
+#: apps/openhouse-installer/ui.cpp:1696
+#: apps/openhouse-installer/ui.cpp:1708
 msgid "Plug the device in with a USB cable"
 msgstr "Подключите устройство USB-кабелем"
 
-#: apps/openhouse-installer/ui.cpp:1685
-#: apps/openhouse-installer/ui.cpp:1697
-#: apps/openhouse-installer/ui.cpp:2002
+#: apps/openhouse-installer/ui.cpp:1696
+#: apps/openhouse-installer/ui.cpp:1708
+#: apps/openhouse-installer/ui.cpp:2013
 msgid "Recommended"
 msgstr "Рекомендуется"
 
-#: apps/openhouse-installer/ui.cpp:1694
-#: apps/openhouse-installer/ui.cpp:2522
+#: apps/openhouse-installer/ui.cpp:1705
+#: apps/openhouse-installer/ui.cpp:2541
 msgid "Restore Tracker/Controller Radio Firmware"
 msgstr "Восстановить прошивку радиомодулей трекеров и контроллеров"
 
-#: apps/openhouse-installer/ui.cpp:1708
+#: apps/openhouse-installer/ui.cpp:1719
 msgid "What do you want to restore?"
 msgstr "Какую прошивку восстановить?"
 
-#: apps/openhouse-installer/ui.cpp:1709
+#: apps/openhouse-installer/ui.cpp:1720
 msgid "Puts Valve's base station firmware back"
 msgstr "Возвращает прошивку базовой станции от Valve"
 
-#: apps/openhouse-installer/ui.cpp:1710
+#: apps/openhouse-installer/ui.cpp:1721
 msgid "Puts the original radio firmware back"
 msgstr "Возвращает оригинальную прошивку радиомодуля"
 
-#: apps/openhouse-installer/ui.cpp:1711
-#: apps/openhouse-installer/ui.cpp:2006
+#: apps/openhouse-installer/ui.cpp:1722
+#: apps/openhouse-installer/ui.cpp:2017
 msgid "Valve Index"
 msgstr "Valve Index"
 
-#: apps/openhouse-installer/ui.cpp:1711
+#: apps/openhouse-installer/ui.cpp:1722
 msgid "Puts SteamVR's radio firmware back"
 msgstr "Возвращает прошивку радиомодуля от SteamVR"
 
-#: apps/openhouse-installer/ui.cpp:1712
-#: apps/openhouse-installer/ui.cpp:2007
+#: apps/openhouse-installer/ui.cpp:1723
+#: apps/openhouse-installer/ui.cpp:2018
 msgid "NekoVR receiver"
 msgstr "Приёмник NekoVR"
 
-#: apps/openhouse-installer/ui.cpp:1712
+#: apps/openhouse-installer/ui.cpp:1723
 msgid "Puts Valve's Index radio firmware on"
 msgstr "Записывает прошивку радиомодуля Valve для Index"
 
-#: apps/openhouse-installer/ui.cpp:1724
+#: apps/openhouse-installer/ui.cpp:1735
 msgid "Restore 1.0 Base Station Firmware"
 msgstr "Восстановить прошивку базовой станции 1.0"
 
-#: apps/openhouse-installer/ui.cpp:1724
+#: apps/openhouse-installer/ui.cpp:1735
 msgid "Flash 1.0 Lighthouse (lhbs) Firmware"
 msgstr "Установить lhbs на Lighthouse 1.0"
 
-#: apps/openhouse-installer/ui.cpp:1727
-#: apps/openhouse-installer/ui.cpp:2508
-#: apps/openhouse-installer/ui.cpp:2549
-#: apps/openhouse-installer/ui.cpp:2656
+#: apps/openhouse-installer/ui.cpp:1738
+#: apps/openhouse-installer/ui.cpp:2527
+#: apps/openhouse-installer/ui.cpp:2568
+#: apps/openhouse-installer/ui.cpp:2675
 msgid "Flash Again"
 msgstr "Прошить ещё раз"
 
-#: apps/openhouse-installer/ui.cpp:1732
+#: apps/openhouse-installer/ui.cpp:1743
 msgid "ONLY for Lighthouse 1.0 base stations!"
 msgstr "ТОЛЬКО для базовых станций Lighthouse 1.0!"
 
-#: apps/openhouse-installer/ui.cpp:1733
+#: apps/openhouse-installer/ui.cpp:1744
 msgid ""
 "This firmware is only for 1.0 base stations (the ones that came with the original HTC Vive).\n"
 "It WILL BRICK 2.0 base stations!"
@@ -784,215 +796,209 @@ msgstr ""
 "Эта прошивка подходит только для базовых станций 1.0 из комплекта первого HTC Vive.\n"
 "Базовые станции 2.0 после этой прошивки выйдут из строя!"
 
-#: apps/openhouse-installer/ui.cpp:1737
+#: apps/openhouse-installer/ui.cpp:1748
 msgid "SteamVR's base station firmware not found"
 msgstr "Прошивка базовой станции из SteamVR не найдена"
 
-#: apps/openhouse-installer/ui.cpp:1742
+#: apps/openhouse-installer/ui.cpp:1753
 msgid "lhbs firmware not found in the firmwares folder"
 msgstr "Прошивка lhbs не найдена в папке firmwares"
 
-#: apps/openhouse-installer/ui.cpp:1746
+#: apps/openhouse-installer/ui.cpp:1757
 msgid "This is a Lighthouse 1.0 base station"
 msgstr "Это базовая станция Lighthouse 1.0"
 
-#: apps/openhouse-installer/ui.cpp:1748
-#: apps/openhouse-installer/ui.cpp:2095
-#: apps/openhouse-installer/ui.cpp:2302
-#: apps/openhouse-installer/ui.cpp:2394
+#: apps/openhouse-installer/ui.cpp:1759
+#: apps/openhouse-installer/ui.cpp:2106
+#: apps/openhouse-installer/ui.cpp:2315
+#: apps/openhouse-installer/ui.cpp:2407
 msgid "Continue"
 msgstr "Продолжить"
 
-#: apps/openhouse-installer/ui.cpp:1751
+#: apps/openhouse-installer/ui.cpp:1762
 #, c-format
 msgid "couldn't read %s"
 msgstr "не удалось прочитать %s"
 
-#: apps/openhouse-installer/ui.cpp:1772
-#: apps/openhouse-installer/ui.cpp:1819
+#: apps/openhouse-installer/ui.cpp:1783
+#: apps/openhouse-installer/ui.cpp:1830
 msgid "Unplug the base station's power cable"
 msgstr "Отключите кабель питания базовой станции"
 
-#: apps/openhouse-installer/ui.cpp:1773
+#: apps/openhouse-installer/ui.cpp:1784
 msgid "Hold the button on the back"
 msgstr "Зажмите кнопку на задней панели"
 
-#: apps/openhouse-installer/ui.cpp:1774
+#: apps/openhouse-installer/ui.cpp:1785
 msgid "Plug the micro-USB cable to your PC, then plug the power cable and let go of the button"
 msgstr "Подключите кабель micro-USB к компьютеру, затем подключите кабель питания и отпустите кнопку"
 
-#: apps/openhouse-installer/ui.cpp:1776
-#: apps/openhouse-installer/ui.cpp:1840
+#: apps/openhouse-installer/ui.cpp:1787
+#: apps/openhouse-installer/ui.cpp:1851
 msgid "Waiting for the base station..."
 msgstr "Ожидание базовой станции…"
 
-#: apps/openhouse-installer/ui.cpp:1780
+#: apps/openhouse-installer/ui.cpp:1791
 #, c-format
 msgid "Base station found (%s)"
 msgstr "Найдена базовая станция (%s)"
 
-#: apps/openhouse-installer/ui.cpp:1781
+#: apps/openhouse-installer/ui.cpp:1792
 #, c-format
 msgid "Firmware: %s"
 msgstr "Прошивка: %s"
 
-#: apps/openhouse-installer/ui.cpp:1783
-#: apps/openhouse-installer/ui.cpp:2440
-#: apps/openhouse-installer/ui.cpp:2592
-#: apps/openhouse-installer/ui.cpp:2705
+#: apps/openhouse-installer/ui.cpp:1794
+#: apps/openhouse-installer/ui.cpp:2459
+#: apps/openhouse-installer/ui.cpp:2611
+#: apps/openhouse-installer/ui.cpp:2724
 msgid "Flash"
 msgstr "Прошить"
 
-#: apps/openhouse-installer/ui.cpp:1797
+#: apps/openhouse-installer/ui.cpp:1808
 msgid "Writing"
 msgstr "Запись"
 
-#: apps/openhouse-installer/ui.cpp:1818
+#: apps/openhouse-installer/ui.cpp:1829
 msgid "Verifying:"
 msgstr "Проверка:"
 
-#: apps/openhouse-installer/ui.cpp:1820
+#: apps/openhouse-installer/ui.cpp:1831
 msgid "Hold the button again and plug the power cable back in"
 msgstr "Снова зажмите кнопку и подключите кабель питания"
 
-#: apps/openhouse-installer/ui.cpp:1834
+#: apps/openhouse-installer/ui.cpp:1845
 msgid "verification failed, try again"
 msgstr "проверка не пройдена. Попробуйте ещё раз"
 
-#: apps/openhouse-installer/ui.cpp:1840
+#: apps/openhouse-installer/ui.cpp:1851
 msgid "Waiting for it to be unplugged..."
 msgstr "Ожидание отключения…"
 
-#: apps/openhouse-installer/ui.cpp:1853
+#: apps/openhouse-installer/ui.cpp:1864
 msgid "This firmware is already installed"
 msgstr "Эта прошивка уже установлена"
 
-#: apps/openhouse-installer/ui.cpp:1853
+#: apps/openhouse-installer/ui.cpp:1864
 msgid "Stock firmware has been restored"
 msgstr "Заводская прошивка восстановлена"
 
-#: apps/openhouse-installer/ui.cpp:1853
+#: apps/openhouse-installer/ui.cpp:1864
 msgid "lhbs has been installed"
 msgstr "Прошивка lhbs установлена"
 
-#: apps/openhouse-installer/ui.cpp:1855
+#: apps/openhouse-installer/ui.cpp:1866
 msgid "Unplug the USB cable and power cycle the base station"
 msgstr "Отсоедините USB-кабель, затем отключите и снова подключите питание базовой станции"
 
-#: apps/openhouse-installer/ui.cpp:1940
+#: apps/openhouse-installer/ui.cpp:1951
 msgid "selected board not found"
 msgstr "выбранная плата не найдена"
 
-#: apps/openhouse-installer/ui.cpp:1943
+#: apps/openhouse-installer/ui.cpp:1954
 msgid "Entering DFU bootloader"
 msgstr "Переход в загрузчик DFU"
 
-#: apps/openhouse-installer/ui.cpp:1957
-#: apps/openhouse-installer/ui.cpp:2182
+#: apps/openhouse-installer/ui.cpp:1968
+#: apps/openhouse-installer/ui.cpp:2193
 msgid "this board has no packaged Nordic DFU firmware variant"
 msgstr "в комплекте нет варианта прошивки Nordic DFU для этой платы"
 
-#: apps/openhouse-installer/ui.cpp:1959
-#: apps/openhouse-installer/ui.cpp:2189
-#: apps/openhouse-installer/ui.cpp:2337
-msgid "firmware not found in the firmwares folder"
-msgstr "прошивка не найдена в папке firmwares"
-
-#: apps/openhouse-installer/ui.cpp:1963
-#: apps/openhouse-installer/ui.cpp:2194
+#: apps/openhouse-installer/ui.cpp:1974
+#: apps/openhouse-installer/ui.cpp:2205
 msgid "this firmware isn't built for this bootloader"
 msgstr "эта прошивка не подходит для данного загрузчика"
 
-#: apps/openhouse-installer/ui.cpp:1965
-#: apps/openhouse-installer/ui.cpp:1983
-#: apps/openhouse-installer/ui.cpp:2177
-#: apps/openhouse-installer/ui.cpp:2197
+#: apps/openhouse-installer/ui.cpp:1976
+#: apps/openhouse-installer/ui.cpp:1994
+#: apps/openhouse-installer/ui.cpp:2188
+#: apps/openhouse-installer/ui.cpp:2208
 msgid "Flashing"
 msgstr "Запись прошивки"
 
-#: apps/openhouse-installer/ui.cpp:1988
+#: apps/openhouse-installer/ui.cpp:1999
 msgid "couldn't find the receiver in its bootloader. Flash again and pick its board and port"
 msgstr "приёмник не найден в режиме загрузчика. Запустите прошивку снова и выберите его плату и порт"
 
-#: apps/openhouse-installer/ui.cpp:1993
+#: apps/openhouse-installer/ui.cpp:2004
 msgid "Dongle Firmware"
 msgstr "Прошивка донгла"
 
-#: apps/openhouse-installer/ui.cpp:1997
+#: apps/openhouse-installer/ui.cpp:2008
 msgid "Which dongle do you have?"
 msgstr "Какой у вас донгл?"
 
-#: apps/openhouse-installer/ui.cpp:2002
+#: apps/openhouse-installer/ui.cpp:2013
 msgid "Holyiot 21017"
 msgstr "Holyiot 21017"
 
-#: apps/openhouse-installer/ui.cpp:2002
-#: apps/openhouse-installer/ui.cpp:2003
+#: apps/openhouse-installer/ui.cpp:2013
+#: apps/openhouse-installer/ui.cpp:2014
 msgid "Nordic bootloader"
 msgstr "Загрузчик Nordic"
 
-#: apps/openhouse-installer/ui.cpp:2003
+#: apps/openhouse-installer/ui.cpp:2014
 msgid "Nordic PCA10059 Dongle"
 msgstr "Донгл Nordic PCA10059"
 
-#: apps/openhouse-installer/ui.cpp:2004
+#: apps/openhouse-installer/ui.cpp:2015
 msgid "ProMicro nRF52840"
 msgstr "ProMicro nRF52840"
 
-#: apps/openhouse-installer/ui.cpp:2004
+#: apps/openhouse-installer/ui.cpp:2015
 msgid "Adafruit bootloader. Soldering an antenna to the board is highly recommended"
 msgstr "Загрузчик Adafruit. Настоятельно рекомендуется припаять антенну к плате"
 
-#: apps/openhouse-installer/ui.cpp:2005
+#: apps/openhouse-installer/ui.cpp:2016
 msgid "It needs to be put into DFU mode by opening the dongle and shorting two pins"
 msgstr "Чтобы войти в режим DFU, откройте корпус донгла и замкните два контакта"
 
-#: apps/openhouse-installer/ui.cpp:2006
+#: apps/openhouse-installer/ui.cpp:2017
 msgid "The headset's own radio. Index only"
 msgstr "Встроенный радиомодуль шлема. Только для Index"
 
-#: apps/openhouse-installer/ui.cpp:2007
+#: apps/openhouse-installer/ui.cpp:2018
 msgid "Every radio on the receiver, one at a time"
 msgstr "Все радиомодули приёмника, по одному"
 
-#: apps/openhouse-installer/ui.cpp:2008
-#: apps/openhouse-installer/ui.cpp:2031
+#: apps/openhouse-installer/ui.cpp:2019
+#: apps/openhouse-installer/ui.cpp:2042
 msgid "Other Dongles"
 msgstr "Другие донглы"
 
-#: apps/openhouse-installer/ui.cpp:2008
+#: apps/openhouse-installer/ui.cpp:2019
 msgid "Generic and community-added dongles for nRF52840 and nRF52833. Not all dongles are tested"
 msgstr "Универсальные модели и модели от сообщества на nRF52840 и nRF52833. Проверены не все донглы"
 
-#: apps/openhouse-installer/ui.cpp:2056
+#: apps/openhouse-installer/ui.cpp:2067
 msgid "Chip"
 msgstr "Чип"
 
-#: apps/openhouse-installer/ui.cpp:2056
+#: apps/openhouse-installer/ui.cpp:2067
 msgid "Bootloader"
 msgstr "Загрузчик"
 
-#: apps/openhouse-installer/ui.cpp:2056
+#: apps/openhouse-installer/ui.cpp:2067
 msgid "Layout"
 msgstr "Схема платы"
 
-#: apps/openhouse-installer/ui.cpp:2056
+#: apps/openhouse-installer/ui.cpp:2067
 msgid "Note"
 msgstr "Примечание"
 
-#: apps/openhouse-installer/ui.cpp:2076
+#: apps/openhouse-installer/ui.cpp:2087
 msgid "Adafruit (UF2)"
 msgstr "Adafruit (UF2)"
 
-#: apps/openhouse-installer/ui.cpp:2076
+#: apps/openhouse-installer/ui.cpp:2087
 msgid "Nordic DFU"
 msgstr "Nordic DFU"
 
-#: apps/openhouse-installer/ui.cpp:2089
+#: apps/openhouse-installer/ui.cpp:2100
 msgid "ONLY for the Valve Index!"
 msgstr "ТОЛЬКО для Valve Index!"
 
-#: apps/openhouse-installer/ui.cpp:2090
+#: apps/openhouse-installer/ui.cpp:2101
 msgid ""
 "It can brick any headset other than the Valve Index.\n"
 "Do not use it if you are not certain you want to flash your Index, or if you use a wired headset other than the Index!"
@@ -1000,202 +1006,202 @@ msgstr ""
 "Это может превратить в кирпич любой шлем, кроме Valve Index.\n"
 "Не используйте это, если не уверены, что хотите прошить свой Index, или если у вас другой проводной шлем!"
 
-#: apps/openhouse-installer/ui.cpp:2093
+#: apps/openhouse-installer/ui.cpp:2104
 msgid "I understand, this is a Valve Index"
 msgstr "Подтверждаю, что это Valve Index"
 
-#: apps/openhouse-installer/ui.cpp:2115
+#: apps/openhouse-installer/ui.cpp:2126
 msgid "Plug the headset in and close SteamVR"
 msgstr "Подключите шлем и закройте SteamVR"
 
-#: apps/openhouse-installer/ui.cpp:2115
+#: apps/openhouse-installer/ui.cpp:2126
 msgid "Plug the dongle in"
 msgstr "Подключите донгл"
 
-#: apps/openhouse-installer/ui.cpp:2116
+#: apps/openhouse-installer/ui.cpp:2127
 msgid "The radio running Doorman gets SteamVR's firmware back"
 msgstr "На радиомодуль с Doorman будет возвращена прошивка SteamVR"
 
-#: apps/openhouse-installer/ui.cpp:2117
+#: apps/openhouse-installer/ui.cpp:2128
 msgid "One of the headset's two radios gets Doorman, the other stays with SteamVR"
 msgstr "На один из двух радиомодулей шлема будет установлена прошивка Doorman, на втором останется прошивка SteamVR"
 
-#: apps/openhouse-installer/ui.cpp:2118
+#: apps/openhouse-installer/ui.cpp:2129
 msgid "If it doesn't show up, open the dongle and briefly short pads 1 and 5 to put it in DFU mode"
 msgstr "Если донгл не обнаружен, откройте его корпус и кратко замкните площадки 1 и 5 для входа в режим DFU"
 
-#: apps/openhouse-installer/ui.cpp:2119
+#: apps/openhouse-installer/ui.cpp:2130
 msgid "If it doesn't show up, bring a magnet close to the dongle's LED window to put it in DFU mode"
 msgstr "Если донгл не обнаружен, поднесите магнит к окошку светодиода для входа в режим DFU"
 
-#: apps/openhouse-installer/ui.cpp:2120
+#: apps/openhouse-installer/ui.cpp:2131
 msgid "If it doesn't show up, short the RST and GND pins twice to put it in DFU mode"
 msgstr "Если донгл не обнаружен, дважды замкните контакты RST и GND для входа в режим DFU"
 
-#: apps/openhouse-installer/ui.cpp:2121
+#: apps/openhouse-installer/ui.cpp:2132
 msgid "If it doesn't show up, press its RESET button to put it in DFU mode"
 msgstr "Если донгл не обнаружен, нажмите кнопку RESET для входа в режим DFU"
 
-#: apps/openhouse-installer/ui.cpp:2122
+#: apps/openhouse-installer/ui.cpp:2133
 msgid "If it doesn't show up, press its RESET button twice to put it in DFU mode"
 msgstr "Если донгл не обнаружен, дважды нажмите кнопку RESET для входа в режим DFU"
 
-#: apps/openhouse-installer/ui.cpp:2136
+#: apps/openhouse-installer/ui.cpp:2147
 msgid "Antenna: optional, but highly recommended"
 msgstr "Антенна необязательна, но настоятельно рекомендуется"
 
-#: apps/openhouse-installer/ui.cpp:2137
+#: apps/openhouse-installer/ui.cpp:2148
 msgid "Solder a 31.2 mm wire to the end of the board's antenna, at the bottom right"
 msgstr "Припаяйте провод длиной 31,2 мм к концу антенны на плате, справа внизу"
 
-#: apps/openhouse-installer/ui.cpp:2148
+#: apps/openhouse-installer/ui.cpp:2159
 msgid "Chip side up, USB plug at the bottom"
 msgstr "Поверните плату чипом к себе и разъёмом USB вниз"
 
-#: apps/openhouse-installer/ui.cpp:2149
+#: apps/openhouse-installer/ui.cpp:2160
 msgid "Pads 1 and 5 are the first and the last of the row above the chip"
 msgstr "Площадки 1 и 5 находятся по краям ряда над чипом"
 
-#: apps/openhouse-installer/ui.cpp:2150
+#: apps/openhouse-installer/ui.cpp:2161
 msgid "Touch them together for a moment with tweezers or a wire"
 msgstr "Кратко замкните их пинцетом или проводом"
 
-#: apps/openhouse-installer/ui.cpp:2152
+#: apps/openhouse-installer/ui.cpp:2163
 msgid "Only the version with the anime character on the board is tested"
 msgstr "Проверена только версия с аниме-персонажем на плате"
 
-#: apps/openhouse-installer/ui.cpp:2157
+#: apps/openhouse-installer/ui.cpp:2168
 msgid "Waiting for the headset..."
 msgstr "Ожидание шлема…"
 
-#: apps/openhouse-installer/ui.cpp:2157
+#: apps/openhouse-installer/ui.cpp:2168
 msgid "Waiting for the dongle..."
 msgstr "Ожидание донгла…"
 
-#: apps/openhouse-installer/ui.cpp:2167
+#: apps/openhouse-installer/ui.cpp:2178
 msgid "UF2 bootloader SoC does not match the selected board; refusing to flash"
 msgstr "Чип в загрузчике UF2 не соответствует выбранной плате. Прошивка отменена"
 
-#: apps/openhouse-installer/ui.cpp:2207
+#: apps/openhouse-installer/ui.cpp:2218
 msgid "Only for the Valve Index. Don't use it on any other headset"
 msgstr "Подходит только для Valve Index. Не используйте на других шлемах"
 
-#: apps/openhouse-installer/ui.cpp:2210
+#: apps/openhouse-installer/ui.cpp:2221
 msgid "Restore Firmware puts SteamVR's firmware on it"
 msgstr "«Восстановить прошивку» записывает на него прошивку SteamVR"
 
-#: apps/openhouse-installer/ui.cpp:2213
+#: apps/openhouse-installer/ui.cpp:2224
 msgid "A NekoVR receiver's radios are on their own page: Restore Firmware > NekoVR receiver"
 msgstr "Радиомодули приёмника NekoVR на отдельной странице: «Восстановить прошивку» → Приёмник NekoVR"
 
-#: apps/openhouse-installer/ui.cpp:2214
+#: apps/openhouse-installer/ui.cpp:2225
 msgid "A NekoVR receiver's radios are on their own page: Doorman > NekoVR receiver"
 msgstr "Радиомодули приёмника NekoVR на отдельной странице: Doorman → Приёмник NekoVR"
 
-#: apps/openhouse-installer/ui.cpp:2259
+#: apps/openhouse-installer/ui.cpp:2272
 msgid "the radio didn't come back: unplug it (or power cycle the headset) and plug it back in"
 msgstr "радиомодуль не подключился снова. Отключите и подключите его (или отключите и снова подключите питание шлема)"
 
-#: apps/openhouse-installer/ui.cpp:2272
+#: apps/openhouse-installer/ui.cpp:2285
 msgid "Restore SteamVR's radio firmware"
 msgstr "Восстановить прошивку радиомодуля SteamVR"
 
-#: apps/openhouse-installer/ui.cpp:2277
+#: apps/openhouse-installer/ui.cpp:2290
 #, c-format
 msgid "Valve Index radio %s"
 msgstr "Радиомодуль Valve Index %s"
 
-#: apps/openhouse-installer/ui.cpp:2281
+#: apps/openhouse-installer/ui.cpp:2294
 #, c-format
 msgid "Index radio in its bootloader %s"
 msgstr "Радиомодуль Index в режиме загрузчика %s"
 
-#: apps/openhouse-installer/ui.cpp:2282
+#: apps/openhouse-installer/ui.cpp:2295
 #, c-format
 msgid "Restore SteamVR's radio firmware on %s"
 msgstr "Восстановить прошивку радиомодуля SteamVR на %s"
 
-#: apps/openhouse-installer/ui.cpp:2285
-#: apps/openhouse-installer/ui.cpp:2287
+#: apps/openhouse-installer/ui.cpp:2298
+#: apps/openhouse-installer/ui.cpp:2300
 msgid "Flash the Index?"
 msgstr "Прошить Valve Index?"
 
-#: apps/openhouse-installer/ui.cpp:2290
+#: apps/openhouse-installer/ui.cpp:2303
 msgid "This is only for the Valve Index, not for any other headset."
 msgstr "Прошивка подходит только для Valve Index."
 
-#: apps/openhouse-installer/ui.cpp:2292
+#: apps/openhouse-installer/ui.cpp:2305
 msgid "The radio gets SteamVR's firmware back. If it's interrupted, just do it again. Continue?"
 msgstr "Радиомодулю будет возвращена прошивка SteamVR. Если процесс прервётся, просто повторите. Продолжить?"
 
-#: apps/openhouse-installer/ui.cpp:2294
+#: apps/openhouse-installer/ui.cpp:2307
 msgid "Don't use it on other headsets: it can brick them"
 msgstr "Не используйте на других шлемах: это может превратить их в кирпич"
 
-#: apps/openhouse-installer/ui.cpp:2295
+#: apps/openhouse-installer/ui.cpp:2308
 msgid "SteamVR can't turn base stations on and off through the headset afterwards."
 msgstr "После прошивки SteamVR не сможет включать и выключать базовые станции через шлем."
 
-#: apps/openhouse-installer/ui.cpp:2296
-#: apps/openhouse-installer/ui.cpp:2475
+#: apps/openhouse-installer/ui.cpp:2309
+#: apps/openhouse-installer/ui.cpp:2494
 msgid "If it's interrupted, just flash it again. Continue?"
 msgstr "Если процесс прервётся, просто прошейте снова. Продолжить?"
 
-#: apps/openhouse-installer/ui.cpp:2300
+#: apps/openhouse-installer/ui.cpp:2313
 msgid "I understand, flash my Valve Index"
 msgstr "Подтверждаю прошивку Valve Index"
 
-#: apps/openhouse-installer/ui.cpp:2316
+#: apps/openhouse-installer/ui.cpp:2329
 msgid "Nordic DFU bootloader ("
 msgstr "Загрузчик Nordic DFU ("
 
-#: apps/openhouse-installer/ui.cpp:2321
+#: apps/openhouse-installer/ui.cpp:2334
 #, c-format
 msgid "Reading the SlimeVR receiver on %s..."
 msgstr "Чтение данных приёмника SlimeVR на %s…"
 
-#: apps/openhouse-installer/ui.cpp:2326
+#: apps/openhouse-installer/ui.cpp:2339
 #, c-format
 msgid "SlimeVR receiver (%s): put into DFU mode and flash"
 msgstr "Приёмник SlimeVR (%s): перевести в режим DFU и прошить"
 
-#: apps/openhouse-installer/ui.cpp:2368
+#: apps/openhouse-installer/ui.cpp:2381
 msgid "the dongle didn't enter DFU mode, press its RESET button and try again"
 msgstr "донгл не вошёл в режим DFU. Нажмите кнопку RESET и попробуйте ещё раз"
 
-#: apps/openhouse-installer/ui.cpp:2369
+#: apps/openhouse-installer/ui.cpp:2382
 msgid "the dongle didn't enter DFU mode, short RST and GND twice and try again"
 msgstr "донгл не вошёл в режим DFU. Дважды замкните RST и GND и попробуйте ещё раз"
 
-#: apps/openhouse-installer/ui.cpp:2384
+#: apps/openhouse-installer/ui.cpp:2397
 msgid "NekoVR's own firmware can't be saved or put back. Restore puts Valve's Index firmware on instead."
 msgstr "Собственную прошивку NekoVR нельзя сохранить или вернуть. При восстановлении вместо неё записывается прошивка Valve для Index."
 
-#: apps/openhouse-installer/ui.cpp:2387
+#: apps/openhouse-installer/ui.cpp:2400
 msgid "Doorman only works with trackers and controllers that run Doorman too (Vive Tracker 1.0, Index controllers). Stock trackers (Vive Tracker 3.0, Tundra) won't connect to a flashed radio."
 msgstr "Doorman работает только с трекерами и контроллерами, на которых тоже стоит Doorman (Vive Tracker 1.0, контроллеры Index). Трекеры со стандартной прошивкой (Vive Tracker 3.0, Tundra) к прошитому радиомодулю не подключатся."
 
-#: apps/openhouse-installer/ui.cpp:2389
+#: apps/openhouse-installer/ui.cpp:2402
 msgid "Doorman keeps up to 4 radios in step; on a 7-radio receiver the rest run on their own."
 msgstr "Doorman синхронизирует не больше 4 радиомодулей; на приёмнике с 7 радиомодулями остальные работают сами по себе."
 
-#: apps/openhouse-installer/ui.cpp:2390
+#: apps/openhouse-installer/ui.cpp:2403
 msgid "Doorman on a NekoVR receiver"
 msgstr "Doorman на приёмнике NekoVR"
 
-#: apps/openhouse-installer/ui.cpp:2392
+#: apps/openhouse-installer/ui.cpp:2405
 msgid "I understand"
 msgstr "Понимаю"
 
-#: apps/openhouse-installer/ui.cpp:2400
+#: apps/openhouse-installer/ui.cpp:2413
 msgid "Plug the receiver in and close SteamVR"
 msgstr "Подключите приёмник и закройте SteamVR"
 
-#: apps/openhouse-installer/ui.cpp:2409
+#: apps/openhouse-installer/ui.cpp:2422
 msgid "Waiting for the receiver..."
 msgstr "Ожидание приёмника…"
 
-#: apps/openhouse-installer/ui.cpp:2431
+#: apps/openhouse-installer/ui.cpp:2450
 #, c-format
 msgid "NekoVR receiver, %d radio"
 msgid_plural "NekoVR receiver, %d radios"
@@ -1203,24 +1209,24 @@ msgstr[0] "Приёмник NekoVR, %d радиомодуль"
 msgstr[1] "Приёмник NekoVR, %d радиомодуля"
 msgstr[2] "Приёмник NekoVR, %d радиомодулей"
 
-#: apps/openhouse-installer/ui.cpp:2444
+#: apps/openhouse-installer/ui.cpp:2463
 msgid "Restore"
 msgstr "Восстановить"
 
-#: apps/openhouse-installer/ui.cpp:2456
+#: apps/openhouse-installer/ui.cpp:2475
 msgid "Restore all"
 msgstr "Восстановить все"
 
-#: apps/openhouse-installer/ui.cpp:2456
+#: apps/openhouse-installer/ui.cpp:2475
 msgid "Flash all"
 msgstr "Прошить все"
 
-#: apps/openhouse-installer/ui.cpp:2465
-#: apps/openhouse-installer/ui.cpp:2467
+#: apps/openhouse-installer/ui.cpp:2484
+#: apps/openhouse-installer/ui.cpp:2486
 msgid "Flash the NekoVR receiver?"
 msgstr "Прошить приёмник NekoVR?"
 
-#: apps/openhouse-installer/ui.cpp:2469
+#: apps/openhouse-installer/ui.cpp:2488
 #, c-format
 msgid "Valve's Index firmware goes on %d radio, one at a time."
 msgid_plural "Valve's Index firmware goes on %d radios, one at a time."
@@ -1228,7 +1234,7 @@ msgstr[0] "Прошивка Valve для Index записывается на %d 
 msgstr[1] "Прошивка Valve для Index записывается на %d радиомодуля, по одному."
 msgstr[2] "Прошивка Valve для Index записывается на %d радиомодулей, по одному."
 
-#: apps/openhouse-installer/ui.cpp:2471
+#: apps/openhouse-installer/ui.cpp:2490
 #, c-format
 msgid "Doorman goes on %d radio, one at a time."
 msgid_plural "Doorman goes on %d radios, one at a time."
@@ -1236,225 +1242,225 @@ msgstr[0] "Doorman записывается на %d радиомодуль, по
 msgstr[1] "Doorman записывается на %d радиомодуля, по одному."
 msgstr[2] "Doorman записывается на %d радиомодулей, по одному."
 
-#: apps/openhouse-installer/ui.cpp:2502
-#: apps/openhouse-installer/ui.cpp:2542
-#: apps/openhouse-installer/ui.cpp:2649
+#: apps/openhouse-installer/ui.cpp:2521
+#: apps/openhouse-installer/ui.cpp:2561
+#: apps/openhouse-installer/ui.cpp:2668
 msgid "Flashed"
 msgstr "Прошивка записана"
 
-#: apps/openhouse-installer/ui.cpp:2522
+#: apps/openhouse-installer/ui.cpp:2541
 msgid "Flash Radio Firmware: Wired"
 msgstr "Установить прошивку радиомодулей по кабелю"
 
-#: apps/openhouse-installer/ui.cpp:2534
-#: apps/openhouse-installer/ui.cpp:2641
+#: apps/openhouse-installer/ui.cpp:2553
+#: apps/openhouse-installer/ui.cpp:2660
 #, c-format
 msgid "Device %d of %d"
 msgstr "Устройство %d из %d"
 
-#: apps/openhouse-installer/ui.cpp:2544
+#: apps/openhouse-installer/ui.cpp:2563
 msgid "Unplug the devices and turn them on"
 msgstr "Отсоедините кабели и включите устройства"
 
-#: apps/openhouse-installer/ui.cpp:2554
+#: apps/openhouse-installer/ui.cpp:2573
 msgid "Plug your devices in with a USB cable and pick the ones to flash"
 msgstr "Подключите устройства USB-кабелями и выберите, какие прошить"
 
-#: apps/openhouse-installer/ui.cpp:2582
-#: apps/openhouse-installer/ui.cpp:2682
+#: apps/openhouse-installer/ui.cpp:2601
+#: apps/openhouse-installer/ui.cpp:2701
 msgid "(not supported)"
 msgstr "(не поддерживается)"
 
-#: apps/openhouse-installer/ui.cpp:2583
-#: apps/openhouse-installer/ui.cpp:2695
+#: apps/openhouse-installer/ui.cpp:2602
+#: apps/openhouse-installer/ui.cpp:2714
 msgid "(firmware not found)"
 msgstr "(прошивка не найдена)"
 
-#: apps/openhouse-installer/ui.cpp:2590
+#: apps/openhouse-installer/ui.cpp:2609
 msgid "Only one VIVE Tracker 1.0 or VIVE Controller can be plugged in while flashing"
 msgstr "На время прошивки подключайте только один VIVE Tracker 1.0 или один контроллер VIVE"
 
-#: apps/openhouse-installer/ui.cpp:2619
+#: apps/openhouse-installer/ui.cpp:2638
 msgid "Restore Radio Firmware: Wireless"
 msgstr "Восстановить прошивку радиомодулей без кабеля"
 
-#: apps/openhouse-installer/ui.cpp:2619
+#: apps/openhouse-installer/ui.cpp:2638
 msgid "Flash Radio Firmware: Wireless"
 msgstr "Установить прошивку радиомодулей без кабеля"
 
-#: apps/openhouse-installer/ui.cpp:2651
+#: apps/openhouse-installer/ui.cpp:2670
 msgid "Turn the devices back on. Pair them to their original dongle again"
 msgstr "Снова включите устройства и выполните сопряжение с исходным донглом"
 
-#: apps/openhouse-installer/ui.cpp:2651
+#: apps/openhouse-installer/ui.cpp:2670
 msgid "Turn the devices back on. You can pair them to a Doorman Dongle now"
 msgstr "Снова включите устройства. Теперь их можно сопрячь с донглом Doorman"
 
-#: apps/openhouse-installer/ui.cpp:2661
+#: apps/openhouse-installer/ui.cpp:2680
 msgid "Turn your devices on. They need to be paired to a dongle"
 msgstr "Включите устройства. Они должны быть сопряжены с донглом"
 
-#: apps/openhouse-installer/ui.cpp:2674
+#: apps/openhouse-installer/ui.cpp:2693
 #, c-format
 msgid "Doorman Dongle %s"
 msgstr "Донгл Doorman %s"
 
-#: apps/openhouse-installer/ui.cpp:2686
+#: apps/openhouse-installer/ui.cpp:2705
 msgid "Device type..."
 msgstr "Тип устройства…"
 
-#: apps/openhouse-installer/ui.cpp:2703
+#: apps/openhouse-installer/ui.cpp:2722
 msgid "Pick the device type for each selected device"
 msgstr "Выберите тип для каждого отмеченного устройства"
 
-#: apps/openhouse-installer/ui.cpp:2745
+#: apps/openhouse-installer/ui.cpp:2764
 #, c-format
 msgid "Update available (firmware %04X)"
 msgstr "Доступно обновление (прошивка %04X)"
 
-#: apps/openhouse-installer/ui.cpp:2746
+#: apps/openhouse-installer/ui.cpp:2765
 #, c-format
 msgid "Up to date (firmware %04X)"
 msgstr "Последняя версия (прошивка %04X)"
 
-#: apps/openhouse-installer/ui.cpp:2792
-#: apps/openhouse-installer/ui.cpp:2843
+#: apps/openhouse-installer/ui.cpp:2811
+#: apps/openhouse-installer/ui.cpp:2864
 msgid "Firmware not found in the firmwares folder"
 msgstr "Прошивка не найдена в папке firmwares"
 
-#: apps/openhouse-installer/ui.cpp:2799
-#: apps/openhouse-installer/ui.cpp:2845
+#: apps/openhouse-installer/ui.cpp:2818
+#: apps/openhouse-installer/ui.cpp:2866
 #, c-format
 msgid "Updating, try %d of %d"
 msgstr "Обновление, попытка %d из %d"
 
-#: apps/openhouse-installer/ui.cpp:2801
+#: apps/openhouse-installer/ui.cpp:2820
 #, c-format
 msgid "Updating slot %d"
 msgstr "Обновление слота %d"
 
-#: apps/openhouse-installer/ui.cpp:2807
+#: apps/openhouse-installer/ui.cpp:2826
 msgid "Updated, turned off"
 msgstr "Обновлено, устройство выключено"
 
-#: apps/openhouse-installer/ui.cpp:2808
+#: apps/openhouse-installer/ui.cpp:2827
 msgid "Failed. Connect it with a cable and flash it from Install or Update Firmware"
 msgstr "Не удалось обновить. Подключите устройство кабелем и прошейте через «Установить или обновить прошивку»"
 
-#: apps/openhouse-installer/ui.cpp:2824
+#: apps/openhouse-installer/ui.cpp:2845
 msgid "Updating the radio"
 msgstr "Обновление радиомодуля"
 
-#: apps/openhouse-installer/ui.cpp:2830
-#: apps/openhouse-installer/ui.cpp:2859
+#: apps/openhouse-installer/ui.cpp:2851
+#: apps/openhouse-installer/ui.cpp:2880
 msgid "it didn't come back with the new firmware"
 msgstr "устройство не подключилось снова с новой прошивкой"
 
-#: apps/openhouse-installer/ui.cpp:2833
+#: apps/openhouse-installer/ui.cpp:2854
 msgid "Failed. Unplug the receiver, plug it back in and try again from Install or Update Firmware > Doorman > NekoVR receiver"
 msgstr "Не удалось обновить. Отключите и подключите приёмник, затем повторите попытку через «Установить или обновить прошивку» → Doorman → Приёмник NekoVR"
 
-#: apps/openhouse-installer/ui.cpp:2834
+#: apps/openhouse-installer/ui.cpp:2855
 msgid "Failed. Unplug the radio (or power cycle the headset), plug it back in and try again from Install or Update Firmware > Doorman > Valve Index"
 msgstr "Не удалось обновить. Отключите и подключите радиомодуль (или отключите и снова подключите питание шлема), затем повторите попытку через «Установить или обновить прошивку» → Doorman → Valve Index"
 
-#: apps/openhouse-installer/ui.cpp:2835
+#: apps/openhouse-installer/ui.cpp:2856
 msgid "the radio wasn't updated"
 msgstr "радиомодуль не обновился"
 
-#: apps/openhouse-installer/ui.cpp:2839
+#: apps/openhouse-installer/ui.cpp:2860
 msgid "Its firmware is too old to update here: use Install or Update Firmware > Doorman"
 msgstr "Прошивка слишком старая. Откройте «Установить или обновить прошивку» → Doorman"
 
-#: apps/openhouse-installer/ui.cpp:2840
-#: apps/openhouse-installer/ui.cpp:2843
-#: apps/openhouse-installer/ui.cpp:2865
+#: apps/openhouse-installer/ui.cpp:2861
+#: apps/openhouse-installer/ui.cpp:2864
+#: apps/openhouse-installer/ui.cpp:2886
 msgid "the dongle wasn't updated"
 msgstr "донгл не обновился"
 
-#: apps/openhouse-installer/ui.cpp:2853
+#: apps/openhouse-installer/ui.cpp:2874
 msgid "Updating the dongle"
 msgstr "Обновление донгла"
 
-#: apps/openhouse-installer/ui.cpp:2864
+#: apps/openhouse-installer/ui.cpp:2885
 msgid "Failed. Unplug it, plug it back in and try again"
 msgstr "Не удалось обновить. Переподключите устройство и попробуйте ещё раз"
 
-#: apps/openhouse-installer/ui.cpp:2871
+#: apps/openhouse-installer/ui.cpp:2892
 #, c-format
 msgid "Update %s"
 msgstr "Обновить %s"
 
-#: apps/openhouse-installer/ui.cpp:2891
+#: apps/openhouse-installer/ui.cpp:2912
 msgid "Turn on every device paired to this dongle"
 msgstr "Включите все устройства, сопряжённые с этим донглом"
 
-#: apps/openhouse-installer/ui.cpp:2892
+#: apps/openhouse-installer/ui.cpp:2913
 msgid "Updated devices are turned off. The dongle is updated last."
 msgstr "После обновления устройства выключатся. Донгл обновится последним."
 
-#: apps/openhouse-installer/ui.cpp:2939
+#: apps/openhouse-installer/ui.cpp:2960
 msgid "Was off: not updated"
 msgstr "Устройство было выключено и пропущено"
 
-#: apps/openhouse-installer/ui.cpp:2940
+#: apps/openhouse-installer/ui.cpp:2961
 #, c-format
 msgid "Off, needs an update (radio %08X): turn it on"
 msgstr "Выключено, требуется обновление (радиомодуль %08X). Включите устройство"
 
-#: apps/openhouse-installer/ui.cpp:2942
+#: apps/openhouse-installer/ui.cpp:2963
 msgid "Off: turn it on"
 msgstr "Выключено. Включите устройство"
 
-#: apps/openhouse-installer/ui.cpp:2945
+#: apps/openhouse-installer/ui.cpp:2966
 msgid "Its firmware isn't in this installer's firmwares folder"
 msgstr "Файл прошивки отсутствует в папке firmwares этого установщика"
 
-#: apps/openhouse-installer/ui.cpp:2947
+#: apps/openhouse-installer/ui.cpp:2968
 #, c-format
 msgid "Needs an update (radio %08X)"
 msgstr "Требуется обновление (радиомодуль %08X)"
 
-#: apps/openhouse-installer/ui.cpp:2948
+#: apps/openhouse-installer/ui.cpp:2969
 msgid "Waiting"
 msgstr "Ожидание"
 
-#: apps/openhouse-installer/ui.cpp:2956
+#: apps/openhouse-installer/ui.cpp:2977
 #, c-format
 msgid "Firmware %04X, updates to %04X"
 msgstr "Прошивка %04X, обновление до %04X"
 
-#: apps/openhouse-installer/ui.cpp:2962
+#: apps/openhouse-installer/ui.cpp:2983
 #, c-format
 msgid "Firmware %s, no update in this installer"
 msgstr "Прошивка %s, в этом установщике обновления нет"
 
-#: apps/openhouse-installer/ui.cpp:2972
+#: apps/openhouse-installer/ui.cpp:2993
 msgid "Update finished"
 msgstr "Обновление завершено"
 
-#: apps/openhouse-installer/ui.cpp:2983
+#: apps/openhouse-installer/ui.cpp:3004
 msgid "This dongle's firmware is too old to update here: use Install or Update Firmware > Doorman"
 msgstr "Прошивка донгла слишком старая. Откройте «Установить или обновить прошивку» → Doorman"
 
-#: apps/openhouse-installer/ui.cpp:2990
+#: apps/openhouse-installer/ui.cpp:3011
 msgid "Everything on this dongle is up to date"
 msgstr "Все устройства этого донгла уже обновлены"
 
-#: apps/openhouse-installer/ui.cpp:2994
+#: apps/openhouse-installer/ui.cpp:3015
 msgid "Looking for devices..."
 msgstr "Поиск устройств…"
 
-#: apps/openhouse-installer/ui.cpp:2995
+#: apps/openhouse-installer/ui.cpp:3016
 #, c-format
 msgid "Nothing to update (%d of %d devices are off)"
 msgstr "Нет доступных обновлений (%d из %d устройств выключено)"
 
-#: apps/openhouse-installer/ui.cpp:2995
+#: apps/openhouse-installer/ui.cpp:3016
 msgid "Nothing to update"
 msgstr "Нет доступных обновлений"
 
-#: apps/openhouse-installer/ui.cpp:2996
+#: apps/openhouse-installer/ui.cpp:3017
 #, c-format
 msgid "%d device to update is off"
 msgid_plural "%d devices to update are off"
@@ -1462,16 +1468,16 @@ msgstr[0] "Выключено %d устройство, ожидающее обн
 msgstr[1] "Выключены %d устройства, ожидающие обновления"
 msgstr[2] "Выключено %d устройств, ожидающих обновления"
 
-#: apps/openhouse-installer/ui.cpp:2997
+#: apps/openhouse-installer/ui.cpp:3018
 #, c-format
 msgid "%d of %d devices are off"
 msgstr "Выключено устройств: %d из %d"
 
-#: apps/openhouse-installer/ui.cpp:2998
+#: apps/openhouse-installer/ui.cpp:3019
 msgid "The dongle"
 msgstr "Донгл"
 
-#: apps/openhouse-installer/ui.cpp:2999
+#: apps/openhouse-installer/ui.cpp:3020
 #, c-format
 msgid "%d device, then the dongle"
 msgid_plural "%d devices, then the dongle"
@@ -1479,7 +1485,7 @@ msgstr[0] "Сначала %d устройство, затем донгл"
 msgstr[1] "Сначала %d устройства, затем донгл"
 msgstr[2] "Сначала %d устройств, затем донгл"
 
-#: apps/openhouse-installer/ui.cpp:2999
+#: apps/openhouse-installer/ui.cpp:3020
 #, c-format
 msgid "%d device"
 msgid_plural "%d devices"
@@ -1487,19 +1493,19 @@ msgstr[0] "%d устройство"
 msgstr[1] "%d устройства"
 msgstr[2] "%d устройств"
 
-#: apps/openhouse-installer/ui.cpp:3004
+#: apps/openhouse-installer/ui.cpp:3025
 msgid "Turn all devices on first. One that doesn't reconnect can be updated by cable from the flashing menu"
 msgstr "Сначала включите все устройства. Если устройство не подключится снова, обновите его по кабелю через меню прошивки"
 
-#: apps/openhouse-installer/ui.cpp:3011
+#: apps/openhouse-installer/ui.cpp:3032
 msgid "Devices that need to be updated are not turned on."
 msgstr "Устройства, которым требуется обновление, выключены."
 
-#: apps/openhouse-installer/ui.cpp:3012
+#: apps/openhouse-installer/ui.cpp:3033
 msgid "Some devices are off and their radio versions are unknown."
 msgstr "Некоторые устройства выключены, версии прошивок их радиомодулей неизвестны."
 
-#: apps/openhouse-installer/ui.cpp:3013
+#: apps/openhouse-installer/ui.cpp:3034
 msgid "Turn those devices on to update everything together. Continue?"
 msgstr "Включите эти устройства, чтобы обновить всё за один раз. Продолжить?"
 

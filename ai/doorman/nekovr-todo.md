@@ -117,6 +117,13 @@ Left out of #207 on purpose (old bug, not NekoVR, or needs a decision). Ranked.
 * Deferred: 5 verifies each radio by its hub port, so it needs no board id. Until this lands, flashed
   NekoVR radios show as "Valve Index" in the dongle manager.
 
+### 7. Single-radio NekoVR dongles (deferred: needs a probe first)
+* NekoVR also sells single-radio dongles. They're probably not behind a WCH hub, so the NekoVR page
+  (`FindNekoVrRadios`, hub + port) never finds them.
+* On NekoVR's firmware they show nowhere. On Valve's `-RYB` firmware they show on the Valve Index page.
+* Before supporting them, probe a real one with `snap.ps1` in each state: VID:PID, USB serial, parent device.
+  Support would likely mean recognising `-<digit>YX` without a hub, plus another post-flash check (no hub port).
+
 ### Not now
 * **Wired board sync (P0.26/P1.05), LED pin, TX power parity in the firmware:** Doorman's
   over-the-air "dongles in step" (`protocol.md`) already lines up radios that hear each other.
