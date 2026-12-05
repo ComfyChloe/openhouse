@@ -201,7 +201,7 @@ msgstr "업데이트 실패: %s"
 #: apps/openhouse-installer/ui.cpp:702
 #: apps/openhouse-updater/ui.cpp:207
 msgid "Valve Index Radio"
-msgstr "Valve Index 라디오"
+msgstr "Valve Index 무선 모듈"
 
 #: apps/openhouse-installer/ui.cpp:1341
 #: apps/openhouse-overlay/ui.cpp:487

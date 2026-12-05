@@ -834,7 +834,7 @@ msgstr "진단 요약 (%d초, RF 패스 %d회, 트래킹 %d초): 깨끗함 %d, �
 
 #: apps/doorman-dongle-manager/ui.cpp:1352
 msgid "Auto-block recommended"
-msgstr "자동 차단 권장"
+msgstr "추천 채널 자동 차단"
 
 #: apps/doorman-dongle-manager/ui.cpp:1357
 msgid "Already matches the recommendation"
@@ -1117,7 +1117,7 @@ msgstr "검색 중"
 
 #: apps/doorman-dongle-manager/ui.cpp:1744
 msgid "OFF AT MAIN"
-msgstr "메인에서 꺼짐"
+msgstr "메인에서 비활성화"
 
 #: apps/doorman-dongle-manager/ui.cpp:1744
 msgid "STARTING"

@@ -148,7 +148,7 @@ msgstr "추적 끊김"
 
 #: apps/openhouse-overlay/ui.cpp:97
 msgid "Acquiring"
-msgstr "획득 중"
+msgstr "습득 중"
 
 #: apps/openhouse-overlay/ui.cpp:98
 msgid "No light"
@@ -257,7 +257,7 @@ msgstr "방을 초기화할까요?"
 
 #: apps/openhouse-overlay/ui.cpp:367
 msgid "All base stations will be learned again."
-msgstr "모든 베이스 스테이션을 다시 학습합니다."
+msgstr "모든 베이스 스테이션을 다시 학습하게 됩니다."
 
 #: apps/openhouse-overlay/ui.cpp:378
 msgid "vrserver.txt not found"
@@ -434,7 +434,7 @@ msgstr "트래커 이름"
 
 #: apps/openhouse-overlay/ui.cpp:695
 msgid "Tracker name is not valid UTF-8"
-msgstr "트래커 이름이 올바른 UTF-8이 아닙니다"
+msgstr "트래커 이름이 유효한 UTF-8이 아닙니다"
 
 #: apps/openhouse-overlay/ui.cpp:719
 msgid "No device selected"
@@ -456,7 +456,7 @@ msgstr "속도"
 
 #: apps/openhouse-overlay/ui.cpp:741
 msgid "Rename tracker"
-msgstr "트래커 이름 바꾸기"
+msgstr "트래커 이름 변경"
 
 #: apps/openhouse-overlay/ui.cpp:748
 msgid "Couldn't open SteamVR keyboard"
@@ -865,12 +865,12 @@ msgstr ", %s용"
 #: apps/openhouse-overlay/ui.cpp:1241
 #, c-format
 msgid "Hears the dongle at %d dBm"
-msgstr "동글 수신 강도 %d dBm"
+msgstr "리시버의 동글 수신 강도 %d dBm"
 
 #: apps/openhouse-overlay/ui.cpp:1242
 #, c-format
 msgid "Heard by the dongle at %d dBm"
-msgstr "동글에서 들리는 강도 %d dBm"
+msgstr "동글의 리시버 수신 강도 %d dBm"
 
 #: apps/openhouse-overlay/ui.cpp:1245
 #, c-format
