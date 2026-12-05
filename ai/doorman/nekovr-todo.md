@@ -23,7 +23,7 @@ From the hardware test in `nekovr.md` (read it first). Ranked. 1–4 are small a
 * `Dfu::Request`/`SendObject` say "the dongle went away" on a failed write or read, but the radio is
   still there, wedged.
 * For the Valve path, say: "the radio stopped answering. Unplug the receiver, plug it back in, then
-  flash again".
+  try again" (it covers restores too).
 * A real unplug can stay "went away". Tell them apart by whether the port is still in
   `FindValveBootloaders()`.
 * The "power cycle the headset" texts (`ui.cpp`, restore verify; `radio.cpp`) need receiver wording
@@ -78,6 +78,9 @@ Left out of #207 on purpose (old bug, not NekoVR, or needs a decision). Ranked.
   installer restore fixes it). Cheap guard: `crash-test` takes `prefix="Doorman Dongle"`.
 * **G. `DONGLE=<Index radio serial> dongle.py dfu|flash|bank-update`** says "dongle app not found"
   instead of saying the Index radio is refused (update it through the installer).
+* **H. Linux DFU port has no write timeout.** The DFU serial port opens blocking with no write timeout
+  (Windows has 2 s), so a hub wedge mid-transfer can hang the job instead of failing. Fix (O_NONBLOCK +
+  poll, tcflush before close) needs a Linux hardware test.
 * **H. Empty product string.** The driver (`src/transport/usb/doorman_dongle.cpp:129`) takes a dongle
   whose product string is empty; `dongle.py`'s `dongles()` doesn't. Match the driver or note it in
   `dongle-fw.md`.

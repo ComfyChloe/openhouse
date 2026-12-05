@@ -1059,7 +1059,7 @@ bool FlashIndexRadio(const std::string& radio, const std::function<bool(std::str
     const bool noAnswer = *error == "the dongle went away" || *error == "the bootloader didn't answer" ||
                           *error == "the bootloader on " + port + " didn't answer";
     if (noAnswer && std::any_of(ports.begin(), ports.end(), [&](const dfu::ValvePort& p) { return p.port == port; }))
-      *error = "the radio stopped answering: unplug it (or power cycle the headset), plug it back in, then flash again";
+      *error = "the radio stopped answering: unplug it (or power cycle the headset), plug it back in, then try again";
   };
   uint32_t version = 0, appBase = 0, hw = 0;
   if (!dfu::ValveBootloaderInfo(port, &version, &appBase, error)) { wedged(); dfu::ValveBootloaderExit(port); return false; }
