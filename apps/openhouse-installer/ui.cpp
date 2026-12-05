@@ -754,6 +754,63 @@ bool VerifyFlashedDongle(Job& job, const std::string& expectedSerial, const lh::
   return false;
 }
 
+uint16_t IndexRadioVersion() { return lh::dongle_firmware::Version(DongleFolder(), *lh::doorman_boards::Find(4, false)); }
+
+// A NekoVR radio's state, as its row shows it.
+std::string NekoVrState(const NekoVrRadio& r) {
+  switch (r.state) {
+    case NekoVrRadio::State::NekoVr: return TR("NekoVR's firmware");
+    case NekoVrRadio::State::Valve: return TR("Valve's Index firmware");
+    case NekoVrRadio::State::Bootloader: return TR("In its bootloader");
+    case NekoVrRadio::State::Doorman: return r.dongle.firmware ? lh::i18n::Fmt(TR("Doorman (firmware %04X)"), r.dongle.firmware) : TR("Doorman");
+  }
+  return {};
+}
+
+// Flashes Doorman on (restore: Valve's Index firmware) NekoVR radios one at a time, each checked by its hub port.
+// Stops at the first that fails.
+bool FlashNekoVrRadios(Job& j, const std::vector<NekoVrRadio>& radios, bool restore, const std::string& steamvr) {
+  const std::string package = IndexRadioPackage(steamvr);
+  const fs::path image = IndexImage();
+  const uint16_t version = IndexRadioVersion();
+  j.Log("Firmware: " + (restore ? "stock, from " + package.substr(package.find_last_of("/\\") + 1) : Utf8(image.filename())));
+  const float n = float(radios.size());
+  for (size_t i = 0; i < radios.size(); ++i) {
+    const NekoVrRadio& r = radios[i];
+    const std::string name = lh::i18n::Fmt(TR("Radio %d"), r.port);
+    const auto status = [&](float f, const std::string& what) { j.Status((float(i) + f) / n, name + ": " + what); };
+    std::string error;
+    // A Doorman radio takes the bootloader that appears; a Valve one is found by its chip id.
+    const bool ours = r.state == NekoVrRadio::State::Doorman;
+    const std::function<bool()> enter = ours ? std::function<bool()>([d = r.dongle] { return RebootToBootloader(d); })
+                                             : [s = r.serial] { return TriggerIndexRadioDfu(s); };
+    bool ok = FlashIndexRadio(ours ? "" : r.serial, enter, restore ? std::string() : Utf8(image), package,
+                              [&](float f, const std::string& what) { status(f * 0.8f, what); }, &error);
+    if (ok) {
+      ok = false;
+      for (int t = 0; t < 100 && !ok; ++t) {   // 20 s for that port to come back as asked
+        status(0.8f + 0.2f * float(t) / 100.f, TR("Verifying"));
+        std::this_thread::sleep_for(std::chrono::milliseconds(200));
+        for (const auto& now : FindNekoVrRadios())
+          if (now.hub == r.hub && now.port == r.port &&
+              (restore ? now.state == NekoVrRadio::State::Valve
+                       : now.state == NekoVrRadio::State::Doorman && now.dongle.firmware == version))
+            ok = true;
+      }
+      if (!ok) error = TR("it didn't come back as expected: unplug the receiver, plug it back in and flash it again");
+    }
+    if (!ok) {
+      std::string text = name + ": " + error;
+      if (i + 1 < radios.size()) text += ". " + std::string(TR("The radios after it weren't touched."));
+      j.Fail(text);
+      return false;
+    }
+    j.Log(name + ": " + TR("Done"));
+  }
+  j.Status(1, TR("Done"));
+  return true;
+}
+
 std::vector<DoormanDongleInfo> FindDongleUpdates() {
   auto dongles = FindDoormanDongles();
   for (auto& d : dongles) {
@@ -1616,10 +1673,12 @@ void Ui::RestoreMenu() {
   Prompt(TR("What do you want to restore?"));
   switch (Tiles({{Icon::BaseStation, TR("1.0 Base Stations"), TR("Puts Valve's base station firmware back")},
                  {Icon::Tracker, TR("Trackers & Controllers"), TR("Puts the original radio firmware back")},
-                 {Icon::Headset, TR("Valve Index"), TR("Puts SteamVR's radio firmware back")}})) {
+                 {Icon::Headset, TR("Valve Index"), TR("Puts SteamVR's radio firmware back")},
+                 {Icon::Dongle, TR("NekoVR receiver"), TR("Puts Valve's Index radio firmware on")}})) {
     case 0: Go(Page::RestoreBase); break;
     case 1: Go(Page::RestoreRadioMenu); break;
     case 2: Go(Page::Dongle); WatchDongles(4); indexRestoreOnly_ = true; break;
+    case 3: Go(Page::Dongle); confirmedIndex_ = false; dongleStep_ = DongleStep::NekoWarning; indexRestoreOnly_ = true; break;
   }
   Back(Page::Home);
 }
@@ -1780,19 +1839,33 @@ void Ui::WatchDongles(int board) {
   dongleSeen_.Start([board] {
     DongleSeen s;
     const auto* b = lh::doorman_boards::Find(board, false);
+    std::set<std::string> neko;   // a NekoVR receiver's radios: on its own page, never on the Index's
     if (b && b->indexRadio) {
-      s.indexRadios = FindIndexRadios();
-      for (const auto& p : lh::dfu::FindValveBootloaders()) s.indexBootloaders.push_back(p.serial);
+      for (const auto& r : FindNekoVrRadios()) neko.insert(r.serial);
+      for (const auto& serial : FindIndexRadios())
+        if (!neko.count(serial)) s.indexRadios.push_back(serial);
+      for (const auto& p : lh::dfu::FindValveBootloaders())
+        if (!neko.count(p.serial)) s.indexBootloaders.push_back(p.serial);
     } else if (b && std::strcmp(b->bootloader, "nordic_dfu") == 0) {
       s.ports = lh::dfu::FindBootloaderPortsWithIdentity();
     } else {
       s.drives = FindUf2Drives();
     }
     for (auto& d : FindDoormanDongles())
-      if (d.board == board) s.dongles.push_back(d);
+      if (d.board == board && !neko.count(d.serial)) s.dongles.push_back(d);
     // receivers still on SlimeVR's firmware, for a board that has a SlimeVR build
     for (const auto& e : lh::doorman_boards::kBoards)
       if (e.id == board && e.slimevrBoard && e.slimevrBoard[0]) { s.slimeReceivers = lh::dfu::FindSlimeVrReceivers(); break; }
+    return s;
+  }, 1.0);
+}
+
+// Watches for NekoVR receivers' radios: the NekoVR page.
+void Ui::WatchNekoVr() {
+  dongleStep_ = DongleStep::Neko;
+  dongleSeen_.Start([] {
+    DongleSeen s;
+    s.neko = FindNekoVrRadios();
     return s;
   }, 1.0);
 }
@@ -1885,7 +1958,7 @@ void Ui::DonglePage() {
       ImGui::Dummy(ImVec2(0, ImGui::GetFontSize()));
       Prompt(TR("Which dongle do you have?"));
       const auto watch = [this](int board) { WatchDongles(board); };
-      // Board ids (DoormanDongleInfo::board) in tile order; tile 5 is Other Dongles. A SlimeVR receiver is picked by
+      // Board ids (DoormanDongleInfo::board) in tile order; tile 5 is NekoVR receiver, 6 Other Dongles. A SlimeVR receiver is picked by
       // its board, here or in Other Dongles: its page offers to put it into DFU mode.
       static constexpr int kBoards[] = {1, 2, 0, 3, 4};
       const int tile = TileGrid({{Icon::Dongle, TR("Holyiot 21017"), TR("Nordic bootloader"), Tint::None, TR("Recommended")},
@@ -1893,6 +1966,7 @@ void Ui::DonglePage() {
                                  {Icon::Dongle, TR("ProMicro nRF52840"), TR("Adafruit bootloader. Soldering an antenna to the board is highly recommended")},
                                  {Icon::Dongle, TR("Kuroshin"), TR("It needs to be put into DFU mode by opening the dongle and shorting two pins")},
                                  {Icon::Headset, TR("Valve Index"), TR("The headset's own radio. Index only"), Tint::Yellow},
+                                 {Icon::Dongle, TR("NekoVR receiver"), TR("Every radio on the receiver, one at a time"), Tint::Yellow},
                                  {Icon::Dongle, TR("Other Dongles"), TR("Generic and community-added dongles for nRF52840 and nRF52833. Not all dongles are tested")}},
                                 3);
       // The Index's radio is found by Valve's radio USB id, which other headsets' radios (Bigscreen
@@ -1901,6 +1975,10 @@ void Ui::DonglePage() {
         confirmedIndex_ = false;
         dongleStep_ = DongleStep::IndexWarning;
       } else if (tile == 5) {
+        confirmedIndex_ = false;
+        indexRestoreOnly_ = false;
+        dongleStep_ = DongleStep::NekoWarning;
+      } else if (tile == 6) {
         dongleStep_ = DongleStep::Other;
       } else if (tile >= 0) {
         watch(kBoards[tile]);
@@ -2121,13 +2199,17 @@ void Ui::DonglePage() {
               return false;
             }
             if (!restore) return VerifyFlashedDongle(j, expectedDoorman, *lh::doorman_boards::Find(4, false), before);
-            // Back as a stock radio: one more 28DE:2102 than before, and no Doorman Index radio.
+            // Back as a stock radio: a bootloader's comes back under its serial; ours as one more 28DE:2102 than
+            // before, with its Doorman serial gone (another Doorman radio may stay).
             for (int i = 0; i < 100; ++i) {
               j.Status(0.8f + 0.2f * float(i) / 100.f, TR("Verifying"));
               std::this_thread::sleep_for(std::chrono::milliseconds(200));
+              const auto stock = FindIndexRadios();
               const auto ours = FindDoormanDongles();
-              if (FindIndexRadios().size() > stockBefore &&
-                  std::none_of(ours.begin(), ours.end(), [](const DoormanDongleInfo& d) { return d.IndexRadio(); })) {
+              if (serial.empty() ? stock.size() > stockBefore && std::none_of(ours.begin(), ours.end(), [&](const DoormanDongleInfo& d) {
+                                     return d.serial == expectedDoorman;
+                                   })
+                                 : std::find(stock.begin(), stock.end(), serial) != stock.end()) {
                 j.Log("The radio is back on SteamVR's firmware");
                 j.Status(1, TR("Done"));
                 return true;
@@ -2146,7 +2228,7 @@ void Ui::DonglePage() {
           const std::string label = DongleLabel(d);
           ImGui::PushID(d.path.c_str());
           if (!indexRestoreOnly_ && BigButton(label.c_str(), bw)) ask("", [d] { return RebootToBootloader(d); }, false, d.serial);
-          if (BigButton(TR("Restore SteamVR's radio firmware"), bw)) ask("", [d] { return RebootToBootloader(d); }, true);
+          if (BigButton(TR("Restore SteamVR's radio firmware"), bw)) ask("", [d] { return RebootToBootloader(d); }, true, d.serial);
           ImGui::PopID();
         }
         // A radio in its bootloader is the one to recover: offer no other until it's back.
@@ -2164,13 +2246,11 @@ void Ui::DonglePage() {
         if (ImGui::BeginPopupModal(TR("Flash the Index?"), nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoTitleBar)) {
           const float fs = ImGui::GetFontSize();
           ImGui::PushTextWrapPos(fs * 30);
-          if (indexRestore_) {
-            ImGui::TextUnformatted(TR("On a radio that didn't come from a Valve Index (such as a NekoVR receiver), this puts Valve's firmware on, not the maker's."));
+          ImGui::TextColored(kWarn, TR("This is only for the Valve Index, not for any other headset."));
+          if (indexRestore_)
             ImGui::TextUnformatted(TR("The radio gets SteamVR's firmware back. If it's interrupted, just do it again. Continue?"));
-          } else {
-            ImGui::TextColored(kWarn, TR("This is only for the Valve Index, not for any other headset."));
+          else {
             ImGui::TextColored(kBad, TR("Don't use it on other headsets: it can brick them"));
-            ImGui::TextUnformatted(TR("On a radio that didn't come from a Valve Index (such as a NekoVR receiver), the maker's firmware can't be put back afterwards: Restore puts Valve's on."));
             ImGui::TextUnformatted(TR("SteamVR can't turn base stations on and off through the headset afterwards."));
             ImGui::TextUnformatted(TR("If it's interrupted, just flash it again. Continue?"));
           }
@@ -2248,6 +2328,121 @@ void Ui::DonglePage() {
                                 : TR("the dongle didn't enter DFU mode, short RST and GND twice and try again"));
           return false;
         });
+      }
+      back();
+      return;
+    }
+    case DongleStep::NekoWarning:
+    case DongleStep::Neko: {
+      const auto back = [this] {
+        if (!BackButton()) return;
+        dongleSeen_.Stop();
+        if (indexRestoreOnly_) Go(Page::RestoreMenu);
+        else dongleStep_ = DongleStep::Board;
+      };
+      const char* cantGoBack = TR("NekoVR's own firmware can't be saved or put back. Restore puts Valve's Index firmware on instead.");
+      if (dongleStep_ == DongleStep::NekoWarning) {
+        const std::string body =
+            std::string(TR("Doorman only works with trackers and controllers that run Doorman too (Vive Tracker 1.0, Index "
+                           "controllers). Stock trackers (Vive Tracker 3.0, Tundra) won't connect to a flashed radio.")) +
+            "\n" + cantGoBack + "\n" + TR("Doorman keeps up to 4 radios in step; on a 7-radio receiver the rest run on their own.");
+        Warning(TR("Doorman on a NekoVR receiver"), body.c_str());
+        ImGui::Spacing();
+        ImGui::Checkbox(TR("I understand"), &confirmedIndex_);
+        ImGui::BeginDisabled(!confirmedIndex_);
+        if (BigButton(TR("Continue"), ImGui::GetFontSize() * 12)) WatchNekoVr();
+        ImGui::EndDisabled();
+        back();
+        return;
+      }
+      if (!DeviceAccess()) { back(); return; }
+      Step(1, TR("Plug the receiver in and close SteamVR"));
+      ImGui::Spacing();
+      if (steamvr_.root.empty()) {
+        ImGui::TextColored(kBad, TR("SteamVR not found"));
+        if (BigButton(TR("Choose SteamVR folder"))) askSteamVR_ = true;
+        back();
+        return;
+      }
+      const std::vector<NekoVrRadio> radios = dongleSeen_.Value().neko;
+      if (radios.empty()) ImGui::TextColored(kMuted, TR("Waiting for the receiver..."));
+      const uint16_t version = IndexRadioVersion();
+      // What Flash skips: a radio already on this Doorman. What Restore takes: Doorman and bootloader radios
+      // (Valve's firmware is already on the others, or NekoVR's, which a restore would only take away).
+      const auto wanted = [version](const NekoVrRadio& r, bool restore) {
+        using S = NekoVrRadio::State;
+        return restore ? r.state == S::Doorman || r.state == S::Bootloader : !(r.state == S::Doorman && r.dongle.firmware == version);
+      };
+      bool openPopup = false;
+      const auto ask = [&](std::vector<NekoVrRadio> pick, bool restore) {
+        indexRestore_ = restore;
+        nekoCount_ = int(pick.size());
+        indexFlash_ = [pick, restore, steam = Utf8(steamvr_.root)](Job& j) { return FlashNekoVrRadios(j, pick, restore, steam); };
+        openPopup = true;
+      };
+      const float fs = ImGui::GetFontSize();
+      ImGui::BeginChild("##neko", ImVec2(0, ImGui::GetContentRegionAvail().y - ImGui::GetFrameHeightWithSpacing() * 1.6f));
+      for (size_t i = 0; i < radios.size();) {
+        size_t end = i;
+        while (end < radios.size() && radios[end].hub == radios[i].hub) ++end;
+        const std::vector<NekoVrRadio> board(radios.begin() + long(i), radios.begin() + long(end));
+        ImGui::PushID(radios[i].hub.c_str());
+        ImGui::SeparatorText(lh::i18n::Fmt(TRN("NekoVR receiver, %d radio", "NekoVR receiver, %d radios", int(board.size())), int(board.size())).c_str());
+        for (const auto& r : board) {
+          ImGui::PushID(r.port);
+          ImGui::AlignTextToFramePadding();
+          ImGui::TextUnformatted(lh::i18n::Fmt(TR("Radio %d"), r.port).c_str());
+          ImGui::SameLine(fs * 6);
+          ImGui::TextUnformatted(NekoVrState(r).c_str());
+          ImGui::SameLine(fs * 22);
+          if (!indexRestoreOnly_ && wanted(r, false)) {
+            if (ImGui::Button(TR("Flash"))) ask({r}, false);
+            ImGui::SameLine();
+          }
+          if (wanted(r, true)) {
+            if (ImGui::Button(TR("Restore"))) ask({r}, true);
+            ImGui::SameLine();
+          }
+          ImGui::NewLine();
+          ImGui::PopID();
+        }
+        for (const bool restore : {false, true}) {
+          if (!restore && indexRestoreOnly_) continue;
+          std::vector<NekoVrRadio> pick;
+          for (const auto& r : board)
+            if (wanted(r, restore)) pick.push_back(r);
+          ImGui::BeginDisabled(pick.empty());
+          if (BigButton(restore ? TR("Restore all") : TR("Flash all"), fs * 12)) ask(pick, restore);
+          ImGui::EndDisabled();
+          ImGui::SameLine();
+        }
+        ImGui::NewLine();
+        ImGui::PopID();
+        i = end;
+      }
+      ImGui::EndChild();
+      if (openPopup) ImGui::OpenPopup(TR("Flash the NekoVR receiver?"));
+      ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+      if (ImGui::BeginPopupModal(TR("Flash the NekoVR receiver?"), nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoTitleBar)) {
+        ImGui::PushTextWrapPos(fs * 30);
+        ImGui::TextUnformatted(lh::i18n::Fmt(indexRestore_ ? TRN("Valve's Index firmware goes on %d radio, one at a time.",
+                                                                 "Valve's Index firmware goes on %d radios, one at a time.", nekoCount_)
+                                                           : TRN("Doorman goes on %d radio, one at a time.",
+                                                                 "Doorman goes on %d radios, one at a time.", nekoCount_),
+                                             nekoCount_).c_str());
+        ImGui::TextColored(kWarn, "%s", cantGoBack);
+        ImGui::TextUnformatted(TR("If it's interrupted, just flash it again. Continue?"));
+        ImGui::PopTextWrapPos();
+        ImGui::Spacing();
+        if (BigButton(TR("Continue"), fs * 9)) {
+          ImGui::CloseCurrentPopup();
+          dongleSeen_.Stop();
+          dongleStep_ = DongleStep::Flashing;
+          job_.Start(indexFlash_);
+        }
+        ImGui::SameLine();
+        if (BigButton(TR("Cancel"), fs * 9)) ImGui::CloseCurrentPopup();
+        ImGui::EndPopup();
       }
       back();
       return;
@@ -2573,17 +2768,20 @@ void Ui::StartDongleUpdate(const std::vector<DongleSlot>& slots) {
       set(-1, 1, TR("Updating"));
       std::string error;
       const fs::path image = IndexImage();
+      const auto nekoRadios = FindNekoVrRadios();   // asked first: a radio that fails is gone from USB
+      const bool neko = std::any_of(nekoRadios.begin(), nekoRadios.end(), [&](const NekoVrRadio& r) { return r.serial == dongle.serial; });
       if (FlashIndexRadio("", [dongle] { return RebootToBootloader(dongle); }, Utf8(image), IndexRadioPackage(Utf8(steamvr_.root)),
                           [&](float p, const std::string&) { j.Status((float(step) + p) / float(steps), TR("Updating the radio")); }, &error)) {
         for (int i = 0; i < 100; ++i) {
           std::this_thread::sleep_for(std::chrono::milliseconds(200));
           for (const auto& d : FindDoormanDongles())
-            if (d.IndexRadio() && d.firmware == packaged) { set(-1, 2, TR("Updated")); j.Status(1, TR("Done")); remember(); return true; }
+            if (d.serial == dongle.serial && d.firmware == packaged) { set(-1, 2, TR("Updated")); j.Status(1, TR("Done")); remember(); return true; }
         }
         error = TR("it didn't come back with the new firmware");
       }
       j.Log("Radio: " + error);
-      set(-1, 3, TR("Failed. Unplug the radio (or power cycle the headset), plug it back in and try again from Install or Update Firmware > Doorman > Valve Index"));
+      set(-1, 3, neko ? TR("Failed. Unplug the receiver, plug it back in and try again from Install or Update Firmware > Doorman > NekoVR receiver")
+                      : TR("Failed. Unplug the radio (or power cycle the headset), plug it back in and try again from Install or Update Firmware > Doorman > Valve Index"));
       j.Fail(TR("the radio wasn't updated"));
       return false;
     }

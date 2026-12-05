@@ -18,6 +18,7 @@
 #include <mutex>
 #include <set>
 #include <thread>
+#include <tuple>
 
 namespace openhouse::installer {
 namespace {
@@ -940,6 +941,35 @@ bool TriggerIndexRadioDfu(const std::string& serial) {
   // fails it ("a device attached to the system is not functioning", 0x1F). Reached is enough; whether it worked
   // is whether the bootloader shows up (FlashIndexRadio waits for it).
   return sent || opened > 0;
+}
+
+std::vector<NekoVrRadio> FindNekoVrRadios() {
+  std::vector<NekoVrRadio> out;
+  const auto add = [&](uint16_t vid, uint16_t pid, NekoVrRadio r) {
+    r.port = lh::dfu::NekoVrHubPort(vid, pid, r.serial, &r.hub);
+    if (r.port) out.push_back(r);
+  };
+  for (const auto& s : FindIndexRadios()) {   // NekoVR's app names itself "<chip>-<port>YX", Valve's "<chip>-RYB"
+    NekoVrRadio r;
+    r.serial = s;
+    r.state = s.size() >= 2 && s.compare(s.size() - 2, 2, "YX") == 0 ? NekoVrRadio::State::NekoVr : NekoVrRadio::State::Valve;
+    add(kValve, kWatchmanV2, r);
+  }
+  for (const auto& p : lh::dfu::FindValveBootloaders()) {
+    NekoVrRadio r;
+    r.serial = p.serial;
+    r.state = NekoVrRadio::State::Bootloader;
+    add(kValve, 0x2104, r);
+  }
+  for (const auto& d : FindDoormanDongles()) {   // behind the hub it's a radio, even one that didn't answer
+    NekoVrRadio r;
+    r.serial = d.serial;
+    r.state = NekoVrRadio::State::Doorman;
+    r.dongle = d;
+    add(kDoormanVid, kDoormanPid, r);
+  }
+  std::sort(out.begin(), out.end(), [](const NekoVrRadio& a, const NekoVrRadio& b) { return std::tie(a.hub, a.port) < std::tie(b.hub, b.port); });
+  return out;
 }
 
 bool FlashIndexRadio(const std::string& serial, const std::function<bool()>& enterDfu, const std::string& imagePath,

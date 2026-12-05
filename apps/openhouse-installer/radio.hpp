@@ -143,6 +143,16 @@ bool FlashIndexRadio(const std::string& serial, const std::function<bool()>& ent
                      const std::string& package, const Progress& progress, std::string* error);
 bool TriggerIndexRadioDfu(const std::string& serial);    // a stock radio into its bootloader
 
+// ---- NekoVR receivers: Valve radios (nRF52840, Valve's bootloader) behind one hub, port = radio number ----
+struct NekoVrRadio {
+  enum class State { NekoVr, Valve, Bootloader, Doorman } state = State::NekoVr;   // whose firmware it runs
+  std::string hub;          // the receiver's hub: radios group by it
+  int port = 0;             // its hub port: the radio's number
+  std::string serial;       // its USB serial: Valve's (28DE:2102 or 2104, flashed by it) or the Doorman dongle's
+  DoormanDongleInfo dongle; // Doorman: its firmware, and how it restarts into the bootloader
+};
+std::vector<NekoVrRadio> FindNekoVrRadios();   // by receiver, then radio
+
 // A banked dongle writes `image` (the firmware for the bank it isn't running) and restarts into it.
 bool BankUpdate(const DoormanDongleInfo& d, std::vector<uint8_t> image, const std::function<void(float)>& progress,
                 std::string* error);

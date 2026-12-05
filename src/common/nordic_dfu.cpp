@@ -468,6 +468,39 @@ std::string DoormanUsbLocation(const std::string& serial) {
   return {};
 }
 
+int NekoVrHubPort(uint16_t vid, uint16_t pid, const std::string& serial, std::string* hub) {
+  if (serial.empty()) return 0;
+  const std::string want = lh::slimevr_flash::Upper(serial);
+#ifdef _WIN32
+  char id[256];
+  std::snprintf(id, sizeof id, "USB\\VID_%04X&PID_%04X\\%s", vid, pid, want.c_str());
+  DEVINST node, parent;
+  char parentId[512] = {};
+  if (CM_Locate_DevNodeA(&node, id, CM_LOCATE_DEVNODE_NORMAL) != CR_SUCCESS || CM_Get_Parent(&parent, node, 0) != CR_SUCCESS ||
+      CM_Get_Device_IDA(parent, parentId, sizeof parentId - 1, 0) != CR_SUCCESS)
+    return 0;
+  *hub = parentId;
+  return ParseNekoVrHubPort(parentId, UsbLocation(node));
+#else
+  char wantVid[8], wantPid[8];
+  std::snprintf(wantVid, sizeof wantVid, "%04x", vid);
+  std::snprintf(wantPid, sizeof wantPid, "%04x", pid);
+  std::error_code ec;
+  for (const auto& e : std::filesystem::directory_iterator("/sys/bus/usb/devices", ec)) {
+    std::string v, p, s, hubVid, hubPid;
+    if (!(std::ifstream(e.path() / "idVendor") >> v && v == wantVid && std::ifstream(e.path() / "idProduct") >> p &&
+          p == wantPid && std::ifstream(e.path() / "serial") >> s && lh::slimevr_flash::Upper(s) == want))
+      continue;
+    const auto dev = std::filesystem::canonical(e.path(), ec);
+    std::ifstream(dev.parent_path() / "idVendor") >> hubVid;
+    std::ifstream(dev.parent_path() / "idProduct") >> hubPid;
+    *hub = dev.parent_path().string();
+    return ParseNekoVrHubPort(hubVid + ":" + hubPid, dev.string());
+  }
+  return 0;
+#endif
+}
+
 std::vector<BootloaderPort> FindSerialPortsWithIdentity(uint16_t vid, uint16_t pid) {
   std::vector<BootloaderPort> out;
 #ifdef _WIN32
