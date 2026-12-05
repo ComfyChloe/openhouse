@@ -1027,10 +1027,8 @@ bool FlashIndexRadio(const std::string& radio, const std::function<bool(std::str
   std::string serial = radio;   // enterDfu may name the bootloader
   const auto before = dfu::FindValveBootloaders();
   // Any new bootloader, but never one on a NekoVR receiver's hub (the 3-radio set the Index page leaves out): a headset
-  // image there would erase NekoVR's firmware for good.
+  // image there would erase NekoVR's firmware for good. Taken once enterDfu named none.
   std::set<std::string> receivers;
-  if (serial.empty())
-    for (const auto& r : FindNekoVrRadios()) receivers.insert(r.hub);
   const auto match = [&](const dfu::ValvePort& p) {
     if (!serial.empty()) return Chip(p.serial) == Chip(serial);
     std::string hub;
@@ -1047,6 +1045,8 @@ bool FlashIndexRadio(const std::string& radio, const std::function<bool(std::str
       *error = "couldn't reach the radio" + (g_dfuWhy.empty() ? "" : " (" + g_dfuWhy + ")") + ", close SteamVR and try again";
       return false;
     }
+    if (serial.empty())
+      for (const auto& r : FindNekoVrRadios()) receivers.insert(r.hub);
     for (int i = 0; i < 60 && port.empty(); ++i) {
       Sleep(250);
       for (const auto& p : dfu::FindValveBootloaders())

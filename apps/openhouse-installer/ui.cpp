@@ -831,7 +831,6 @@ bool FlashNekoVrRadios(Job& j, const std::vector<NekoVrRadio>& radios, bool rest
     bool ok = FlashIndexRadio(ours ? "" : r.serial, enter, restore, Utf8(image), package,
                               [&](float f, const std::string& what) { status(f * 0.8f, what); }, &error);
     if (!why.empty()) error = why;
-    std::string done = "done";
     if (ok) {
       ok = false;
       bool busy = false;   // on our Doorman build but held (SteamVR or the dongle manager grabs it once it's back)
@@ -850,9 +849,12 @@ bool FlashNekoVrRadios(Job& j, const std::vector<NekoVrRadio>& radios, bool rest
             ok = true;
         }
       }
-      if (!ok && busy && !restore) {
-        ok = true;
-        done = "flashed, firmware not confirmed (busy)";
+      if (!ok && busy && !restore) {   // stop: a build that boots but never answers mustn't go on every radio
+        j.Log("Radio " + std::to_string(r.port) + ": flashed, firmware not confirmed (busy)");
+        std::string text = lh::i18n::Fmt(TR("Radio %d is on Doorman but isn't answering: close SteamVR and the dongle manager"), r.port);
+        if (i + 1 < radios.size()) text += ". " + std::string(TR("Then press Flash all again to do the rest."));
+        j.Fail(text);
+        return false;
       }
       if (!ok) error = TR("it didn't come back as expected: unplug the receiver, plug it back in and flash it again");
     }
@@ -862,7 +864,7 @@ bool FlashNekoVrRadios(Job& j, const std::vector<NekoVrRadio>& radios, bool rest
       j.Fail(text);
       return false;
     }
-    j.Log("Radio " + std::to_string(r.port) + ": " + done);   // the log is English, as the Index job's
+    j.Log("Radio " + std::to_string(r.port) + ": done");   // the log is English, as the Index job's
   }
   j.Status(1, TR("Done"));
   return true;
@@ -2250,7 +2252,14 @@ void Ui::DonglePage() {
         const auto ask = [this, &openPopup](const std::string& serial, std::function<bool()> enter, bool restore, const std::string& expectedDoorman = {}) {
           indexRestore_ = restore;
           confirmedIndexFlash_ = false;
-          indexFlash_ = [serial, enter, restore, expectedDoorman, steam = Utf8(steamvr_.root)](Job& j) {
+          indexFlash_ = [serial, enter, restore, expectedDoorman, restoreOnly = indexRestoreOnly_, steam = Utf8(steamvr_.root)](Job& j) {
+            // A receiver being plugged in shows its radios one by one: one picked from a scan before it counted is on its page.
+            const auto receiver = FindNekoVrRadios();
+            if (!serial.empty() && std::any_of(receiver.begin(), receiver.end(), [&](const NekoVrRadio& r) { return r.serial == serial; })) {
+              j.Fail(restoreOnly ? TR("A NekoVR receiver's radios are on their own page: Restore Firmware > NekoVR receiver")
+                                 : TR("A NekoVR receiver's radios are on their own page: Install or Update Firmware > Doorman > Dongle > NekoVR receiver"));
+              return false;
+            }
             const std::string package = IndexRadioPackage(steam);
             const fs::path image = IndexImage();
             j.Log("Firmware: " + (restore ? "stock, from " + package.substr(package.find_last_of("/\\") + 1) : Utf8(image.filename())));
