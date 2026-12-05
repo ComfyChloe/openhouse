@@ -138,7 +138,7 @@ Dongles for one already running Doorman). It does what `radiotool flash` does, i
   own page, Doorman > Dongle > NekoVR receiver, which flashes several per receiver, one at a time
   (`FindNekoVrRadios`, `nekovr-todo.md` item 5). `1A86:8091` is also WCH's CH334, a common generic 4-port
   hub, so behind it only NekoVR's app (`28DE:2102 -<port>YX`), Valve's Index app (`-RYB`), Valve's bootloader
-  (`28DE:2104`) and Index-build Doorman dongles count as NekoVR radios (any other `28DE:2102`, such as Valve's own
+  (`28DE:2104`, also `-RYB`) and Index-build Doorman dongles count as NekoVR radios (any other `28DE:2102`, such as Valve's own
   dongles, doesn't); another board's Doorman dongle in a CH334 hub stays on its own page. A hub (either id, both
   are generic WCH parts) counts as a receiver only with at least 3 such radios behind it (an Index-build Doorman
   dongle that doesn't answer, e.g. held by SteamVR, counts too by its product string "Doorman Valve Index Radio",

@@ -959,7 +959,8 @@ std::vector<NekoVrRadio> FindNekoVrRadios(const std::vector<std::string>& stock,
   };
   // NekoVR's app names itself "<chip>-<port>YX", Valve's Index app (Restore's) "<chip>-RYB". Any other 28DE:2102 (Valve's
   // own dongles, a headset's "-LYX") isn't a NekoVR radio.
-  // shortcut: assumes no other Valve dongle app names itself "-RYB"; upgrade if one is seen behind a WCH hub.
+  // A NekoVR radio's Valve bootloader is "<chip>-RYB" too (nekovr.md), so a 28DE:2104 needs it as well.
+  // shortcut: assumes no other Valve dongle app or bootloader names itself "-RYB"; upgrade if one is seen behind a WCH hub.
   for (const auto& s : stock) {
     const bool neko = s.size() >= 3 && std::isdigit(static_cast<unsigned char>(s[s.size() - 3])) && s.compare(s.size() - 2, 2, "YX") == 0;
     const bool valve = s.size() >= 4 && s.compare(s.size() - 4, 4, "-RYB") == 0;
@@ -970,6 +971,7 @@ std::vector<NekoVrRadio> FindNekoVrRadios(const std::vector<std::string>& stock,
     add(kValve, kWatchmanV2, r);
   }
   for (const auto& serial : bootloaders) {
+    if (serial.size() < 4 || serial.compare(serial.size() - 4, 4, "-RYB") != 0) continue;
     NekoVrRadio r;
     r.serial = serial;
     r.state = NekoVrRadio::State::Bootloader;

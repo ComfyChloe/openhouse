@@ -784,7 +784,7 @@ std::string NekoVrBootloader(const NekoVrRadio& r, std::string* error) {
   // Its HID path as it is now: on Linux the hidraw node can change while earlier radios are flashed.
   const auto radios = FindNekoVrRadios(true);
   const auto now = std::find_if(radios.begin(), radios.end(), [&](const NekoVrRadio& n) {
-    return n.hub == r.hub && n.port == r.port && n.state == NekoVrRadio::State::Doorman;
+    return n.hub == r.hub && n.port == r.port && (n.state == NekoVrRadio::State::Doorman || n.state == NekoVrRadio::State::Busy);
   });
   if (now == radios.end()) {
     *error = TR("it isn't answering on Doorman: close SteamVR and the dongle manager, or unplug the receiver, plug it back in and try again");
@@ -2846,13 +2846,11 @@ void Ui::StartDongleUpdate(const std::vector<DongleSlot>& slots) {
       const fs::path image = IndexImage();
       const std::string package = IndexRadioPackage(Utf8(steamvr_.root));
       // Asked first: a radio that fails is gone from USB. Behind a NekoVR hub it's flashed by its hub port; its failure
-      // points to the NekoVR page only if the page lists it.
-      const auto bySerial = [&](const std::vector<NekoVrRadio>& radios) {
-        return std::find_if(radios.begin(), radios.end(), [&](const NekoVrRadio& r) { return r.serial == dongle.serial; });
-      };
-      const auto nekoRadios = FindNekoVrRadios(true), onPage = FindNekoVrRadios();
-      const auto it = bySerial(nekoRadios);
-      const bool neko = it != nekoRadios.end(), nekoPage = bySerial(onPage) != onPage.end();
+      // points to the NekoVR page. Only radios the page lists (busy siblings count there), so a headset's radio behind a
+      // generic WCH hub keeps the old path.
+      const auto nekoRadios = FindNekoVrRadios();
+      const auto it = std::find_if(nekoRadios.begin(), nekoRadios.end(), [&](const NekoVrRadio& r) { return r.serial == dongle.serial; });
+      const bool neko = it != nekoRadios.end();
       std::string why;
       const auto enter = [&](std::string& serial) {
         if (!neko) return RebootToBootloader(dongle);   // the bootloader that appears
@@ -2870,7 +2868,7 @@ void Ui::StartDongleUpdate(const std::vector<DongleSlot>& slots) {
       }
       if (!why.empty()) error = why;
       j.Log("Radio: " + error);
-      set(-1, 3, nekoPage ? TR("Failed. Unplug the receiver, plug it back in and try again from Install or Update Firmware > Doorman > Dongle > NekoVR receiver")
+      set(-1, 3, neko ? TR("Failed. Unplug the receiver, plug it back in and try again from Install or Update Firmware > Doorman > Dongle > NekoVR receiver")
                       : TR("Failed. Unplug the radio (or power cycle the headset), plug it back in and try again from Install or Update Firmware > Doorman > Valve Index"));
       j.Fail(TR("the radio wasn't updated"));
       return false;
