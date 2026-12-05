@@ -839,15 +839,14 @@ bool FlashNekoVrRadios(Job& j, const std::vector<NekoVrRadio>& radios, bool rest
     // A Valve radio: FlashIndexRadio finds its bootloader by its chip id. Ours: the bootloader on its hub port, named by
     // NekoVrBootloader once FlashIndexRadio has loaded everything.
     const bool ours = r.state == NekoVrRadio::State::Doorman;
-    std::string error, why;
-    const auto enter = [&](std::string& serial) {
+    std::string error;
+    const auto enter = [&](std::string& serial, std::string* why) {
       if (!ours) return TriggerIndexRadioDfu(serial);
-      serial = NekoVrBootloader(r, &why);
+      serial = NekoVrBootloader(r, why);
       return !serial.empty();
     };
     bool ok = FlashIndexRadio(ours ? "" : r.serial, enter, restore, Utf8(image), package,
                               [&](float f, const std::string& what) { status(f * 0.8f, what); }, &error);
-    if (!why.empty()) error = why;
     if (ok) {
       ok = false;
       bool busy = false;   // on our Doorman build but held (SteamVR or the dongle manager grabs it once it's back)
@@ -2264,8 +2263,7 @@ void Ui::DonglePage() {
         // restore: SteamVR's stock radio firmware back on it.
         // The popup is opened after the buttons: some of them are inside a PushID, which its id would then include.
         bool openPopup = false;
-        using Enter = std::function<bool(std::string& serial, std::string* why)>;
-        const auto ask = [this, &openPopup](const std::string& serial, Enter enter, bool restore, const std::string& expectedDoorman = {}) {
+        const auto ask = [this, &openPopup](const std::string& serial, EnterDfu enter, bool restore, const std::string& expectedDoorman = {}) {
           indexRestore_ = restore;
           confirmedIndexFlash_ = false;
           indexFlash_ = [serial, enter, restore, expectedDoorman, restoreOnly = indexRestoreOnly_, steam = Utf8(steamvr_.root)](Job& j) {
@@ -2282,10 +2280,10 @@ void Ui::DonglePage() {
             if (!serial.empty()) j.Log("Radio: " + serial);
             const auto before = ConnectedDongleSerials();
             const size_t stockBefore = StockOffNekoVr(FindDoormanDongles()).size();
-            std::string error, why;
-            if (!FlashIndexRadio(serial, [&](std::string& s) { return enter(s, &why); }, restore, Utf8(image), package,
+            std::string error;
+            if (!FlashIndexRadio(serial, enter, restore, Utf8(image), package,
                                  [&](float f, const std::string& what) { j.Status(f * 0.8f, what); }, &error)) {
-              j.Fail(why.empty() ? error : why);
+              j.Fail(error);
               return false;
             }
             if (!restore) return VerifyFlashedDongle(j, expectedDoorman, *lh::doorman_boards::Find(4, false), before);
@@ -2300,7 +2298,7 @@ void Ui::DonglePage() {
                                      return d.serial == expectedDoorman;
                                    })
                                  : std::any_of(stock.begin(), stock.end(), [&](const std::string& s) {   // by chip, as FlashIndexRadio
-                                     return s.substr(0, s.find('-')) == serial.substr(0, serial.find('-'));
+                                     return Chip(s) == Chip(serial);
                                    })) {
                 j.Log("The radio is back on SteamVR's firmware");
                 j.Status(1, TR("Done"));
@@ -2892,9 +2890,8 @@ void Ui::StartDongleUpdate(const std::vector<DongleSlot>& slots) {
       const auto nekoRadios = FindNekoVrRadios();
       const auto it = std::find_if(nekoRadios.begin(), nekoRadios.end(), [&](const NekoVrRadio& r) { return r.serial == dongle.serial; });
       const bool neko = it != nekoRadios.end();
-      std::string why;
-      const auto enter = [&](std::string& serial) {
-        return neko ? DoormanBootloader(dongle, serial, &why, it->hub, it->port) : DoormanBootloader(dongle, serial, &why);
+      const auto enter = [&](std::string& serial, std::string* why) {
+        return neko ? DoormanBootloader(dongle, serial, why, it->hub, it->port) : DoormanBootloader(dongle, serial, why);
       };
       if (FlashIndexRadio("", enter, false, Utf8(image), package,
                           [&](float p, const std::string&) { j.Status((float(step) + p) / float(steps), TR("Updating the radio")); }, &error)) {
@@ -2905,7 +2902,6 @@ void Ui::StartDongleUpdate(const std::vector<DongleSlot>& slots) {
         }
         error = TR("it didn't come back with the new firmware");
       }
-      if (!why.empty()) error = why;
       j.Log("Radio: " + error);
       set(-1, 3, neko ? TR("Failed. Unplug the receiver, plug it back in and try again from Install or Update Firmware > Doorman > Dongle > NekoVR receiver")
                       : TR("Failed. Unplug the radio (or power cycle the headset), plug it back in and try again from Install or Update Firmware > Doorman > Valve Index"));

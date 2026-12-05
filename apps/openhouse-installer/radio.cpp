@@ -869,9 +869,9 @@ std::string Upper(std::string s) {
   for (auto& c : s) c = char(std::toupper(static_cast<unsigned char>(c)));
   return s;
 }
-// "CEE3A511F0-RYB": the chip part, the same in the application and the bootloader.
-std::string Chip(const std::string& serial) { return Upper(serial.substr(0, serial.find('-'))); }
 }  // namespace
+
+std::string Chip(const std::string& serial) { return Upper(serial.substr(0, serial.find('-'))); }
 
 std::vector<std::string> FindIndexRadios() {
   std::vector<std::string> out;
@@ -1019,7 +1019,7 @@ std::vector<NekoVrRadio> FindNekoVrRadios(const std::vector<std::string>& stock,
   return out;
 }
 
-bool FlashIndexRadio(const std::string& radio, const std::function<bool(std::string& serial)>& enterDfu, bool restore, const std::string& imagePath,
+bool FlashIndexRadio(const std::string& radio, const EnterDfu& enterDfu, bool restore, const std::string& imagePath,
                      const std::string& package, const Progress& progress, std::string* error) {
   namespace dfu = lh::dfu;
   // The reference init packet and the stock application: the package's application entry (manifest.json).
@@ -1062,8 +1062,9 @@ bool FlashIndexRadio(const std::string& radio, const std::function<bool(std::str
   if (port.empty()) {
     progress(0, "Restarting the radio into its bootloader");
     g_dfuWhy.clear();
-    if (!enterDfu(serial)) {
-      *error = "couldn't reach the radio" + (g_dfuWhy.empty() ? "" : " (" + g_dfuWhy + ")") + ", close SteamVR and try again";
+    std::string why;
+    if (!enterDfu(serial, &why)) {
+      *error = !why.empty() ? why : "couldn't reach the radio" + (g_dfuWhy.empty() ? "" : " (" + g_dfuWhy + ")") + ", close SteamVR and try again";
       return false;
     }
     if (serial.empty())

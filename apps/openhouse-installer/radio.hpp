@@ -137,12 +137,15 @@ std::vector<std::string> FindIndexRadios();               // stock radios' USB s
 std::string PickIndexRadio(const std::vector<std::string>& serials);   // the one to flash ("" none)
 // SteamVR's newest Index radio package (its signed init packet is the reference), "" none.
 std::string IndexRadioPackage(const std::string& steamvrRoot);
+// "CEE3A511F0-RYB": the chip part (uppercase), the same in the application and the bootloader.
+std::string Chip(const std::string& serial);
 // Flashes Doorman (image) onto an Index radio, or with restore SteamVR's stock radio firmware out of the package (image
 // unused); either way signed at the version the bootloader holds. A missing image fails before the radio is touched.
 // enterDfu puts it in Valve's bootloader (a stock radio: the HID request; ours: cmd 0x10), after everything is loaded; it
-// may set the bootloader's serial when it knows it (a NekoVR radio: the one on its hub port). serial: its USB serial, ""
-// to take the bootloader that appears.
-bool FlashIndexRadio(const std::string& serial, const std::function<bool(std::string& serial)>& enterDfu, bool restore,
+// may set the bootloader's serial when it knows it (a NekoVR radio: the one on its hub port), and why when it fails
+// (shown instead of the generic error). serial: its USB serial, "" to take the bootloader that appears.
+using EnterDfu = std::function<bool(std::string& serial, std::string* why)>;
+bool FlashIndexRadio(const std::string& serial, const EnterDfu& enterDfu, bool restore,
                      const std::string& image, const std::string& package, const Progress& progress, std::string* error);
 bool TriggerIndexRadioDfu(const std::string& serial);    // a stock radio into its bootloader
 
