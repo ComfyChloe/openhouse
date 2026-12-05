@@ -368,7 +368,7 @@ def main():
     elif c == "home":
         h = open_dev(); want = int(a[1], 0) if len(a) > 1 else 0
         st, d = cmd(h, 0x36, struct.pack("<H", want))
-        if st: sys.exit("refused: a home needs at least 5 channels (8 before firmware 0x0030)" if st == 2 else "this dongle firmware has no home channels (cmd 0x36)")
+        if st: sys.exit("refused: a home needs at least 4 channels (5 before firmware 0x003A, 8 before 0x0030)" if st == 2 else "this dongle firmware has no home channels (cmd 0x36)")
         if want:                                  # taken at the next cycle start: the reply still has the old mask
             time.sleep(0.05); st, d = cmd(h, 0x36, struct.pack("<H", 0))
         home, mask = struct.unpack_from("<2H", d)
