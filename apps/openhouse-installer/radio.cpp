@@ -962,7 +962,8 @@ std::vector<NekoVrRadio> FindNekoVrRadios(const std::vector<std::string>& stock,
   // A NekoVR radio's Valve bootloader is "<chip>-RYB" too (nekovr.md), so a 28DE:2104 needs it as well.
   // shortcut: assumes no other Valve dongle app or bootloader names itself "-RYB"; upgrade if one is seen behind a WCH hub.
   for (const auto& s : stock) {
-    const bool neko = s.size() >= 3 && std::isdigit(static_cast<unsigned char>(s[s.size() - 3])) && s.compare(s.size() - 2, 2, "YX") == 0;
+    const bool neko = s.size() >= 4 && s[s.size() - 4] == '-' && std::isdigit(static_cast<unsigned char>(s[s.size() - 3])) &&
+                      s.compare(s.size() - 2, 2, "YX") == 0;
     const bool valve = s.size() >= 4 && s.compare(s.size() - 4, 4, "-RYB") == 0;
     if (!neko && !valve) continue;
     NekoVrRadio r;

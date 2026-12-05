@@ -831,19 +831,28 @@ bool FlashNekoVrRadios(Job& j, const std::vector<NekoVrRadio>& radios, bool rest
     bool ok = FlashIndexRadio(ours ? "" : r.serial, enter, restore, Utf8(image), package,
                               [&](float f, const std::string& what) { status(f * 0.8f, what); }, &error);
     if (!why.empty()) error = why;
+    std::string done = "done";
     if (ok) {
       ok = false;
+      bool busy = false;   // on our Doorman build but held (SteamVR or the dongle manager grabs it once it's back)
       const auto start = std::chrono::steady_clock::now();
       const auto limit = std::chrono::seconds(20);   // for that port to come back as asked, by the clock
       while (!ok && std::chrono::steady_clock::now() - start < limit) {
         status(0.8f + 0.2f * std::chrono::duration<float>(std::chrono::steady_clock::now() - start) / std::chrono::duration<float>(limit),
                TR("Verifying"));
         std::this_thread::sleep_for(std::chrono::milliseconds(200));
-        for (const auto& now : FindNekoVrRadios(true))
+        busy = false;
+        for (const auto& now : FindNekoVrRadios(true)) {
+          if (now.hub == r.hub && now.port == r.port && now.state == NekoVrRadio::State::Busy) busy = true;
           if (now.hub == r.hub && now.port == r.port &&
               (restore ? now.state == NekoVrRadio::State::Valve
                        : now.state == NekoVrRadio::State::Doorman && now.dongle.firmware == version))
             ok = true;
+        }
+      }
+      if (!ok && busy && !restore) {
+        ok = true;
+        done = "flashed, firmware not confirmed (busy)";
       }
       if (!ok) error = TR("it didn't come back as expected: unplug the receiver, plug it back in and flash it again");
     }
@@ -853,7 +862,7 @@ bool FlashNekoVrRadios(Job& j, const std::vector<NekoVrRadio>& radios, bool rest
       j.Fail(text);
       return false;
     }
-    j.Log("Radio " + std::to_string(r.port) + ": done");   // the log is English, as the Index job's
+    j.Log("Radio " + std::to_string(r.port) + ": " + done);   // the log is English, as the Index job's
   }
   j.Status(1, TR("Done"));
   return true;
