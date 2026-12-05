@@ -991,6 +991,11 @@ std::vector<NekoVrRadio> FindNekoVrRadios(const std::vector<std::string>& stock,
   }
   // Both hubs are generic WCH parts too: a receiver has 4 or 7 radios behind one, a headset at most 2 (Index, Beyond,
   // Pimax). 3 still holds while one radio of a 4-radio receiver is away restarting.
+  // One entry per hub port: the three scans can catch a radio in two states. The later list wins (a bootloader or
+  // Doorman over the app it just left).
+  std::reverse(out.begin(), out.end());
+  std::set<std::pair<std::string, int>> taken;
+  std::erase_if(out, [&](const NekoVrRadio& r) { return !taken.insert({r.hub, r.port}).second; });
   // Remembered once it passes, with every serial seen behind it: one scan sees a receiver short while it enumerates or
   // a radio restarts (a headset never reaches 3). Hub ids follow the USB port, so it stays a receiver only while a radio
   // behind it has a serial seen there before (one radio changes at a time; another hub in that port shares none).
