@@ -203,7 +203,7 @@ std::vector<uint16_t> DoormanHomePlanner::Homes(const std::vector<std::string>& 
     PlanFresh(dongles);
     changedAt_ = now;
     if (wasDirty && change_.empty() && !dongles.empty())
-      change_ = IsDefaultPolicy(policy_) ? "channel policy reset to automatic" : "channel policy applied";
+      change_ = IsDefaultPolicy(policy_) && !policy_.fourWaySplit ? "channel policy reset to automatic" : "channel policy applied";
   } else if (dongles.size() >= 2 && now - changedAt_ >= kSwapEvery) {
     int unpinnedCount = 0;
     for (const auto& s : order_) unpinnedCount += !dongles_[s].pinned;
