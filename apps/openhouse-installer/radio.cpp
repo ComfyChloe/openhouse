@@ -992,13 +992,15 @@ std::vector<NekoVrRadio> FindNekoVrRadios(const std::vector<std::string>& stock,
   // Both hubs are generic WCH parts too: a receiver has 4 or 7 radios behind one, a headset at most 2 (Index, Beyond,
   // Pimax). 3 still holds while one radio of a 4-radio receiver is away restarting.
   // Remembered once it passes: one scan sees a receiver short while it enumerates or a radio restarts (a headset never
-  // reaches 3). Hub instance ids, shared by the watcher and job threads.
+  // reaches 3). Forgotten once no radio is behind it (unplugged: another hub may take that port, and its id). Hub
+  // instance ids, shared by the watcher and job threads.
   static std::mutex lock;
   static std::set<std::string> receivers;
   std::map<std::string, int> perHub;
   for (const auto& r : out) ++perHub[r.hub];
   {
     std::lock_guard<std::mutex> guard(lock);
+    std::erase_if(receivers, [&](const std::string& hub) { return !perHub.count(hub); });
     for (const auto& [hub, n] : perHub)
       if (n >= 3) receivers.insert(hub);
     std::erase_if(out, [&](const NekoVrRadio& r) { return !receivers.count(r.hub); });

@@ -2889,7 +2889,7 @@ void Ui::StartDongleUpdate(const std::vector<DongleSlot>& slots) {
         for (int i = 0; i < 100; ++i) {
           std::this_thread::sleep_for(std::chrono::milliseconds(200));
           for (const auto& d : FindDoormanDongles())
-            if (d.serial == dongle.serial && d.firmware == packaged) { set(-1, 2, TR("Updated")); j.Status(1, TR("Done")); remember(); return true; }
+            if (lh::slimevr_flash::SerialMatches(d.serial, dongle.serial) && d.firmware == packaged) { set(-1, 2, TR("Updated")); j.Status(1, TR("Done")); remember(); return true; }
         }
         error = TR("it didn't come back with the new firmware");
       }
