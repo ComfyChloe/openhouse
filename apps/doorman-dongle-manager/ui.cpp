@@ -1518,6 +1518,13 @@ void Ui::Channels(const DongleState& d) {
                                "older dongles keep all 16 channels until updated."));
   if (channelPolicy_.fourWaySplit && d.firmware > 0 && d.firmware < 0x003A)
     ImGui::TextColored(kOff, TR("Firmware 0x%04X can't take a 4-channel share: update it in the openhouse installer"), d.firmware);
+  if (channelPolicy_.fourWaySplit) {
+    bool blocked = channelPolicy_.globalBlacklist != 0;
+    for (const auto& [serial, rule] : channelPolicy_.dongles)
+      blocked |= (rule.mode == lh::DoormanChannelPolicy::Mode::Blacklist && rule.mask != 0) ||
+                 (rule.mode == lh::DoormanChannelPolicy::Mode::Whitelist && rule.mask != 0xFFFF);
+    if (blocked) ImGui::TextColored(kWarn, TR("Blocked channels make the radios share again: click Allow all, or turn the split off"));
+  }
 
   // Firmware adaptive-hopping threshold tuning (cmd 0x30, fw 0x0034+, RAM-only, no reflashing needed after fw 0x0034)
   ImGui::Spacing();
@@ -1607,11 +1614,15 @@ void Ui::Channels(const DongleState& d) {
     if (ImGui::GetContentRegionMax().x - (ImGui::GetItemRectMax().x - ImGui::GetWindowPos().x) >=
         autoPickWidth + ImGui::GetStyle().ItemSpacing.x)
       ImGui::SameLine();
+    ImGui::BeginDisabled(channelPolicy_.fourWaySplit);
     if (TintButton(autoPickLabel, kGood, autoPickWidth)) {
       const uint16_t picked = lh::doorman_channels::PickCleanChannelsFromRf(hopRf, std::max(minCh, 6));
       const int nPicked = lh::doorman_channels::Popcount16(picked);
       setAllowedMask(picked, lh::i18n::Fmt(TR("Picked %d cleanest channels from RF scan (%d blocked)"), nPicked, kHops - nPicked));
     }
+    ImGui::EndDisabled();
+    if (channelPolicy_.fourWaySplit && ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled))
+      ImGui::SetTooltip("%s", TR("Off while 'Split channels four ways' is on: blocking channels makes the radios share again"));
   }
 
   if (scanning) {
