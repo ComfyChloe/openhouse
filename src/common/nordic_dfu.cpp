@@ -457,7 +457,9 @@ std::string DoormanUsbLocation(const std::string& serial) {
   if (CM_Locate_DevNodeA(&node, id.data(), CM_LOCATE_DEVNODE_NORMAL) == CR_SUCCESS) return UsbLocation(node);
 #else
   std::error_code ec;
-  for (const auto& e : std::filesystem::directory_iterator("/sys/bus/usb/devices", ec)) {
+  // increment(ec), not range-for: a device leaving USB mid-scan would make the iterator throw.
+  for (std::filesystem::directory_iterator it("/sys/bus/usb/devices", ec), end; !ec && it != end; it.increment(ec)) {
+    const auto& e = *it;
     std::string vid, pid, value;
     if (std::ifstream(e.path() / "idVendor") >> vid && vid == "6767" &&
         std::ifstream(e.path() / "idProduct") >> pid && pid == "0727" &&
@@ -486,7 +488,9 @@ int NekoVrHubPort(uint16_t vid, uint16_t pid, const std::string& serial, std::st
   std::snprintf(wantVid, sizeof wantVid, "%04x", vid);
   std::snprintf(wantPid, sizeof wantPid, "%04x", pid);
   std::error_code ec;
-  for (const auto& e : std::filesystem::directory_iterator("/sys/bus/usb/devices", ec)) {
+  // increment(ec), not range-for: a device leaving USB mid-scan would make the iterator throw.
+  for (std::filesystem::directory_iterator it("/sys/bus/usb/devices", ec), end; !ec && it != end; it.increment(ec)) {
+    const auto& e = *it;
     std::string v, p, s, hubVid, hubPid;
     if (!(std::ifstream(e.path() / "idVendor") >> v && v == wantVid && std::ifstream(e.path() / "idProduct") >> p &&
           p == wantPid && std::ifstream(e.path() / "serial") >> s && lh::slimevr_flash::Upper(s) == want))

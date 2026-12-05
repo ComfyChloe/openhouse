@@ -1226,8 +1226,8 @@ msgid "Flash all"
 msgstr "Прошить все"
 
 #: apps/openhouse-installer/ui.cpp:2493
-msgid "Radios in their bootloader aren't included. Unplug the receiver and plug it back in; a radio that stays in its bootloader has no firmware left: use its own Restore button."
-msgstr "Радиомодули в загрузчике сюда не входят. Отключите приёмник и подключите его снова; на радиомодуле, который остался в загрузчике, прошивки больше нет: воспользуйтесь его собственной кнопкой «Восстановить»."
+msgid "Restore all leaves out radios in their bootloader. Unplug the receiver and plug it back in; a radio that stays in its bootloader has no firmware left: use its own Restore button."
+msgstr "«Восстановить все» пропускает радиомодули в загрузчике. Отключите приёмник и подключите его снова; на радиомодуле, который остался в загрузчике, прошивки больше нет: воспользуйтесь его собственной кнопкой «Восстановить»."
 
 #: apps/openhouse-installer/ui.cpp:2501
 #: apps/openhouse-installer/ui.cpp:2503
@@ -1516,6 +1516,7 @@ msgstr "Некоторые устройства выключены, версии
 #: apps/openhouse-installer/ui.cpp:3057
 msgid "Turn those devices on to update everything together. Continue?"
 msgstr "Включите эти устройства, чтобы обновить всё за один раз. Продолжить?"
+
 
 #~ msgid "On a radio that didn't come from a Valve Index (such as a NekoVR receiver), this puts Valve's firmware on, not the maker's."
 #~ msgstr "На радиомодуль не от Valve Index (например, приёмник NekoVR) будет записана прошивка Valve, а не производителя."

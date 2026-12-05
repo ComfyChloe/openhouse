@@ -1222,8 +1222,8 @@ msgid "Flash all"
 msgstr "すべて書き込む"
 
 #: apps/openhouse-installer/ui.cpp:2493
-msgid "Radios in their bootloader aren't included. Unplug the receiver and plug it back in; a radio that stays in its bootloader has no firmware left: use its own Restore button."
-msgstr "ブートローダー状態の無線モジュールは含まれません。レシーバーを一度抜いてから差し直してください。それでもブートローダーのままの無線モジュールにはファームウェアが残っていません。その無線モジュールの「復元」ボタンを使ってください。"
+msgid "Restore all leaves out radios in their bootloader. Unplug the receiver and plug it back in; a radio that stays in its bootloader has no firmware left: use its own Restore button."
+msgstr "「すべて復元」はブートローダー状態の無線モジュールを対象外にします。レシーバーを一度抜いてから差し直してください。それでもブートローダーのままの無線モジュールにはファームウェアが残っていません。その無線モジュールの「復元」ボタンを使ってください。"
 
 #: apps/openhouse-installer/ui.cpp:2501
 #: apps/openhouse-installer/ui.cpp:2503
@@ -1507,6 +1507,7 @@ msgstr "一部のデバイスの電源がオフのため、無線バージョン
 #: apps/openhouse-installer/ui.cpp:3057
 msgid "Turn those devices on to update everything together. Continue?"
 msgstr "まとめて更新するには、それらのデバイスの電源を入れてください。続行しますか？"
+
 
 #~ msgid "On a radio that didn't come from a Valve Index (such as a NekoVR receiver), this puts Valve's firmware on, not the maker's."
 #~ msgstr "Valve Index 以外の無線モジュール（NekoVR のドングルなど）には、メーカーのファームウェアではなく Valve のファームウェアが書き込まれます。"

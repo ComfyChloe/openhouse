@@ -1217,7 +1217,7 @@ msgid "Flash all"
 msgstr ""
 
 #: apps/openhouse-installer/ui.cpp:2493
-msgid "Radios in their bootloader aren't included. Unplug the receiver and plug it back in; a radio that stays in its bootloader has no firmware left: use its own Restore button."
+msgid "Restore all leaves out radios in their bootloader. Unplug the receiver and plug it back in; a radio that stays in its bootloader has no firmware left: use its own Restore button."
 msgstr ""
 
 #: apps/openhouse-installer/ui.cpp:2501

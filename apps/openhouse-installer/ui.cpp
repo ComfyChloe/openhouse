@@ -2490,8 +2490,8 @@ void Ui::DonglePage() {
         ImGui::NewLine();
         if (std::any_of(board.begin(), board.end(), [](const NekoVrRadio& r) { return r.state == NekoVrRadio::State::Bootloader; })) {
           ImGui::PushTextWrapPos(0);
-          ImGui::TextColored(kMuted, "%s", TR("Radios in their bootloader aren't included. Unplug the receiver and plug it back in; a radio that "
-                                              "stays in its bootloader has no firmware left: use its own Restore button."));
+          ImGui::TextColored(kMuted, "%s", TR("Restore all leaves out radios in their bootloader. Unplug the receiver and plug it back in; a radio "
+                                              "that stays in its bootloader has no firmware left: use its own Restore button."));
           ImGui::PopTextWrapPos();
         }
         ImGui::PopID();
