@@ -789,13 +789,16 @@ std::string NekoVrBootloader(const NekoVrRadio& r, std::string* error) {
     return "";
   }
   if (!RebootToBootloader(now->dongle)) { *error = TR("couldn't open the dongle, close SteamVR and doorman-dongle-manager"); return ""; }
-  for (int t = 0; t < 60; ++t) {
+  // 15 s by the clock; only Valve bootloaders are looked at (a full scan commands every Doorman dongle).
+  for (const auto start = std::chrono::steady_clock::now(); std::chrono::steady_clock::now() - start < std::chrono::seconds(15);) {
     std::this_thread::sleep_for(std::chrono::milliseconds(250));
-    for (const auto& n : FindNekoVrRadios(true))
-      if (n.hub == r.hub && n.port == r.port && n.state == NekoVrRadio::State::Bootloader) {
+    for (const auto& p : lh::dfu::FindValveBootloaders()) {
+      std::string hub;
+      if (lh::dfu::NekoVrHubPort(0x28DE, 0x2104, p.serial, &hub) == r.port && hub == r.hub) {
         std::this_thread::sleep_for(std::chrono::milliseconds(500));   // let the port settle
-        return n.serial;
+        return p.serial;
       }
+    }
   }
   *error = TR("the radio didn't come up in its bootloader: unplug the receiver, plug it back in and try again");
   return "";
@@ -827,8 +830,11 @@ bool FlashNekoVrRadios(Job& j, const std::vector<NekoVrRadio>& radios, bool rest
     if (!why.empty()) error = why;
     if (ok) {
       ok = false;
-      for (int t = 0; t < 100 && !ok; ++t) {   // 20 s for that port to come back as asked
-        status(0.8f + 0.2f * float(t) / 100.f, TR("Verifying"));
+      const auto start = std::chrono::steady_clock::now();
+      const auto limit = std::chrono::seconds(20);   // for that port to come back as asked, by the clock
+      while (!ok && std::chrono::steady_clock::now() - start < limit) {
+        status(0.8f + 0.2f * std::chrono::duration<float>(std::chrono::steady_clock::now() - start) / std::chrono::duration<float>(limit),
+               TR("Verifying"));
         std::this_thread::sleep_for(std::chrono::milliseconds(200));
         for (const auto& now : FindNekoVrRadios(true))
           if (now.hub == r.hub && now.port == r.port &&

@@ -140,7 +140,8 @@ Dongles for one already running Doorman). It does what `radiotool flash` does, i
   hub, so behind it only NekoVR's app (`28DE:2102 -<port>YX`), Valve's Index app (`-RYB`), Valve's bootloader
   (`28DE:2104`) and Index-build Doorman dongles count as NekoVR radios (any other `28DE:2102`, such as Valve's own
   dongles, doesn't); another board's Doorman dongle in a CH334 hub stays on its own page. A hub (either id, both
-  are generic WCH parts) counts as a receiver only with at least 3 such radios behind it: a headset has at most
+  are generic WCH parts) counts as a receiver only with at least 3 such radios behind it (a Doorman dongle that
+  doesn't answer, e.g. held by SteamVR, counts too but gets no row until it answers): a headset has at most
   2 (`-RYB` and `-LYM`/`-LYX`), a receiver 4 or 7, and 3 still holds while one radio restarts;
 * refuses (and exits the bootloader) unless the bootloader's application starts at `0x26000` and the
   reference is hardware `0x2102`; the version is the one the bootloader holds;

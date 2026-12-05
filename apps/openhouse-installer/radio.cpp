@@ -952,9 +952,12 @@ std::vector<NekoVrRadio> FindNekoVrRadios(bool anyHub) {
 std::vector<NekoVrRadio> FindNekoVrRadios(const std::vector<std::string>& stock, const std::vector<std::string>& bootloaders,
                                           const std::vector<DoormanDongleInfo>& dongles, bool anyHub) {
   std::vector<NekoVrRadio> out;
-  const auto add = [&](uint16_t vid, uint16_t pid, NekoVrRadio r) {
+  std::map<std::string, int> perHub;   // radios behind each hub, rows or not
+  const auto add = [&](uint16_t vid, uint16_t pid, NekoVrRadio r, bool row = true) {
     r.port = lh::dfu::NekoVrHubPort(vid, pid, r.serial, &r.hub);
-    if (r.port) out.push_back(r);
+    if (!r.port) return;
+    ++perHub[r.hub];
+    if (row) out.push_back(r);
   };
   // NekoVR's app names itself "<chip>-<port>YX", Valve's Index app (Restore's) "<chip>-RYB". Any other 28DE:2102 (Valve's
   // own dongles, a headset's "-LYX") isn't a NekoVR radio.
@@ -975,18 +978,19 @@ std::vector<NekoVrRadio> FindNekoVrRadios(const std::vector<std::string>& stock,
     add(kValve, 0x2104, r);
   }
   for (const auto& d : dongles) {
-    // 1A86:8091 is also WCH's generic CH334 hub: only an Index build is a radio (one that didn't answer isn't, this time).
-    if (!d.IndexRadio()) continue;
+    // 1A86:8091 is also WCH's generic CH334 hub: another board's dongle isn't a radio. One that didn't answer (no
+    // firmware read: SteamVR or the dongle manager holds it) counts toward its receiver but gets no row, since it can't
+    // be flashed until it answers. (Board 0 alone can't say it: that's also the UF2 board's id.)
+    const bool busy = d.firmware == 0;
+    if (!d.IndexRadio() && !busy) continue;
     NekoVrRadio r;
     r.serial = d.serial;
     r.state = NekoVrRadio::State::Doorman;
     r.dongle = d;
-    add(kDoormanVid, kDoormanPid, r);
+    add(kDoormanVid, kDoormanPid, r, !busy);
   }
   // Both hubs are generic WCH parts too: a receiver has 4 or 7 radios behind one, a headset at most 2 (Index, Beyond,
   // Pimax). 3 still holds while one radio of a 4-radio receiver is away restarting.
-  std::map<std::string, int> perHub;
-  for (const auto& r : out) ++perHub[r.hub];
   if (!anyHub) std::erase_if(out, [&](const NekoVrRadio& r) { return perHub[r.hub] < 3; });
   std::sort(out.begin(), out.end(), [](const NekoVrRadio& a, const NekoVrRadio& b) { return std::tie(a.hub, a.port) < std::tie(b.hub, b.port); });
   return out;
@@ -1047,8 +1051,16 @@ bool FlashIndexRadio(const std::string& radio, const std::function<bool(std::str
     Sleep(500);   // let the port settle
   }
   // Only an Index radio: its bootloader's application starts at 0x26000 and the reference is Valve's radio.
+  // A "no answer" failure while still enumerated: its USB wedged (NekoVR's hub), it didn't go away. Others keep their text.
+  const auto wedged = [&] {
+    const auto ports = dfu::FindValveBootloaders();
+    const bool noAnswer = *error == "the dongle went away" || *error == "the bootloader didn't answer" ||
+                          *error == "the bootloader on " + port + " didn't answer";
+    if (noAnswer && std::any_of(ports.begin(), ports.end(), [&](const dfu::ValvePort& p) { return p.port == port; }))
+      *error = "the radio stopped answering: unplug it (or power cycle the headset), plug it back in, then flash again";
+  };
   uint32_t version = 0, appBase = 0, hw = 0;
-  if (!dfu::ValveBootloaderInfo(port, &version, &appBase, error)) { dfu::ValveBootloaderExit(port); return false; }
+  if (!dfu::ValveBootloaderInfo(port, &version, &appBase, error)) { wedged(); dfu::ValveBootloaderExit(port); return false; }
   std::vector<uint8_t> packet;
   if (!dfu::ValveInitPacket(dat, version, image.data, &packet, &hw, error)) { dfu::ValveBootloaderExit(port); return false; }
   if (appBase != kIndexAppBase || hw != kIndexHw) {
@@ -1061,12 +1073,7 @@ bool FlashIndexRadio(const std::string& radio, const std::function<bool(std::str
   // The version it holds: the bootloader takes the same or newer.
   progress(0, "Flashing");
   if (!dfu::Flash(port, image, [&](float f) { progress(f, "Flashing"); }, error, &packet)) {
-    // A "no answer" failure while still enumerated: its USB wedged (NekoVR's hub), it didn't go away. Others keep their text.
-    const auto ports = dfu::FindValveBootloaders();
-    const bool noAnswer = *error == "the dongle went away" || *error == "the bootloader didn't answer" ||
-                          *error == "the bootloader on " + port + " didn't answer";
-    if (noAnswer && std::any_of(ports.begin(), ports.end(), [&](const dfu::ValvePort& p) { return p.port == port; }))
-      *error = "the radio stopped answering: unplug it (or power cycle the headset), plug it back in, then flash again";
+    wedged();
     return false;
   }
   return true;
