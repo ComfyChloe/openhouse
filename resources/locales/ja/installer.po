@@ -48,6 +48,108 @@ msgstr "ドングルの USB ドライブに書き込めません"
 msgid "the UF2 drive stopped accepting firmware blocks"
 msgstr "UF2 ドライブがファームウェアのデータブロックを受け付けなくなりました"
 
+#: apps/openhouse-installer/radio.cpp:363
+msgid "couldn't open the Doorman Dongle (close SteamVR and doorman-dongle-manager)"
+msgstr "Doorman ドングルを開けません（SteamVR と doorman-dongle-manager を終了してください）"
+
+#: apps/openhouse-installer/radio.cpp:367
+msgid "the device didn't answer (is it on and connected?)"
+msgstr "デバイスが応答しません（電源が入っていて接続されていますか？）"
+
+#: apps/openhouse-installer/radio.cpp:379
+#, c-format
+msgid "sending the firmware failed at byte %zu (the device's signal may be weak)"
+msgstr "%zu バイト目でファームウェアの送信に失敗しました（デバイスの電波が弱い可能性があります）"
+
+#: apps/openhouse-installer/radio.cpp:384
+msgid "the device's check of the firmware failed; its current radio firmware stays"
+msgstr "デバイスでのファームウェア検証に失敗しました。現在の無線ファームウェアはそのままです"
+
+#: apps/openhouse-installer/radio.cpp:400
+msgid "couldn't open the dongle (close SteamVR first)"
+msgstr "ドングルを開けません（先に SteamVR を終了してください）"
+
+#: apps/openhouse-installer/radio.cpp:429
+msgid "the device didn't confirm the firmware; its current radio firmware stays"
+msgstr "デバイスがファームウェアを確認しませんでした。現在の無線ファームウェアはそのままです"
+
+#: apps/openhouse-installer/radio.cpp:573
+#, c-format
+msgid "the firmware file is missing (%s)"
+msgstr "ファームウェアファイルがありません（%s）"
+
+#: apps/openhouse-installer/radio.cpp:588
+#, c-format
+msgid "%s isn't a radio firmware image"
+msgstr "%s は無線ファームウェアのイメージではありません"
+
+#: apps/openhouse-installer/radio.cpp:640
+#, c-format
+msgid "SteamVR's firmware updater isn't there (%s)"
+msgstr "SteamVR のファームウェア更新ツールが見つかりません（%s）"
+
+#: apps/openhouse-installer/radio.cpp:658
+msgid "the controller didn't restart into its bootloader; unplug it, plug it back in and try again"
+msgstr "コントローラーがブートローダーで再起動しませんでした。一度抜いてから差し直し、もう一度お試しください"
+
+#: apps/openhouse-installer/radio.cpp:669
+msgid "this device's radio can't be flashed here"
+msgstr "このデバイスの無線モジュールはここでは書き込めません"
+
+#: apps/openhouse-installer/radio.cpp:687
+msgid "couldn't start SteamVR's firmware updater"
+msgstr "SteamVR のファームウェア更新ツールを起動できません"
+
+#: apps/openhouse-installer/radio.cpp:687
+#, c-format
+msgid "SteamVR's firmware updater failed: %s"
+msgstr "SteamVR のファームウェア更新ツールが失敗しました：%s"
+
+#: apps/openhouse-installer/radio.cpp:796
+msgid "this firmware is for another kind of device"
+msgstr "このファームウェアは別の種類のデバイス用です"
+
+#: apps/openhouse-installer/radio.cpp:828
+#: apps/openhouse-installer/ui.cpp:794
+#: apps/openhouse-installer/ui.cpp:2401
+msgid "couldn't open the dongle, close SteamVR and doorman-dongle-manager"
+msgstr "ドングルを開けません。SteamVR と doorman-dongle-manager を終了してください"
+
+#: apps/openhouse-installer/radio.cpp:837
+msgid "writing the firmware failed"
+msgstr "ファームウェアの書き込みに失敗しました"
+
+#: apps/openhouse-installer/radio.cpp:1040
+#: apps/openhouse-installer/radio.cpp:1047
+msgid "SteamVR's Index radio package wasn't found"
+msgstr "SteamVR の Index 無線パッケージが見つかりません"
+
+#: apps/openhouse-installer/radio.cpp:1044
+#: apps/openhouse-installer/ui.cpp:2000
+#: apps/openhouse-installer/ui.cpp:2230
+#: apps/openhouse-installer/ui.cpp:2386
+msgid "firmware not found in the firmwares folder"
+msgstr "firmwares フォルダーにファームウェアがありません"
+
+#: apps/openhouse-installer/radio.cpp:1070
+#, c-format
+msgid "couldn't reach the radio%s, close SteamVR and try again"
+msgstr "無線モジュールに接続できません%s。SteamVR を終了してもう一度お試しください"
+
+#: apps/openhouse-installer/radio.cpp:1081
+#, c-format
+msgid "the radio didn't come up in its bootloader%s, unplug it (or power cycle the headset), plug it back in and try again"
+msgstr "無線モジュールがブートローダーで起動しませんでした%s。一度抜いてから差し直し（またはヘッドセットの電源を入れ直し）、もう一度お試しください"
+
+#: apps/openhouse-installer/radio.cpp:1094
+msgid "the radio stopped answering: unplug it (or power cycle the headset), plug it back in, then try again"
+msgstr "無線モジュールが応答しなくなりました。一度抜いてから差し直し（またはヘッドセットの電源を入れ直し）、もう一度お試しください"
+
+#: apps/openhouse-installer/radio.cpp:1102
+#, c-format
+msgid "this isn't an Index radio (application at 0x%X, hardware 0x%X), nothing was written"
+msgstr "これは Index の無線モジュールではありません（アプリケーション 0x%X、ハードウェア 0x%X）。何も書き込んでいません"
+
 #: apps/openhouse-installer/ui.cpp:110
 msgid "GND"
 msgstr "GND"
@@ -170,11 +272,6 @@ msgstr "Doorman（ファームウェア %04X）"
 #: apps/openhouse-installer/ui.cpp:1597
 msgid "Doorman"
 msgstr "Doorman"
-
-#: apps/openhouse-installer/ui.cpp:794
-#: apps/openhouse-installer/ui.cpp:2401
-msgid "couldn't open the dongle, close SteamVR and doorman-dongle-manager"
-msgstr "ドングルを開けません。SteamVR と doorman-dongle-manager を終了してください"
 
 #: apps/openhouse-installer/ui.cpp:806
 msgid "the radio didn't come up in its bootloader: unplug the receiver, plug it back in and try again"
@@ -428,8 +525,8 @@ msgid "Restore Firmware"
 msgstr "ファームウェアを復元"
 
 #: apps/openhouse-installer/ui.cpp:1353
-msgid "Puts the original firmware back"
-msgstr "純正ファームウェアに戻す"
+msgid "Replaces openhouse's firmware with Valve's"
+msgstr "openhouse のファームウェアを Valve のものに置き換える"
 
 #: apps/openhouse-installer/ui.cpp:1354
 #: apps/openhouse-installer/ui.cpp:2802
@@ -904,12 +1001,6 @@ msgstr "DFU ブートローダーに移行中"
 #: apps/openhouse-installer/ui.cpp:2223
 msgid "this board has no packaged Nordic DFU firmware variant"
 msgstr "このボード用の Nordic DFU ファームウェアは同梱されていません"
-
-#: apps/openhouse-installer/ui.cpp:2000
-#: apps/openhouse-installer/ui.cpp:2230
-#: apps/openhouse-installer/ui.cpp:2386
-msgid "firmware not found in the firmwares folder"
-msgstr "firmwares フォルダーにファームウェアがありません"
 
 #: apps/openhouse-installer/ui.cpp:2004
 #: apps/openhouse-installer/ui.cpp:2235
@@ -1516,6 +1607,9 @@ msgstr "一部のデバイスの電源がオフのため、無線バージョン
 #: apps/openhouse-installer/ui.cpp:3086
 msgid "Turn those devices on to update everything together. Continue?"
 msgstr "まとめて更新するには、それらのデバイスの電源を入れてください。続行しますか？"
+
+#~ msgid "Puts the original firmware back"
+#~ msgstr "純正ファームウェアに戻す"
 
 #~ msgid "On a radio that didn't come from a Valve Index (such as a NekoVR receiver), this puts Valve's firmware on, not the maker's."
 #~ msgstr "Valve Index 以外の無線モジュール（NekoVR のドングルなど）には、メーカーのファームウェアではなく Valve のファームウェアが書き込まれます。"

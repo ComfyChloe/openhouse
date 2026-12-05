@@ -5,6 +5,16 @@ msgstr ""
 "X-Language-Name: 简体中文\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
+#: apps/doorman-dongle-manager/dongle.cpp:1246
+#: apps/openhouse-installer/radio.cpp:833
+msgid "the dongle didn't start the update"
+msgstr "接收器未开始更新"
+
+#: apps/doorman-dongle-manager/dongle.cpp:1253
+#: apps/openhouse-installer/radio.cpp:840
+msgid "the new firmware didn't check out"
+msgstr "新固件校验失败"
+
 #: apps/doorman-dongle-manager/ui.cpp:116
 #: apps/openhouse-overlay/ui.cpp:169
 #: apps/openhouse-overlay/ui.cpp:1092

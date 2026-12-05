@@ -5,6 +5,16 @@ msgstr ""
 "X-Language-Name: Русский\n"
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
 
+#: apps/doorman-dongle-manager/dongle.cpp:1246
+#: apps/openhouse-installer/radio.cpp:833
+msgid "the dongle didn't start the update"
+msgstr "донгл не начал обновление"
+
+#: apps/doorman-dongle-manager/dongle.cpp:1253
+#: apps/openhouse-installer/radio.cpp:840
+msgid "the new firmware didn't check out"
+msgstr "новая прошивка не прошла проверку"
+
 #: apps/doorman-dongle-manager/ui.cpp:116
 #: apps/openhouse-overlay/ui.cpp:169
 #: apps/openhouse-overlay/ui.cpp:1092

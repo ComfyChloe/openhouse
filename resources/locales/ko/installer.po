@@ -56,6 +56,108 @@ msgstr "동글 드라이브에 쓸 수 없습니다"
 msgid "the UF2 drive stopped accepting firmware blocks"
 msgstr "UF2 드라이브에 펌웨어를 쓸 수 없습니다"
 
+#: apps/openhouse-installer/radio.cpp:363
+msgid "couldn't open the Doorman Dongle (close SteamVR and doorman-dongle-manager)"
+msgstr "Doorman 동글을 열 수 없습니다(SteamVR과 doorman-dongle-manager를 종료하세요)"
+
+#: apps/openhouse-installer/radio.cpp:367
+msgid "the device didn't answer (is it on and connected?)"
+msgstr "기기가 응답하지 않습니다(켜져 있고 연결되어 있나요?)"
+
+#: apps/openhouse-installer/radio.cpp:379
+#, c-format
+msgid "sending the firmware failed at byte %zu (the device's signal may be weak)"
+msgstr "%zu바이트에서 펌웨어 전송에 실패했습니다(기기의 신호가 약할 수 있습니다)"
+
+#: apps/openhouse-installer/radio.cpp:384
+msgid "the device's check of the firmware failed; its current radio firmware stays"
+msgstr "기기의 펌웨어 검증에 실패했습니다. 현재 무선 펌웨어가 유지됩니다"
+
+#: apps/openhouse-installer/radio.cpp:400
+msgid "couldn't open the dongle (close SteamVR first)"
+msgstr "동글을 열 수 없습니다(먼저 SteamVR을 종료하세요)"
+
+#: apps/openhouse-installer/radio.cpp:429
+msgid "the device didn't confirm the firmware; its current radio firmware stays"
+msgstr "기기가 펌웨어를 확인하지 않았습니다. 현재 무선 펌웨어가 유지됩니다"
+
+#: apps/openhouse-installer/radio.cpp:573
+#, c-format
+msgid "the firmware file is missing (%s)"
+msgstr "펌웨어 파일이 없습니다(%s)"
+
+#: apps/openhouse-installer/radio.cpp:588
+#, c-format
+msgid "%s isn't a radio firmware image"
+msgstr "%s은(는) 무선 펌웨어 이미지가 아닙니다"
+
+#: apps/openhouse-installer/radio.cpp:640
+#, c-format
+msgid "SteamVR's firmware updater isn't there (%s)"
+msgstr "SteamVR 펌웨어 업데이터가 없습니다(%s)"
+
+#: apps/openhouse-installer/radio.cpp:658
+msgid "the controller didn't restart into its bootloader; unplug it, plug it back in and try again"
+msgstr "컨트롤러가 부트로더로 재시작하지 않았습니다. 분리했다가 다시 꽂은 뒤 다시 시도하세요"
+
+#: apps/openhouse-installer/radio.cpp:669
+msgid "this device's radio can't be flashed here"
+msgstr "이 기기의 무선 모듈은 여기서 플래시할 수 없습니다"
+
+#: apps/openhouse-installer/radio.cpp:687
+msgid "couldn't start SteamVR's firmware updater"
+msgstr "SteamVR 펌웨어 업데이터를 시작할 수 없습니다"
+
+#: apps/openhouse-installer/radio.cpp:687
+#, c-format
+msgid "SteamVR's firmware updater failed: %s"
+msgstr "SteamVR 펌웨어 업데이터 실패: %s"
+
+#: apps/openhouse-installer/radio.cpp:796
+msgid "this firmware is for another kind of device"
+msgstr "이 펌웨어는 다른 종류의 기기용입니다"
+
+#: apps/openhouse-installer/radio.cpp:828
+#: apps/openhouse-installer/ui.cpp:794
+#: apps/openhouse-installer/ui.cpp:2401
+msgid "couldn't open the dongle, close SteamVR and doorman-dongle-manager"
+msgstr "동글을 열 수 없습니다. SteamVR과 doorman-dongle-manager를 종료하세요"
+
+#: apps/openhouse-installer/radio.cpp:837
+msgid "writing the firmware failed"
+msgstr "펌웨어 쓰기에 실패했습니다"
+
+#: apps/openhouse-installer/radio.cpp:1040
+#: apps/openhouse-installer/radio.cpp:1047
+msgid "SteamVR's Index radio package wasn't found"
+msgstr "SteamVR의 Index 무선 패키지를 찾을 수 없습니다"
+
+#: apps/openhouse-installer/radio.cpp:1044
+#: apps/openhouse-installer/ui.cpp:2000
+#: apps/openhouse-installer/ui.cpp:2230
+#: apps/openhouse-installer/ui.cpp:2386
+msgid "firmware not found in the firmwares folder"
+msgstr "firmwares 폴더에서 펌웨어를 찾을 수 없습니다"
+
+#: apps/openhouse-installer/radio.cpp:1070
+#, c-format
+msgid "couldn't reach the radio%s, close SteamVR and try again"
+msgstr "무선 모듈에 연결할 수 없습니다%s. SteamVR을 종료하고 다시 시도하세요"
+
+#: apps/openhouse-installer/radio.cpp:1081
+#, c-format
+msgid "the radio didn't come up in its bootloader%s, unplug it (or power cycle the headset), plug it back in and try again"
+msgstr "무선 모듈이 부트로더로 시작되지 않았습니다%s. 분리했다가 다시 꽂은(또는 헤드셋 전원을 껐다 켠) 뒤 다시 시도하세요"
+
+#: apps/openhouse-installer/radio.cpp:1094
+msgid "the radio stopped answering: unplug it (or power cycle the headset), plug it back in, then try again"
+msgstr "무선 모듈이 응답하지 않습니다. 분리했다가 다시 꽂은(또는 헤드셋 전원을 껐다 켠) 뒤 다시 시도하세요"
+
+#: apps/openhouse-installer/radio.cpp:1102
+#, c-format
+msgid "this isn't an Index radio (application at 0x%X, hardware 0x%X), nothing was written"
+msgstr "Index 무선 모듈이 아닙니다(애플리케이션 0x%X, 하드웨어 0x%X). 아무것도 쓰지 않았습니다"
+
 #: apps/openhouse-installer/ui.cpp:110
 msgid "GND"
 msgstr "GND"
@@ -178,11 +280,6 @@ msgstr "Doorman (펌웨어 %04X)"
 #: apps/openhouse-installer/ui.cpp:1597
 msgid "Doorman"
 msgstr "Doorman"
-
-#: apps/openhouse-installer/ui.cpp:794
-#: apps/openhouse-installer/ui.cpp:2401
-msgid "couldn't open the dongle, close SteamVR and doorman-dongle-manager"
-msgstr "동글을 열 수 없습니다. SteamVR과 doorman-dongle-manager를 종료하세요"
 
 #: apps/openhouse-installer/ui.cpp:806
 msgid "the radio didn't come up in its bootloader: unplug the receiver, plug it back in and try again"
@@ -436,8 +533,8 @@ msgid "Restore Firmware"
 msgstr "펌웨어 복원"
 
 #: apps/openhouse-installer/ui.cpp:1353
-msgid "Puts the original firmware back"
-msgstr "원래 펌웨어를 되돌립니다"
+msgid "Replaces openhouse's firmware with Valve's"
+msgstr "openhouse 펌웨어를 Valve 펌웨어로 바꿉니다"
 
 #: apps/openhouse-installer/ui.cpp:1354
 #: apps/openhouse-installer/ui.cpp:2802
@@ -914,12 +1011,6 @@ msgstr "DFU 부트로더로 진입 중"
 #: apps/openhouse-installer/ui.cpp:2223
 msgid "this board has no packaged Nordic DFU firmware variant"
 msgstr "이 보드용 Nordic DFU 펌웨어가 패키지에 없습니다"
-
-#: apps/openhouse-installer/ui.cpp:2000
-#: apps/openhouse-installer/ui.cpp:2230
-#: apps/openhouse-installer/ui.cpp:2386
-msgid "firmware not found in the firmwares folder"
-msgstr "firmwares 폴더에서 펌웨어를 찾을 수 없습니다"
 
 #: apps/openhouse-installer/ui.cpp:2004
 #: apps/openhouse-installer/ui.cpp:2235
@@ -1526,6 +1617,9 @@ msgstr "일부 기기가 꺼져 있어 무선 모듈 버전을 알 수 없습니
 #: apps/openhouse-installer/ui.cpp:3086
 msgid "Turn those devices on to update everything together. Continue?"
 msgstr "이 기기들을 켜면 모두 함께 업데이트할 수 있습니다. 계속할까요?"
+
+#~ msgid "Puts the original firmware back"
+#~ msgstr "원래 펌웨어를 되돌립니다"
 
 #~ msgid "On a radio that didn't come from a Valve Index (such as a NekoVR receiver), this puts Valve's firmware on, not the maker's."
 #~ msgstr "Valve Index에서 나온 것이 아닌 무선 모듈(예: NekoVR 수신기)에는 제조사 펌웨어가 아니라 Valve 펌웨어가 설치됩니다."

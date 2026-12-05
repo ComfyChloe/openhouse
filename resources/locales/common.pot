@@ -2,6 +2,16 @@ msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 
+#: apps/doorman-dongle-manager/dongle.cpp:1246
+#: apps/openhouse-installer/radio.cpp:833
+msgid "the dongle didn't start the update"
+msgstr ""
+
+#: apps/doorman-dongle-manager/dongle.cpp:1253
+#: apps/openhouse-installer/radio.cpp:840
+msgid "the new firmware didn't check out"
+msgstr ""
+
 #: apps/doorman-dongle-manager/ui.cpp:116
 #: apps/openhouse-overlay/ui.cpp:169
 #: apps/openhouse-overlay/ui.cpp:1092

@@ -45,6 +45,108 @@ msgstr ""
 msgid "the UF2 drive stopped accepting firmware blocks"
 msgstr ""
 
+#: apps/openhouse-installer/radio.cpp:363
+msgid "couldn't open the Doorman Dongle (close SteamVR and doorman-dongle-manager)"
+msgstr ""
+
+#: apps/openhouse-installer/radio.cpp:367
+msgid "the device didn't answer (is it on and connected?)"
+msgstr ""
+
+#: apps/openhouse-installer/radio.cpp:379
+#, c-format
+msgid "sending the firmware failed at byte %zu (the device's signal may be weak)"
+msgstr ""
+
+#: apps/openhouse-installer/radio.cpp:384
+msgid "the device's check of the firmware failed; its current radio firmware stays"
+msgstr ""
+
+#: apps/openhouse-installer/radio.cpp:400
+msgid "couldn't open the dongle (close SteamVR first)"
+msgstr ""
+
+#: apps/openhouse-installer/radio.cpp:429
+msgid "the device didn't confirm the firmware; its current radio firmware stays"
+msgstr ""
+
+#: apps/openhouse-installer/radio.cpp:573
+#, c-format
+msgid "the firmware file is missing (%s)"
+msgstr ""
+
+#: apps/openhouse-installer/radio.cpp:588
+#, c-format
+msgid "%s isn't a radio firmware image"
+msgstr ""
+
+#: apps/openhouse-installer/radio.cpp:640
+#, c-format
+msgid "SteamVR's firmware updater isn't there (%s)"
+msgstr ""
+
+#: apps/openhouse-installer/radio.cpp:658
+msgid "the controller didn't restart into its bootloader; unplug it, plug it back in and try again"
+msgstr ""
+
+#: apps/openhouse-installer/radio.cpp:669
+msgid "this device's radio can't be flashed here"
+msgstr ""
+
+#: apps/openhouse-installer/radio.cpp:687
+msgid "couldn't start SteamVR's firmware updater"
+msgstr ""
+
+#: apps/openhouse-installer/radio.cpp:687
+#, c-format
+msgid "SteamVR's firmware updater failed: %s"
+msgstr ""
+
+#: apps/openhouse-installer/radio.cpp:796
+msgid "this firmware is for another kind of device"
+msgstr ""
+
+#: apps/openhouse-installer/radio.cpp:828
+#: apps/openhouse-installer/ui.cpp:794
+#: apps/openhouse-installer/ui.cpp:2401
+msgid "couldn't open the dongle, close SteamVR and doorman-dongle-manager"
+msgstr ""
+
+#: apps/openhouse-installer/radio.cpp:837
+msgid "writing the firmware failed"
+msgstr ""
+
+#: apps/openhouse-installer/radio.cpp:1040
+#: apps/openhouse-installer/radio.cpp:1047
+msgid "SteamVR's Index radio package wasn't found"
+msgstr ""
+
+#: apps/openhouse-installer/radio.cpp:1044
+#: apps/openhouse-installer/ui.cpp:2000
+#: apps/openhouse-installer/ui.cpp:2230
+#: apps/openhouse-installer/ui.cpp:2386
+msgid "firmware not found in the firmwares folder"
+msgstr ""
+
+#: apps/openhouse-installer/radio.cpp:1070
+#, c-format
+msgid "couldn't reach the radio%s, close SteamVR and try again"
+msgstr ""
+
+#: apps/openhouse-installer/radio.cpp:1081
+#, c-format
+msgid "the radio didn't come up in its bootloader%s, unplug it (or power cycle the headset), plug it back in and try again"
+msgstr ""
+
+#: apps/openhouse-installer/radio.cpp:1094
+msgid "the radio stopped answering: unplug it (or power cycle the headset), plug it back in, then try again"
+msgstr ""
+
+#: apps/openhouse-installer/radio.cpp:1102
+#, c-format
+msgid "this isn't an Index radio (application at 0x%X, hardware 0x%X), nothing was written"
+msgstr ""
+
 #: apps/openhouse-installer/ui.cpp:110
 msgid "GND"
 msgstr ""
@@ -166,11 +268,6 @@ msgstr ""
 #: apps/openhouse-installer/ui.cpp:771
 #: apps/openhouse-installer/ui.cpp:1597
 msgid "Doorman"
-msgstr ""
-
-#: apps/openhouse-installer/ui.cpp:794
-#: apps/openhouse-installer/ui.cpp:2401
-msgid "couldn't open the dongle, close SteamVR and doorman-dongle-manager"
 msgstr ""
 
 #: apps/openhouse-installer/ui.cpp:806
@@ -425,7 +522,7 @@ msgid "Restore Firmware"
 msgstr ""
 
 #: apps/openhouse-installer/ui.cpp:1353
-msgid "Puts the original firmware back"
+msgid "Replaces openhouse's firmware with Valve's"
 msgstr ""
 
 #: apps/openhouse-installer/ui.cpp:1354
@@ -900,12 +997,6 @@ msgstr ""
 #: apps/openhouse-installer/ui.cpp:1998
 #: apps/openhouse-installer/ui.cpp:2223
 msgid "this board has no packaged Nordic DFU firmware variant"
-msgstr ""
-
-#: apps/openhouse-installer/ui.cpp:2000
-#: apps/openhouse-installer/ui.cpp:2230
-#: apps/openhouse-installer/ui.cpp:2386
-msgid "firmware not found in the firmwares folder"
 msgstr ""
 
 #: apps/openhouse-installer/ui.cpp:2004

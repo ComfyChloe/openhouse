@@ -48,6 +48,108 @@ msgstr "не удалось записать на диск донгла"
 msgid "the UF2 drive stopped accepting firmware blocks"
 msgstr "диск UF2 перестал принимать блоки прошивки"
 
+#: apps/openhouse-installer/radio.cpp:363
+msgid "couldn't open the Doorman Dongle (close SteamVR and doorman-dongle-manager)"
+msgstr "не удалось открыть донгл Doorman (закройте SteamVR и doorman-dongle-manager)"
+
+#: apps/openhouse-installer/radio.cpp:367
+msgid "the device didn't answer (is it on and connected?)"
+msgstr "устройство не ответило (оно включено и подключено?)"
+
+#: apps/openhouse-installer/radio.cpp:379
+#, c-format
+msgid "sending the firmware failed at byte %zu (the device's signal may be weak)"
+msgstr "отправка прошивки прервалась на байте %zu (возможно, у устройства слабый сигнал)"
+
+#: apps/openhouse-installer/radio.cpp:384
+msgid "the device's check of the firmware failed; its current radio firmware stays"
+msgstr "устройство не приняло прошивку при проверке; текущая прошивка радиомодуля остаётся"
+
+#: apps/openhouse-installer/radio.cpp:400
+msgid "couldn't open the dongle (close SteamVR first)"
+msgstr "не удалось открыть донгл (сначала закройте SteamVR)"
+
+#: apps/openhouse-installer/radio.cpp:429
+msgid "the device didn't confirm the firmware; its current radio firmware stays"
+msgstr "устройство не подтвердило прошивку; текущая прошивка радиомодуля остаётся"
+
+#: apps/openhouse-installer/radio.cpp:573
+#, c-format
+msgid "the firmware file is missing (%s)"
+msgstr "файл прошивки отсутствует (%s)"
+
+#: apps/openhouse-installer/radio.cpp:588
+#, c-format
+msgid "%s isn't a radio firmware image"
+msgstr "%s не является образом прошивки радиомодуля"
+
+#: apps/openhouse-installer/radio.cpp:640
+#, c-format
+msgid "SteamVR's firmware updater isn't there (%s)"
+msgstr "программа обновления прошивки SteamVR не найдена (%s)"
+
+#: apps/openhouse-installer/radio.cpp:658
+msgid "the controller didn't restart into its bootloader; unplug it, plug it back in and try again"
+msgstr "контроллер не перезапустился в режим загрузчика. Отключите его, подключите снова и повторите попытку"
+
+#: apps/openhouse-installer/radio.cpp:669
+msgid "this device's radio can't be flashed here"
+msgstr "радиомодуль этого устройства здесь прошить нельзя"
+
+#: apps/openhouse-installer/radio.cpp:687
+msgid "couldn't start SteamVR's firmware updater"
+msgstr "не удалось запустить программу обновления прошивки SteamVR"
+
+#: apps/openhouse-installer/radio.cpp:687
+#, c-format
+msgid "SteamVR's firmware updater failed: %s"
+msgstr "ошибка программы обновления прошивки SteamVR: %s"
+
+#: apps/openhouse-installer/radio.cpp:796
+msgid "this firmware is for another kind of device"
+msgstr "эта прошивка для устройства другого типа"
+
+#: apps/openhouse-installer/radio.cpp:828
+#: apps/openhouse-installer/ui.cpp:794
+#: apps/openhouse-installer/ui.cpp:2401
+msgid "couldn't open the dongle, close SteamVR and doorman-dongle-manager"
+msgstr "не удалось открыть донгл. Закройте SteamVR и приложение управления донглами Doorman"
+
+#: apps/openhouse-installer/radio.cpp:837
+msgid "writing the firmware failed"
+msgstr "ошибка записи прошивки"
+
+#: apps/openhouse-installer/radio.cpp:1040
+#: apps/openhouse-installer/radio.cpp:1047
+msgid "SteamVR's Index radio package wasn't found"
+msgstr "пакет прошивки радиомодуля Index из SteamVR не найден"
+
+#: apps/openhouse-installer/radio.cpp:1044
+#: apps/openhouse-installer/ui.cpp:2000
+#: apps/openhouse-installer/ui.cpp:2230
+#: apps/openhouse-installer/ui.cpp:2386
+msgid "firmware not found in the firmwares folder"
+msgstr "прошивка не найдена в папке firmwares"
+
+#: apps/openhouse-installer/radio.cpp:1070
+#, c-format
+msgid "couldn't reach the radio%s, close SteamVR and try again"
+msgstr "не удалось связаться с радиомодулем%s. Закройте SteamVR и повторите попытку"
+
+#: apps/openhouse-installer/radio.cpp:1081
+#, c-format
+msgid "the radio didn't come up in its bootloader%s, unplug it (or power cycle the headset), plug it back in and try again"
+msgstr "радиомодуль не перешёл в режим загрузчика%s. Отключите и подключите его (или отключите и снова подключите питание шлема), затем повторите попытку"
+
+#: apps/openhouse-installer/radio.cpp:1094
+msgid "the radio stopped answering: unplug it (or power cycle the headset), plug it back in, then try again"
+msgstr "радиомодуль перестал отвечать. Отключите и подключите его (или отключите и снова подключите питание шлема), затем повторите попытку"
+
+#: apps/openhouse-installer/radio.cpp:1102
+#, c-format
+msgid "this isn't an Index radio (application at 0x%X, hardware 0x%X), nothing was written"
+msgstr "это не радиомодуль Index (приложение по адресу 0x%X, оборудование 0x%X), ничего не записано"
+
 #: apps/openhouse-installer/ui.cpp:110
 msgid "GND"
 msgstr "GND"
@@ -170,11 +272,6 @@ msgstr "Doorman (прошивка %04X)"
 #: apps/openhouse-installer/ui.cpp:1597
 msgid "Doorman"
 msgstr "Doorman"
-
-#: apps/openhouse-installer/ui.cpp:794
-#: apps/openhouse-installer/ui.cpp:2401
-msgid "couldn't open the dongle, close SteamVR and doorman-dongle-manager"
-msgstr "не удалось открыть донгл. Закройте SteamVR и приложение управления донглами Doorman"
 
 #: apps/openhouse-installer/ui.cpp:806
 msgid "the radio didn't come up in its bootloader: unplug the receiver, plug it back in and try again"
@@ -428,8 +525,8 @@ msgid "Restore Firmware"
 msgstr "Восстановить прошивку"
 
 #: apps/openhouse-installer/ui.cpp:1353
-msgid "Puts the original firmware back"
-msgstr "Возвращает оригинальную прошивку"
+msgid "Replaces openhouse's firmware with Valve's"
+msgstr "Заменяет прошивку openhouse прошивкой Valve"
 
 #: apps/openhouse-installer/ui.cpp:1354
 #: apps/openhouse-installer/ui.cpp:2802
@@ -906,12 +1003,6 @@ msgstr "Переход в загрузчик DFU"
 #: apps/openhouse-installer/ui.cpp:2223
 msgid "this board has no packaged Nordic DFU firmware variant"
 msgstr "в комплекте нет варианта прошивки Nordic DFU для этой платы"
-
-#: apps/openhouse-installer/ui.cpp:2000
-#: apps/openhouse-installer/ui.cpp:2230
-#: apps/openhouse-installer/ui.cpp:2386
-msgid "firmware not found in the firmwares folder"
-msgstr "прошивка не найдена в папке firmwares"
 
 #: apps/openhouse-installer/ui.cpp:2004
 #: apps/openhouse-installer/ui.cpp:2235
@@ -1525,6 +1616,9 @@ msgstr "Некоторые устройства выключены, версии
 #: apps/openhouse-installer/ui.cpp:3086
 msgid "Turn those devices on to update everything together. Continue?"
 msgstr "Включите эти устройства, чтобы обновить всё за один раз. Продолжить?"
+
+#~ msgid "Puts the original firmware back"
+#~ msgstr "Возвращает оригинальную прошивку"
 
 #~ msgid "On a radio that didn't come from a Valve Index (such as a NekoVR receiver), this puts Valve's firmware on, not the maker's."
 #~ msgstr "На радиомодуль не от Valve Index (например, приёмник NekoVR) будет записана прошивка Valve, а не производителя."

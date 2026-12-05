@@ -4,6 +4,16 @@ msgstr ""
 "Language: tr\n"
 "X-Language-Name: Türkçe\n"
 
+#: apps/doorman-dongle-manager/dongle.cpp:1246
+#: apps/openhouse-installer/radio.cpp:833
+msgid "the dongle didn't start the update"
+msgstr "Dongle güncellemeyi başlatmadı"
+
+#: apps/doorman-dongle-manager/dongle.cpp:1253
+#: apps/openhouse-installer/radio.cpp:840
+msgid "the new firmware didn't check out"
+msgstr "Yeni firmware doğrulanamadı"
+
 #: apps/doorman-dongle-manager/ui.cpp:116
 #: apps/openhouse-overlay/ui.cpp:169
 #: apps/openhouse-overlay/ui.cpp:1092

@@ -1350,7 +1350,7 @@ void Ui::Home() {
        replaced ? TR("Cleans up what's left of openhouse") : installed ? TR("Puts the SteamVR Lighthouse driver back") : TR("openhouse isn't installed"), Tint::Red},
       {Icon::Settings, TR("Tools"), TR("Dongle manager and device converter")},
       {Icon::Chip, TRC("home tile", "Install or Update Firmware"), TR("For base stations, dongles, trackers and controllers")},
-      {Icon::Restore, TR("Restore Firmware"), TR("Puts the original firmware back")},
+      {Icon::Restore, TR("Restore Firmware"), TR("Replaces openhouse's firmware with Valve's")},
       {Icon::Dongle, TR("Update Dongles"), dongleSub, outdated ? Tint::Yellow : Tint::None}};
   switch (TileRows(tiles, {false, !installed && !replaced, false, false, false, false})) {
     case 0: Go(Page::Install); break;

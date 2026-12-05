@@ -13,6 +13,16 @@ msgstr ""
 "X-Language-Name: 한국어\n"
 "X-Generator: Poedit 3.10\n"
 
+#: apps/doorman-dongle-manager/dongle.cpp:1246
+#: apps/openhouse-installer/radio.cpp:833
+msgid "the dongle didn't start the update"
+msgstr "동글이 업데이트를 시작하지 않았습니다"
+
+#: apps/doorman-dongle-manager/dongle.cpp:1253
+#: apps/openhouse-installer/radio.cpp:840
+msgid "the new firmware didn't check out"
+msgstr "새 펌웨어 검증에 실패했습니다"
+
 #: apps/doorman-dongle-manager/ui.cpp:116
 #: apps/openhouse-overlay/ui.cpp:169
 #: apps/openhouse-overlay/ui.cpp:1092
