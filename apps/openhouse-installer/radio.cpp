@@ -991,18 +991,23 @@ std::vector<NekoVrRadio> FindNekoVrRadios(const std::vector<std::string>& stock,
   }
   // Both hubs are generic WCH parts too: a receiver has 4 or 7 radios behind one, a headset at most 2 (Index, Beyond,
   // Pimax). 3 still holds while one radio of a 4-radio receiver is away restarting.
-  // Remembered once it passes: one scan sees a receiver short while it enumerates or a radio restarts (a headset never
-  // reaches 3). Forgotten once no radio is behind it (unplugged: another hub may take that port, and its id). Hub
-  // instance ids, shared by the watcher and job threads.
+  // Remembered once it passes, with every serial seen behind it: one scan sees a receiver short while it enumerates or
+  // a radio restarts (a headset never reaches 3). Hub ids follow the USB port, so it stays a receiver only while a radio
+  // behind it has a serial seen there before (one radio changes at a time; another hub in that port shares none).
+  // Shared by the watcher and job threads.
   static std::mutex lock;
-  static std::set<std::string> receivers;
-  std::map<std::string, int> perHub;
-  for (const auto& r : out) ++perHub[r.hub];
+  static std::map<std::string, std::set<std::string>> receivers;   // hub instance id -> serials seen behind it
+  std::map<std::string, std::set<std::string>> perHub;
+  for (const auto& r : out) perHub[r.hub].insert(r.serial);
   {
     std::lock_guard<std::mutex> guard(lock);
-    std::erase_if(receivers, [&](const std::string& hub) { return !perHub.count(hub); });
-    for (const auto& [hub, n] : perHub)
-      if (n >= 3) receivers.insert(hub);
+    std::erase_if(receivers, [&](const auto& known) {
+      const auto it = perHub.find(known.first);
+      return it == perHub.end() ||
+             std::none_of(it->second.begin(), it->second.end(), [&](const std::string& s) { return known.second.count(s) > 0; });
+    });
+    for (const auto& [hub, serials] : perHub)
+      if (receivers.count(hub) || serials.size() >= 3) receivers[hub].insert(serials.begin(), serials.end());
     std::erase_if(out, [&](const NekoVrRadio& r) { return !receivers.count(r.hub); });
   }
   std::sort(out.begin(), out.end(), [](const NekoVrRadio& a, const NekoVrRadio& b) { return std::tie(a.hub, a.port) < std::tie(b.hub, b.port); });
