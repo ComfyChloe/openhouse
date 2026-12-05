@@ -49,20 +49,18 @@ From the hardware test in `nekovr.md` (read it first). Ranked. 1–4 are small a
 
 Left out of #207 on purpose (old bug, not NekoVR, or needs a decision). Ranked.
 
-### Fix first
-* **A. Installer errors in English.** `FlashIndexRadio` (`apps/openhouse-installer/radio.cpp`, e.g.
-  :993 "didn't come up in its bootloader, unplug it…") builds its errors without `TR()`, and
-  `j.Fail(error)` shows them as is. Users in ja/ko/ru/tr/zh-Hans see English exactly when a flash fails.
-  Wrap them all in `TR()`/`lh::i18n::Fmt` in one PR **after #206 merges** (it edits the same errors).
-* **B. Restore texts still promise "back".** On a NekoVR radio Restore puts Valve's firmware on, not
-  the original. Still saying otherwise: `ui.cpp` ~1222 "Puts the original firmware back" (Restore
-  Firmware subtitle), ~1619 "Puts SteamVR's radio firmware back" (tile), ~2000 "The radio running
-  Doorman gets SteamVR's firmware back" (step), ~2169 "The radio gets SteamVR's firmware back" (restore
-  popup, right under the NekoVR line). Drop "back"/"original", re-extract, translate the 5 locales.
-* **C. `dongle.py flash` can report the wrong dongle.** After the UF2 copy (`doorman/tools/dongle.py`
-  ~109) it waits for *any* "Doorman Dongle", and `bank_update`'s reconnect (~220) for any device. With
-  two dongles plugged in it prints the other one's info and a failed flash goes unnoticed. Fix: note
-  the serial before the reboot and wait for that serial.
+### Done (nekovr-followups)
+* **A. Installer errors in English.** Every `*error` in `apps/openhouse-installer/radio.cpp` goes through
+  `TR()`/`lh::i18n::Fmt` and is translated in the 5 locales. Still English: the bracketed diagnostic
+  `TriggerIndexRadioDfu` adds ("in use", "refused: …"), `nordic_dfu.cpp`'s texts (FlashIndexRadio compares them),
+  and the progress lines the flashers report while they run.
+* **B. Restore texts promised "back".** Only the home tile's subtitle reached a NekoVR radio ("Puts the
+  original firmware back", now "Replaces openhouse's firmware with Valve's"). The Valve Index texts ("Puts
+  SteamVR's radio firmware back", the step and the restore popup) stay: since item 5 the Index page drops every
+  radio behind a NekoVR hub, so they only reach radios that ran Valve's app before.
+* **C. `dongle.py flash` / `bank-update` could report the other dongle.** Both note the dongle's serial
+  before it restarts and wait for that one. `flash` with a UF2 drive already up (no restart by us, serial
+  unknown) still takes the first Doorman Dongle. Not run on two real dongles yet.
 
 ### Resolved by item 5
 * **D. Is flashing a NekoVR receiver supported?** Yes, from its own page (Doorman > Dongle > NekoVR
@@ -134,6 +132,9 @@ Left out of #207 on purpose (old bug, not NekoVR, or needs a decision). Ranked.
 * If such a board names its radios `-<n>YX` (or `-RYB`) behind a WCH `1A86:8091`/`809E` hub with 3+ radios,
   `FindNekoVrRadios` lists it as a NekoVR receiver and Flash all overwrites its firmware.
 * Check a Kotletka board's USB serials and hub before relying on the current rule.
+* Why the risk is low: a DIY board most likely runs Valve's Index app (`-RYB`), which Restore puts back as is.
+  Only a board on a `-<n>YX` firmware of its own would lose it, and that firmware can't be read back over USB.
+  Stays open until `snap.ps1` runs on a real board.
 
 ### Not now
 * **Wired board sync (P0.26/P1.05), LED pin, TX power parity in the firmware:** Doorman's
