@@ -1335,7 +1335,7 @@ void UsbTransport::Run() {
       // dead until a dongle reset, #211): keepalive it as stock does, then reopen it as one with no device.
       // Bluetooth-mode receivers get no Valve data by design; closing one would forget it for set_radio_mode_valve.
       bool liveElsewhere = false;
-      if (!o.disconnected && !o.bluetooth && o.info.kind == EndpointKind::Wireless && o.lastData > 0 &&
+      if (!o.disconnected && !o.bluetooth && o.lastData > 0 &&
           passStart - o.lastData > kRadioGap) {
         if (passStart - o.lastData > kSilentReopen) {
           Log(LogLevel::Info, "%s: no data for %.1fs; reopening receiver %s\n", o.info.serial.c_str(), passStart - o.lastData, o.receiver.c_str());
