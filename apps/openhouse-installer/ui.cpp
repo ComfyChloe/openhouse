@@ -768,11 +768,12 @@ std::string NekoVrState(const NekoVrRadio& r) {
 }
 
 // The stock Valve radios (28DE:2102) not behind a NekoVR receiver, which has its own page.
-std::vector<std::string> StockOffNekoVr() {
+// dongles: FindDoormanDongles(), shared with the caller's own check.
+std::vector<std::string> StockOffNekoVr(const std::vector<DoormanDongleInfo>& dongles) {
   auto stock = FindIndexRadios();
   std::vector<std::string> bootloaders;
   for (const auto& p : lh::dfu::FindValveBootloaders()) bootloaders.push_back(p.serial);
-  for (const auto& r : FindNekoVrRadios(stock, bootloaders, FindDoormanDongles())) std::erase(stock, r.serial);
+  for (const auto& r : FindNekoVrRadios(stock, bootloaders, dongles)) std::erase(stock, r.serial);
   return stock;
 }
 
@@ -810,6 +811,7 @@ bool FlashNekoVrRadios(Job& j, const std::vector<NekoVrRadio>& radios, bool rest
   const std::string package = IndexRadioPackage(steamvr);
   const fs::path image = IndexImage();
   const uint16_t version = IndexRadioVersion();
+  if (!restore && !version) { j.Fail(TR("couldn't read the firmware version from the selected board package")); return false; }
   j.Log("Firmware: " + (restore ? "stock, from " + package.substr(package.find_last_of("/\\") + 1) : Utf8(image.filename())));
   const float n = float(radios.size());
   for (size_t i = 0; i < radios.size(); ++i) {
@@ -850,7 +852,7 @@ bool FlashNekoVrRadios(Job& j, const std::vector<NekoVrRadio>& radios, bool rest
       j.Fail(text);
       return false;
     }
-    j.Log(name + ": " + TR("Done"));
+    j.Log("Radio " + std::to_string(r.port) + ": done");   // the log is English, as the Index job's
   }
   j.Status(1, TR("Done"));
   return true;
@@ -2221,7 +2223,7 @@ void Ui::DonglePage() {
         }
         if (!seen.neko.empty())
           ImGui::TextColored(kMuted, indexRestoreOnly_ ? TR("A NekoVR receiver's radios are on their own page: Restore Firmware > NekoVR receiver")
-                                                       : TR("A NekoVR receiver's radios are on their own page: Doorman > NekoVR receiver"));
+                                                       : TR("A NekoVR receiver's radios are on their own page: Install or Update Firmware > Doorman > Dongle > NekoVR receiver"));
         ImGui::Spacing();
         if (steamvr_.root.empty()) {
           ImGui::TextColored(kBad, TR("SteamVR not found"));
@@ -2242,7 +2244,7 @@ void Ui::DonglePage() {
             j.Log("Firmware: " + (restore ? "stock, from " + package.substr(package.find_last_of("/\\") + 1) : Utf8(image.filename())));
             if (!serial.empty()) j.Log("Radio: " + serial);
             const auto before = ConnectedDongleSerials();
-            const size_t stockBefore = StockOffNekoVr().size();
+            const size_t stockBefore = StockOffNekoVr(FindDoormanDongles()).size();
             std::string error;
             if (!FlashIndexRadio(serial, [&](std::string&) { return enter(); }, restore ? std::string() : Utf8(image), package,
                                  [&](float f, const std::string& what) { j.Status(f * 0.8f, what); }, &error)) {
@@ -2255,8 +2257,8 @@ void Ui::DonglePage() {
             for (int i = 0; i < 100; ++i) {
               j.Status(0.8f + 0.2f * float(i) / 100.f, TR("Verifying"));
               std::this_thread::sleep_for(std::chrono::milliseconds(200));
-              const auto stock = StockOffNekoVr();
               const auto ours = FindDoormanDongles();
+              const auto stock = StockOffNekoVr(ours);
               if (serial.empty() ? stock.size() > stockBefore && std::none_of(ours.begin(), ours.end(), [&](const DoormanDongleInfo& d) {
                                      return d.serial == expectedDoorman;
                                    })
@@ -2420,11 +2422,13 @@ void Ui::DonglePage() {
       const std::vector<NekoVrRadio> radios = dongleSeen_.Value().neko;
       if (radios.empty()) ImGui::TextColored(kMuted, TR("Waiting for the receiver..."));
       const uint16_t version = nekoVersion_;
-      // What Flash skips: a radio already on this Doorman. What Restore takes: Doorman and bootloader radios
-      // (Valve's firmware is already on the others, or NekoVR's, which a restore would only take away).
+      // What Flash skips: a radio already on this Doorman (and everything when the package's version can't be read).
+      // What Restore takes: Doorman and bootloader radios (Valve's firmware is already on the others, or NekoVR's, which
+      // a restore would only take away).
       const auto wanted = [version](const NekoVrRadio& r, bool restore) {
         using S = NekoVrRadio::State;
-        return restore ? r.state == S::Doorman || r.state == S::Bootloader : !(r.state == S::Doorman && r.dongle.firmware == version);
+        return restore ? r.state == S::Doorman || r.state == S::Bootloader
+                       : version && !(r.state == S::Doorman && r.dongle.firmware == version);
       };
       bool openPopup = false;
       const auto ask = [&](std::vector<NekoVrRadio> pick, bool restore) {
@@ -2858,7 +2862,7 @@ void Ui::StartDongleUpdate(const std::vector<DongleSlot>& slots) {
       }
       if (!why.empty()) error = why;
       j.Log("Radio: " + error);
-      set(-1, 3, nekoPage ? TR("Failed. Unplug the receiver, plug it back in and try again from Install or Update Firmware > Doorman > NekoVR receiver")
+      set(-1, 3, nekoPage ? TR("Failed. Unplug the receiver, plug it back in and try again from Install or Update Firmware > Doorman > Dongle > NekoVR receiver")
                       : TR("Failed. Unplug the radio (or power cycle the headset), plug it back in and try again from Install or Update Firmware > Doorman > Valve Index"));
       j.Fail(TR("the radio wasn't updated"));
       return false;
