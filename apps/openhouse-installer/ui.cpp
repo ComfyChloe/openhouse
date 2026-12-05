@@ -784,8 +784,30 @@ std::vector<std::string> StockOffNekoVr(const std::vector<DoormanDongleInfo>& do
   return stock;
 }
 
-// A Doorman NekoVR radio into Valve's bootloader: the bootloader that comes up on its hub port, whatever else appears
-// (its serial there isn't its Doorman one). Returns that serial, or "" with error set.
+// A Doorman radio into Valve's bootloader. Behind a WCH hub (a NekoVR receiver, counted as one yet or not) serial is set
+// to the bootloader that comes up on that hub port, whatever else appears (its serial there isn't its Doorman one);
+// elsewhere it stays "", for the bootloader that appears. false with error set (or, elsewhere, left empty).
+bool DoormanBootloader(const DoormanDongleInfo& d, std::string& serial, std::string* error) {
+  std::string hub;
+  const int port = lh::dfu::NekoVrHubPort(0x6767, 0x0727, d.serial, &hub);
+  if (!port) return RebootToBootloader(d);
+  if (!RebootToBootloader(d)) { *error = TR("couldn't open the dongle, close SteamVR and doorman-dongle-manager"); return false; }
+  // 15 s by the clock; only Valve bootloaders are looked at (a full scan commands every Doorman dongle).
+  for (const auto start = std::chrono::steady_clock::now(); std::chrono::steady_clock::now() - start < std::chrono::seconds(15);) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(250));
+    for (const auto& p : lh::dfu::FindValveBootloaders()) {
+      std::string at;
+      if (lh::dfu::NekoVrHubPort(0x28DE, 0x2104, p.serial, &at) == port && at == hub) {
+        serial = p.serial;
+        return true;
+      }
+    }
+  }
+  *error = TR("the radio didn't come up in its bootloader: unplug the receiver, plug it back in and try again");
+  return false;
+}
+
+// A NekoVR receiver's Doorman radio into Valve's bootloader on its hub port. Returns that serial, or "" with error set.
 std::string NekoVrBootloader(const NekoVrRadio& r, std::string* error) {
   // Its HID path as it is now: on Linux the hidraw node can change while earlier radios are flashed.
   const auto radios = FindNekoVrRadios();
@@ -796,17 +818,9 @@ std::string NekoVrBootloader(const NekoVrRadio& r, std::string* error) {
     *error = TR("it isn't answering on Doorman: close SteamVR and the dongle manager, or unplug the receiver, plug it back in and try again");
     return "";
   }
-  if (!RebootToBootloader(now->dongle)) { *error = TR("couldn't open the dongle, close SteamVR and doorman-dongle-manager"); return ""; }
-  // 15 s by the clock; only Valve bootloaders are looked at (a full scan commands every Doorman dongle).
-  for (const auto start = std::chrono::steady_clock::now(); std::chrono::steady_clock::now() - start < std::chrono::seconds(15);) {
-    std::this_thread::sleep_for(std::chrono::milliseconds(250));
-    for (const auto& p : lh::dfu::FindValveBootloaders()) {
-      std::string hub;
-      if (lh::dfu::NekoVrHubPort(0x28DE, 0x2104, p.serial, &hub) == r.port && hub == r.hub) return p.serial;
-    }
-  }
-  *error = TR("the radio didn't come up in its bootloader: unplug the receiver, plug it back in and try again");
-  return "";
+  std::string serial;
+  DoormanBootloader(now->dongle, serial, error);
+  return serial;
 }
 
 // Flashes Doorman on (restore: Valve's Index firmware) NekoVR radios one at a time, each checked by its hub port.
@@ -2250,7 +2264,8 @@ void Ui::DonglePage() {
         // restore: SteamVR's stock radio firmware back on it.
         // The popup is opened after the buttons: some of them are inside a PushID, which its id would then include.
         bool openPopup = false;
-        const auto ask = [this, &openPopup](const std::string& serial, std::function<bool()> enter, bool restore, const std::string& expectedDoorman = {}) {
+        using Enter = std::function<bool(std::string& serial, std::string* why)>;
+        const auto ask = [this, &openPopup](const std::string& serial, Enter enter, bool restore, const std::string& expectedDoorman = {}) {
           indexRestore_ = restore;
           confirmedIndexFlash_ = false;
           indexFlash_ = [serial, enter, restore, expectedDoorman, restoreOnly = indexRestoreOnly_, steam = Utf8(steamvr_.root)](Job& j) {
@@ -2267,10 +2282,10 @@ void Ui::DonglePage() {
             if (!serial.empty()) j.Log("Radio: " + serial);
             const auto before = ConnectedDongleSerials();
             const size_t stockBefore = StockOffNekoVr(FindDoormanDongles()).size();
-            std::string error;
-            if (!FlashIndexRadio(serial, [&](std::string&) { return enter(); }, restore, Utf8(image), package,
+            std::string error, why;
+            if (!FlashIndexRadio(serial, [&](std::string& s) { return enter(s, &why); }, restore, Utf8(image), package,
                                  [&](float f, const std::string& what) { j.Status(f * 0.8f, what); }, &error)) {
-              j.Fail(error);
+              j.Fail(why.empty() ? error : why);
               return false;
             }
             if (!restore) return VerifyFlashedDongle(j, expectedDoorman, *lh::doorman_boards::Find(4, false), before);
@@ -2304,18 +2319,18 @@ void Ui::DonglePage() {
           ours = true;   // one radio already runs Doorman: never a second one
           const std::string label = DongleLabel(d);
           ImGui::PushID(d.path.c_str());
-          if (!indexRestoreOnly_ && BigButton(label.c_str(), bw)) ask("", [d] { return RebootToBootloader(d); }, false, d.serial);
-          if (BigButton(TR("Restore SteamVR's radio firmware"), bw)) ask("", [d] { return RebootToBootloader(d); }, true, d.serial);
+          if (!indexRestoreOnly_ && BigButton(label.c_str(), bw)) ask("", [d](std::string& s, std::string* why) { return DoormanBootloader(d, s, why); }, false, d.serial);
+          if (BigButton(TR("Restore SteamVR's radio firmware"), bw)) ask("", [d](std::string& s, std::string* why) { return DoormanBootloader(d, s, why); }, true, d.serial);
           ImGui::PopID();
         }
         // A radio in its bootloader is the one to recover: offer no other until it's back.
         const std::string pick = ours || indexRestoreOnly_ || !seen.indexBootloaders.empty() ? "" : PickIndexRadio(seen.indexRadios);
-        if (!pick.empty() && BigButton(lh::i18n::Fmt(TR("Valve Index radio %s"), pick.c_str()).c_str(), bw)) ask(pick, [pick] { return TriggerIndexRadioDfu(pick); }, false);
+        if (!pick.empty() && BigButton(lh::i18n::Fmt(TR("Valve Index radio %s"), pick.c_str()).c_str(), bw)) ask(pick, [pick](std::string&, std::string*) { return TriggerIndexRadioDfu(pick); }, false);
         if (!ours)
           for (const auto& serial : seen.indexBootloaders) {
             ImGui::PushID(serial.c_str());
-            if (!indexRestoreOnly_ && BigButton(lh::i18n::Fmt(TR("Index radio in its bootloader %s"), serial.c_str()).c_str(), bw)) ask(serial, [] { return true; }, false);
-            if (BigButton(lh::i18n::Fmt(TR("Restore SteamVR's radio firmware on %s"), serial.c_str()).c_str(), bw)) ask(serial, [] { return true; }, true);
+            if (!indexRestoreOnly_ && BigButton(lh::i18n::Fmt(TR("Index radio in its bootloader %s"), serial.c_str()).c_str(), bw)) ask(serial, [](std::string&, std::string*) { return true; }, false);
+            if (BigButton(lh::i18n::Fmt(TR("Restore SteamVR's radio firmware on %s"), serial.c_str()).c_str(), bw)) ask(serial, [](std::string&, std::string*) { return true; }, true);
             ImGui::PopID();
           }
         if (openPopup) ImGui::OpenPopup(TR("Flash the Index?"));
@@ -2872,18 +2887,12 @@ void Ui::StartDongleUpdate(const std::vector<DongleSlot>& slots) {
       std::string error;
       const fs::path image = IndexImage();
       const std::string package = IndexRadioPackage(Utf8(steamvr_.root));
-      // Asked first: a radio that fails is gone from USB. Behind a NekoVR hub it's flashed by its hub port; its failure
-      // points to the NekoVR page. Only radios the page lists (busy siblings count there), so a headset's radio behind a
-      // generic WCH hub keeps the old path.
+      // Asked first: a radio that fails is gone from USB. Behind a WCH hub it's flashed by its hub port
+      // (DoormanBootloader); its failure points to the NekoVR page only for a radio the page lists.
       const auto nekoRadios = FindNekoVrRadios();
-      const auto it = std::find_if(nekoRadios.begin(), nekoRadios.end(), [&](const NekoVrRadio& r) { return r.serial == dongle.serial; });
-      const bool neko = it != nekoRadios.end();
+      const bool neko = std::any_of(nekoRadios.begin(), nekoRadios.end(), [&](const NekoVrRadio& r) { return r.serial == dongle.serial; });
       std::string why;
-      const auto enter = [&](std::string& serial) {
-        if (!neko) return RebootToBootloader(dongle);   // the bootloader that appears
-        serial = NekoVrBootloader(*it, &why);
-        return !serial.empty();
-      };
+      const auto enter = [&](std::string& serial) { return DoormanBootloader(dongle, serial, &why); };
       if (FlashIndexRadio("", enter, false, Utf8(image), package,
                           [&](float p, const std::string&) { j.Status((float(step) + p) / float(steps), TR("Updating the radio")); }, &error)) {
         for (int i = 0; i < 100; ++i) {
