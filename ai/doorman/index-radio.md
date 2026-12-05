@@ -143,7 +143,8 @@ Dongles for one already running Doorman). It does what `radiotool flash` does, i
   are generic WCH parts) counts as a receiver only with at least 3 such radios behind it (an Index-build Doorman
   dongle that doesn't answer, e.g. held by SteamVR, counts too by its product string "Doorman Valve Index Radio",
   but gets no row until it answers, and the receiver's Flash all / Restore all wait for it): a headset has at most
-  2 (`-RYB` and `-LYM`/`-LYX`), a receiver 4 or 7, and 3 still holds while one radio restarts;
+  2 (`-RYB` and `-LYM`/`-LYX`), a receiver 4 or 7. A hub that passed once is remembered (by its instance id, until the
+  installer closes), so a receiver stays one while radios restart or it is still enumerating;
 * refuses (and exits the bootloader) unless the bootloader's application starts at `0x26000` and the
   reference is hardware `0x2102`; the version is the one the bootloader holds;
 * the image is `firmwares/dongle/doorman-index.bin` (`build/doorman_dongle_idx.bin`).

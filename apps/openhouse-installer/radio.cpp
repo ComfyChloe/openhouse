@@ -944,14 +944,14 @@ bool TriggerIndexRadioDfu(const std::string& serial) {
   return sent || opened > 0;
 }
 
-std::vector<NekoVrRadio> FindNekoVrRadios(bool anyHub) {
+std::vector<NekoVrRadio> FindNekoVrRadios() {
   std::vector<std::string> bootloaders;
   for (const auto& p : lh::dfu::FindValveBootloaders()) bootloaders.push_back(p.serial);
-  return FindNekoVrRadios(FindIndexRadios(), bootloaders, FindDoormanDongles(), anyHub);
+  return FindNekoVrRadios(FindIndexRadios(), bootloaders, FindDoormanDongles());
 }
 
 std::vector<NekoVrRadio> FindNekoVrRadios(const std::vector<std::string>& stock, const std::vector<std::string>& bootloaders,
-                                          const std::vector<DoormanDongleInfo>& dongles, bool anyHub) {
+                                          const std::vector<DoormanDongleInfo>& dongles) {
   std::vector<NekoVrRadio> out;
   const auto add = [&](uint16_t vid, uint16_t pid, NekoVrRadio r) {
     r.port = lh::dfu::NekoVrHubPort(vid, pid, r.serial, &r.hub);
@@ -991,9 +991,18 @@ std::vector<NekoVrRadio> FindNekoVrRadios(const std::vector<std::string>& stock,
   }
   // Both hubs are generic WCH parts too: a receiver has 4 or 7 radios behind one, a headset at most 2 (Index, Beyond,
   // Pimax). 3 still holds while one radio of a 4-radio receiver is away restarting.
+  // Remembered once it passes: one scan sees a receiver short while it enumerates or a radio restarts (a headset never
+  // reaches 3). Hub instance ids, shared by the watcher and job threads.
+  static std::mutex lock;
+  static std::set<std::string> receivers;
   std::map<std::string, int> perHub;
   for (const auto& r : out) ++perHub[r.hub];
-  if (!anyHub) std::erase_if(out, [&](const NekoVrRadio& r) { return perHub[r.hub] < 3; });
+  {
+    std::lock_guard<std::mutex> guard(lock);
+    for (const auto& [hub, n] : perHub)
+      if (n >= 3) receivers.insert(hub);
+    std::erase_if(out, [&](const NekoVrRadio& r) { return !receivers.count(r.hub); });
+  }
   std::sort(out.begin(), out.end(), [](const NekoVrRadio& a, const NekoVrRadio& b) { return std::tie(a.hub, a.port) < std::tie(b.hub, b.port); });
   return out;
 }

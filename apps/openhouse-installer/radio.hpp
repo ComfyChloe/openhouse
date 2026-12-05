@@ -156,12 +156,11 @@ struct NekoVrRadio {
   std::string serial;       // its USB serial: Valve's (28DE:2102 or 2104, flashed by it) or the Doorman dongle's
   DoormanDongleInfo dongle; // Doorman: its firmware, and how it restarts into the bootloader
 };
-// By receiver, then radio. anyHub: also hubs with fewer than 3 radios, for a job on a receiver already picked (a radio
-// restarting and another one busy mustn't make it vanish).
-std::vector<NekoVrRadio> FindNekoVrRadios(bool anyHub = false);
+// By receiver, then radio. A hub that once had 3 radios stays a receiver with fewer (radios restarting, still enumerating).
+std::vector<NekoVrRadio> FindNekoVrRadios();
 // The same out of scans already made: FindIndexRadios(), the Valve bootloaders' serials, FindDoormanDongles().
 std::vector<NekoVrRadio> FindNekoVrRadios(const std::vector<std::string>& stock, const std::vector<std::string>& bootloaders,
-                                          const std::vector<DoormanDongleInfo>& dongles, bool anyHub = false);
+                                          const std::vector<DoormanDongleInfo>& dongles);
 
 // A banked dongle writes `image` (the firmware for the bank it isn't running) and restarts into it.
 bool BankUpdate(const DoormanDongleInfo& d, std::vector<uint8_t> image, const std::function<void(float)>& progress,

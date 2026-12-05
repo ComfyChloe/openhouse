@@ -782,7 +782,7 @@ std::vector<std::string> StockOffNekoVr(const std::vector<DoormanDongleInfo>& do
 // (its serial there isn't its Doorman one). Returns that serial, or "" with error set.
 std::string NekoVrBootloader(const NekoVrRadio& r, std::string* error) {
   // Its HID path as it is now: on Linux the hidraw node can change while earlier radios are flashed.
-  const auto radios = FindNekoVrRadios(true);
+  const auto radios = FindNekoVrRadios();
   const auto now = std::find_if(radios.begin(), radios.end(), [&](const NekoVrRadio& n) {
     return n.hub == r.hub && n.port == r.port && (n.state == NekoVrRadio::State::Doorman || n.state == NekoVrRadio::State::Busy);
   });
@@ -841,7 +841,7 @@ bool FlashNekoVrRadios(Job& j, const std::vector<NekoVrRadio>& radios, bool rest
                TR("Verifying"));
         std::this_thread::sleep_for(std::chrono::milliseconds(200));
         busy = false;
-        for (const auto& now : FindNekoVrRadios(true)) {
+        for (const auto& now : FindNekoVrRadios()) {
           if (now.hub == r.hub && now.port == r.port && now.state == NekoVrRadio::State::Busy) busy = true;
           if (now.hub == r.hub && now.port == r.port &&
               (restore ? now.state == NekoVrRadio::State::Valve
@@ -2255,7 +2255,8 @@ void Ui::DonglePage() {
           indexFlash_ = [serial, enter, restore, expectedDoorman, restoreOnly = indexRestoreOnly_, steam = Utf8(steamvr_.root)](Job& j) {
             // A receiver being plugged in shows its radios one by one: one picked from a scan before it counted is on its page.
             const auto receiver = FindNekoVrRadios();
-            if (!serial.empty() && std::any_of(receiver.begin(), receiver.end(), [&](const NekoVrRadio& r) { return r.serial == serial; })) {
+            const std::string& picked = serial.empty() ? expectedDoorman : serial;   // ours: its Doorman serial
+            if (!picked.empty() && std::any_of(receiver.begin(), receiver.end(), [&](const NekoVrRadio& r) { return r.serial == picked; })) {
               j.Fail(restoreOnly ? TR("A NekoVR receiver's radios are on their own page: Restore Firmware > NekoVR receiver")
                                  : TR("A NekoVR receiver's radios are on their own page: Install or Update Firmware > Doorman > Dongle > NekoVR receiver"));
               return false;
