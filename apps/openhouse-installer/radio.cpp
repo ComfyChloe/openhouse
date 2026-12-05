@@ -997,7 +997,7 @@ std::vector<NekoVrRadio> FindNekoVrRadios(const std::vector<std::string>& stock,
   return out;
 }
 
-bool FlashIndexRadio(const std::string& radio, const std::function<bool(std::string& serial)>& enterDfu, const std::string& imagePath,
+bool FlashIndexRadio(const std::string& radio, const std::function<bool(std::string& serial)>& enterDfu, bool restore, const std::string& imagePath,
                      const std::string& package, const Progress& progress, std::string* error) {
   namespace dfu = lh::dfu;
   // The reference init packet and the stock application: the package's application entry (manifest.json).
@@ -1010,10 +1010,10 @@ bool FlashIndexRadio(const std::string& radio, const std::function<bool(std::str
       binName = j.at("manifest").at("application").at("bin_file").get<std::string>();
     } catch (...) {}
   }
-  // The application image, linked for 0x26000: ours, or ("" path) the stock one.
+  // The application image, linked for 0x26000: ours (none there: nothing is touched), or for a restore the stock one.
   dfu::Image image;
   image.base = kIndexAppBase;
-  if (imagePath.empty()) {
+  if (restore) {
     if (!dfu::ReadZipEntry(package, binName, &image.data)) { *error = "SteamVR's Index radio package wasn't found"; return false; }
   } else {
     std::ifstream in(std::filesystem::path(std::u8string(imagePath.begin(), imagePath.end())), std::ios::binary);

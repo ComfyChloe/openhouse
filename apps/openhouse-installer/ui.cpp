@@ -828,7 +828,7 @@ bool FlashNekoVrRadios(Job& j, const std::vector<NekoVrRadio>& radios, bool rest
       serial = NekoVrBootloader(r, &why);
       return !serial.empty();
     };
-    bool ok = FlashIndexRadio(ours ? "" : r.serial, enter, restore ? std::string() : Utf8(image), package,
+    bool ok = FlashIndexRadio(ours ? "" : r.serial, enter, restore, Utf8(image), package,
                               [&](float f, const std::string& what) { status(f * 0.8f, what); }, &error);
     if (!why.empty()) error = why;
     if (ok) {
@@ -2220,10 +2220,10 @@ void Ui::DonglePage() {
         ImGui::TextColored(kWarn, TR("Only for the Valve Index. Don't use it on any other headset"));
         if (!indexRestoreOnly_)
         {
-          ImGui::TextColored(kWarn, TR("Restore Firmware puts SteamVR's firmware on it"));
+          ImGui::TextColored(kWarn, "%s", TR("Restore Firmware puts SteamVR's firmware on it"));
         }
         if (!seen.neko.empty())
-          ImGui::TextColored(kMuted, indexRestoreOnly_ ? TR("A NekoVR receiver's radios are on their own page: Restore Firmware > NekoVR receiver")
+          ImGui::TextColored(kMuted, "%s", indexRestoreOnly_ ? TR("A NekoVR receiver's radios are on their own page: Restore Firmware > NekoVR receiver")
                                                        : TR("A NekoVR receiver's radios are on their own page: Install or Update Firmware > Doorman > Dongle > NekoVR receiver"));
         ImGui::Spacing();
         if (steamvr_.root.empty()) {
@@ -2247,7 +2247,7 @@ void Ui::DonglePage() {
             const auto before = ConnectedDongleSerials();
             const size_t stockBefore = StockOffNekoVr(FindDoormanDongles()).size();
             std::string error;
-            if (!FlashIndexRadio(serial, [&](std::string&) { return enter(); }, restore ? std::string() : Utf8(image), package,
+            if (!FlashIndexRadio(serial, [&](std::string&) { return enter(); }, restore, Utf8(image), package,
                                  [&](float f, const std::string& what) { j.Status(f * 0.8f, what); }, &error)) {
               j.Fail(error);
               return false;
@@ -2415,13 +2415,13 @@ void Ui::DonglePage() {
       Step(1, TR("Plug the receiver in and close SteamVR"));
       ImGui::Spacing();
       if (steamvr_.root.empty()) {
-        ImGui::TextColored(kBad, TR("SteamVR not found"));
+        ImGui::TextColored(kBad, "%s", TR("SteamVR not found"));
         if (BigButton(TR("Choose SteamVR folder"))) askSteamVR_ = true;
         back();
         return;
       }
       const std::vector<NekoVrRadio> radios = dongleSeen_.Value().neko;
-      if (radios.empty()) ImGui::TextColored(kMuted, TR("Waiting for the receiver..."));
+      if (radios.empty()) ImGui::TextColored(kMuted, "%s", TR("Waiting for the receiver..."));
       const uint16_t version = nekoVersion_;
       // What Flash skips: a radio already on this Doorman (and everything when the package's version can't be read).
       // What Restore takes: Doorman and bootloader radios (Valve's firmware is already on the others, or NekoVR's, which
@@ -2857,7 +2857,7 @@ void Ui::StartDongleUpdate(const std::vector<DongleSlot>& slots) {
         serial = NekoVrBootloader(*it, &why);
         return !serial.empty();
       };
-      if (FlashIndexRadio("", enter, Utf8(image), package,
+      if (FlashIndexRadio("", enter, false, Utf8(image), package,
                           [&](float p, const std::string&) { j.Status((float(step) + p) / float(steps), TR("Updating the radio")); }, &error)) {
         for (int i = 0; i < 100; ++i) {
           std::this_thread::sleep_for(std::chrono::milliseconds(200));
