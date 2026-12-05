@@ -114,7 +114,7 @@ msgstr "GitHub에 제보##"
 
 #: apps/openhouse-installer/ui.cpp:717
 #: apps/openhouse-installer/ui.cpp:815
-#: apps/openhouse-installer/ui.cpp:2434
+#: apps/openhouse-installer/ui.cpp:2436
 msgid "couldn't read the firmware version from the selected board package"
 msgstr "선택한 보드 패키지에서 펌웨어 버전을 읽을 수 없습니다"
 
@@ -125,7 +125,7 @@ msgstr "펌웨어를 썼지만, 재시작 후 수신기를 확인할 기기 식�
 #: apps/openhouse-installer/ui.cpp:730
 #: apps/openhouse-installer/ui.cpp:840
 #: apps/openhouse-installer/ui.cpp:1842
-#: apps/openhouse-installer/ui.cpp:2259
+#: apps/openhouse-installer/ui.cpp:2261
 msgid "Verifying"
 msgstr "확인 중"
 
@@ -137,7 +137,7 @@ msgstr "%s 정상 작동 중 (펌웨어 %04X)"
 #: apps/openhouse-installer/ui.cpp:746
 #: apps/openhouse-installer/ui.cpp:858
 #: apps/openhouse-installer/ui.cpp:1671
-#: apps/openhouse-installer/ui.cpp:2270
+#: apps/openhouse-installer/ui.cpp:2272
 msgid "Done"
 msgstr "완료"
 
@@ -176,7 +176,7 @@ msgid "it isn't answering on Doorman: close SteamVR and the dongle manager, or u
 msgstr "Doorman에서 응답하지 않습니다. SteamVR과 동글 관리자를 종료하거나, 수신기를 분리했다가 다시 꽂은 뒤 다시 시도하세요"
 
 #: apps/openhouse-installer/ui.cpp:793
-#: apps/openhouse-installer/ui.cpp:2367
+#: apps/openhouse-installer/ui.cpp:2369
 msgid "couldn't open the dongle, close SteamVR and doorman-dongle-manager"
 msgstr "동글을 열 수 없습니다. SteamVR과 doorman-dongle-manager를 종료하세요"
 
@@ -185,8 +185,8 @@ msgid "the radio didn't come up in its bootloader: unplug the receiver, plug it 
 msgstr "무선 모듈이 부트로더 상태로 전환되지 않았습니다. 수신기를 분리했다가 다시 꽂은 뒤 다시 시도하세요"
 
 #: apps/openhouse-installer/ui.cpp:820
-#: apps/openhouse-installer/ui.cpp:2446
-#: apps/openhouse-installer/ui.cpp:2465
+#: apps/openhouse-installer/ui.cpp:2448
+#: apps/openhouse-installer/ui.cpp:2467
 #, c-format
 msgid "Radio %d"
 msgstr "무선 모듈 %d"
@@ -201,8 +201,8 @@ msgstr "그 뒤의 무선 모듈은 건드리지 않았습니다."
 
 #: apps/openhouse-installer/ui.cpp:1045
 #: apps/openhouse-installer/ui.cpp:1874
-#: apps/openhouse-installer/ui.cpp:2550
-#: apps/openhouse-installer/ui.cpp:2587
+#: apps/openhouse-installer/ui.cpp:2552
+#: apps/openhouse-installer/ui.cpp:2589
 msgid "< Home"
 msgstr "< 홈"
 
@@ -423,7 +423,7 @@ msgid "Puts the original firmware back"
 msgstr "원래 펌웨어를 되돌립니다"
 
 #: apps/openhouse-installer/ui.cpp:1328
-#: apps/openhouse-installer/ui.cpp:2768
+#: apps/openhouse-installer/ui.cpp:2770
 msgid "Update Dongles"
 msgstr "동글 업데이트"
 
@@ -494,7 +494,7 @@ msgstr "설치 실패"
 
 #: apps/openhouse-installer/ui.cpp:1378
 #: apps/openhouse-installer/ui.cpp:1546
-#: apps/openhouse-installer/ui.cpp:3017
+#: apps/openhouse-installer/ui.cpp:3019
 msgid "Update failed"
 msgstr "업데이트 실패"
 
@@ -650,8 +650,8 @@ msgid "couldn't read its config: %s"
 msgstr "설정을 읽을 수 없습니다: %s"
 
 #: apps/openhouse-installer/ui.cpp:1623
-#: apps/openhouse-installer/ui.cpp:2595
-#: apps/openhouse-installer/ui.cpp:2702
+#: apps/openhouse-installer/ui.cpp:2597
+#: apps/openhouse-installer/ui.cpp:2704
 msgid "Waiting for devices..."
 msgstr "기기를 기다리는 중..."
 
@@ -724,12 +724,12 @@ msgstr "USB 케이블로 기기를 연결하세요"
 
 #: apps/openhouse-installer/ui.cpp:1698
 #: apps/openhouse-installer/ui.cpp:1710
-#: apps/openhouse-installer/ui.cpp:2015
+#: apps/openhouse-installer/ui.cpp:2017
 msgid "Recommended"
 msgstr "권장"
 
 #: apps/openhouse-installer/ui.cpp:1707
-#: apps/openhouse-installer/ui.cpp:2558
+#: apps/openhouse-installer/ui.cpp:2560
 msgid "Restore Tracker/Controller Radio Firmware"
 msgstr "트래커/컨트롤러 무선 펌웨어 복원"
 
@@ -746,7 +746,7 @@ msgid "Puts the original radio firmware back"
 msgstr "기존 무선 펌웨어를 되돌립니다"
 
 #: apps/openhouse-installer/ui.cpp:1724
-#: apps/openhouse-installer/ui.cpp:2019
+#: apps/openhouse-installer/ui.cpp:2021
 msgid "Valve Index"
 msgstr "Valve Index"
 
@@ -755,7 +755,7 @@ msgid "Puts SteamVR's radio firmware back"
 msgstr "SteamVR 무선 펌웨어를 되돌립니다"
 
 #: apps/openhouse-installer/ui.cpp:1725
-#: apps/openhouse-installer/ui.cpp:2020
+#: apps/openhouse-installer/ui.cpp:2022
 msgid "NekoVR receiver"
 msgstr "NekoVR 수신기"
 
@@ -772,9 +772,9 @@ msgid "Flash 1.0 Lighthouse (lhbs) Firmware"
 msgstr "1.0 Lighthouse (lhbs) 펌웨어 플래시"
 
 #: apps/openhouse-installer/ui.cpp:1740
-#: apps/openhouse-installer/ui.cpp:2544
-#: apps/openhouse-installer/ui.cpp:2585
-#: apps/openhouse-installer/ui.cpp:2692
+#: apps/openhouse-installer/ui.cpp:2546
+#: apps/openhouse-installer/ui.cpp:2587
+#: apps/openhouse-installer/ui.cpp:2694
 msgid "Flash Again"
 msgstr "다시 플래시"
 
@@ -803,9 +803,9 @@ msgid "This is a Lighthouse 1.0 base station"
 msgstr "Lighthouse 1.0 베이스 스테이션이 맞습니다"
 
 #: apps/openhouse-installer/ui.cpp:1761
-#: apps/openhouse-installer/ui.cpp:2108
-#: apps/openhouse-installer/ui.cpp:2317
-#: apps/openhouse-installer/ui.cpp:2409
+#: apps/openhouse-installer/ui.cpp:2110
+#: apps/openhouse-installer/ui.cpp:2319
+#: apps/openhouse-installer/ui.cpp:2411
 msgid "Continue"
 msgstr "계속"
 
@@ -843,9 +843,9 @@ msgid "Firmware: %s"
 msgstr "펌웨어: %s"
 
 #: apps/openhouse-installer/ui.cpp:1796
-#: apps/openhouse-installer/ui.cpp:2470
-#: apps/openhouse-installer/ui.cpp:2628
-#: apps/openhouse-installer/ui.cpp:2741
+#: apps/openhouse-installer/ui.cpp:2472
+#: apps/openhouse-installer/ui.cpp:2630
+#: apps/openhouse-installer/ui.cpp:2743
 msgid "Flash"
 msgstr "플래시"
 
@@ -885,120 +885,120 @@ msgstr "lhbs를 설치했습니다"
 msgid "Unplug the USB cable and power cycle the base station"
 msgstr "USB 케이블을 분리하고 베이스 스테이션 전원을 껐다 켜세요"
 
-#: apps/openhouse-installer/ui.cpp:1953
+#: apps/openhouse-installer/ui.cpp:1955
 msgid "selected board not found"
 msgstr "선택한 보드를 찾을 수 없습니다"
 
-#: apps/openhouse-installer/ui.cpp:1956
+#: apps/openhouse-installer/ui.cpp:1958
 msgid "Entering DFU bootloader"
 msgstr "DFU 부트로더로 진입 중"
 
-#: apps/openhouse-installer/ui.cpp:1970
-#: apps/openhouse-installer/ui.cpp:2195
+#: apps/openhouse-installer/ui.cpp:1972
+#: apps/openhouse-installer/ui.cpp:2197
 msgid "this board has no packaged Nordic DFU firmware variant"
 msgstr "이 보드용 Nordic DFU 펌웨어가 패키지에 없습니다"
 
-#: apps/openhouse-installer/ui.cpp:1972
-#: apps/openhouse-installer/ui.cpp:2202
-#: apps/openhouse-installer/ui.cpp:2352
+#: apps/openhouse-installer/ui.cpp:1974
+#: apps/openhouse-installer/ui.cpp:2204
+#: apps/openhouse-installer/ui.cpp:2354
 msgid "firmware not found in the firmwares folder"
 msgstr "firmwares 폴더에서 펌웨어를 찾을 수 없습니다"
 
-#: apps/openhouse-installer/ui.cpp:1976
-#: apps/openhouse-installer/ui.cpp:2207
+#: apps/openhouse-installer/ui.cpp:1978
+#: apps/openhouse-installer/ui.cpp:2209
 msgid "this firmware isn't built for this bootloader"
 msgstr "이 부트로더용으로 빌드된 펌웨어가 아닙니다"
 
-#: apps/openhouse-installer/ui.cpp:1978
-#: apps/openhouse-installer/ui.cpp:1996
-#: apps/openhouse-installer/ui.cpp:2190
-#: apps/openhouse-installer/ui.cpp:2210
+#: apps/openhouse-installer/ui.cpp:1980
+#: apps/openhouse-installer/ui.cpp:1998
+#: apps/openhouse-installer/ui.cpp:2192
+#: apps/openhouse-installer/ui.cpp:2212
 msgid "Flashing"
 msgstr "플래시 중"
 
-#: apps/openhouse-installer/ui.cpp:2001
+#: apps/openhouse-installer/ui.cpp:2003
 msgid "couldn't find the receiver in its bootloader. Flash again and pick its board and port"
 msgstr "부트로더 상태의 수신기를 찾을 수 없습니다. 다시 플래시하고 보드와 포트를 선택하세요"
 
-#: apps/openhouse-installer/ui.cpp:2006
+#: apps/openhouse-installer/ui.cpp:2008
 msgid "Dongle Firmware"
 msgstr "동글 펌웨어"
 
-#: apps/openhouse-installer/ui.cpp:2010
+#: apps/openhouse-installer/ui.cpp:2012
 msgid "Which dongle do you have?"
 msgstr "어떤 동글을 가지고 계신가요?"
 
-#: apps/openhouse-installer/ui.cpp:2015
+#: apps/openhouse-installer/ui.cpp:2017
 msgid "Holyiot 21017"
 msgstr "Holyiot 21017"
 
-#: apps/openhouse-installer/ui.cpp:2015
-#: apps/openhouse-installer/ui.cpp:2016
+#: apps/openhouse-installer/ui.cpp:2017
+#: apps/openhouse-installer/ui.cpp:2018
 msgid "Nordic bootloader"
 msgstr "Nordic 부트로더"
 
-#: apps/openhouse-installer/ui.cpp:2016
+#: apps/openhouse-installer/ui.cpp:2018
 msgid "Nordic PCA10059 Dongle"
 msgstr "Nordic PCA10059 동글"
 
-#: apps/openhouse-installer/ui.cpp:2017
+#: apps/openhouse-installer/ui.cpp:2019
 msgid "ProMicro nRF52840"
 msgstr "ProMicro nRF52840"
 
-#: apps/openhouse-installer/ui.cpp:2017
+#: apps/openhouse-installer/ui.cpp:2019
 msgid "Adafruit bootloader. Soldering an antenna to the board is highly recommended"
 msgstr "Adafruit 부트로더. 보드에 안테나를 납땜하는 것을 강력히 권장합니다"
 
-#: apps/openhouse-installer/ui.cpp:2018
+#: apps/openhouse-installer/ui.cpp:2020
 msgid "It needs to be put into DFU mode by opening the dongle and shorting two pins"
 msgstr "동글을 열고 핀 두 개를 단락시켜 DFU 모드로 전환해야 합니다"
 
-#: apps/openhouse-installer/ui.cpp:2019
+#: apps/openhouse-installer/ui.cpp:2021
 msgid "The headset's own radio. Index only"
 msgstr "헤드셋 내장 무선 모듈. Index 전용"
 
-#: apps/openhouse-installer/ui.cpp:2020
+#: apps/openhouse-installer/ui.cpp:2022
 msgid "Every radio on the receiver, one at a time"
 msgstr "수신기의 모든 무선 모듈을 하나씩"
 
-#: apps/openhouse-installer/ui.cpp:2021
-#: apps/openhouse-installer/ui.cpp:2044
+#: apps/openhouse-installer/ui.cpp:2023
+#: apps/openhouse-installer/ui.cpp:2046
 msgid "Other Dongles"
 msgstr "기타 동글"
 
-#: apps/openhouse-installer/ui.cpp:2021
+#: apps/openhouse-installer/ui.cpp:2023
 msgid "Generic and community-added dongles for nRF52840 and nRF52833. Not all dongles are tested"
 msgstr "nRF52840 및 nRF52833용 범용 및 커뮤니티 추가 동글. 모든 동글이 테스트된 것은 아닙니다"
 
-#: apps/openhouse-installer/ui.cpp:2069
+#: apps/openhouse-installer/ui.cpp:2071
 msgid "Chip"
 msgstr "칩"
 
-#: apps/openhouse-installer/ui.cpp:2069
+#: apps/openhouse-installer/ui.cpp:2071
 msgid "Bootloader"
 msgstr "부트로더"
 
-#: apps/openhouse-installer/ui.cpp:2069
+#: apps/openhouse-installer/ui.cpp:2071
 msgid "Layout"
 msgstr "레이아웃"
 
-#: apps/openhouse-installer/ui.cpp:2069
+#: apps/openhouse-installer/ui.cpp:2071
 msgid "Note"
 msgstr "참고"
 
-#: apps/openhouse-installer/ui.cpp:2089
+#: apps/openhouse-installer/ui.cpp:2091
 msgid "Adafruit (UF2)"
 msgstr "Adafruit (UF2)"
 
-#: apps/openhouse-installer/ui.cpp:2089
+#: apps/openhouse-installer/ui.cpp:2091
 msgid "Nordic DFU"
 msgstr "Nordic DFU"
 
-#: apps/openhouse-installer/ui.cpp:2102
+#: apps/openhouse-installer/ui.cpp:2104
 msgid "ONLY for the Valve Index!"
 msgstr "Valve Index 전용입니다!"
 
-#: apps/openhouse-installer/ui.cpp:2103
+#: apps/openhouse-installer/ui.cpp:2105
 msgid ""
 "It can brick any headset other than the Valve Index.\n"
 "Do not use it if you are not certain you want to flash your Index, or if you use a wired headset other than the Index!"
@@ -1006,518 +1006,517 @@ msgstr ""
 "Valve Index가 아닌 헤드셋은 벽돌이 될 수 있습니다.\n"
 "Index를 플래시하려는 것이 확실하지 않거나, Index가 아닌 유선 헤드셋을 사용한다면 사용하지 마세요!"
 
-#: apps/openhouse-installer/ui.cpp:2106
+#: apps/openhouse-installer/ui.cpp:2108
 msgid "I understand, this is a Valve Index"
 msgstr "이해했습니다. Valve Index가 맞습니다"
 
-#: apps/openhouse-installer/ui.cpp:2128
+#: apps/openhouse-installer/ui.cpp:2130
 msgid "Plug the headset in and close SteamVR"
 msgstr "헤드셋을 연결하고 SteamVR을 종료하세요"
 
-#: apps/openhouse-installer/ui.cpp:2128
+#: apps/openhouse-installer/ui.cpp:2130
 msgid "Plug the dongle in"
 msgstr "동글을 연결하세요"
 
-#: apps/openhouse-installer/ui.cpp:2129
+#: apps/openhouse-installer/ui.cpp:2131
 msgid "The radio running Doorman gets SteamVR's firmware back"
 msgstr "Doorman을 실행 중인 기기에 SteamVR 무선 펌웨어를 되돌립니다"
 
-#: apps/openhouse-installer/ui.cpp:2130
+#: apps/openhouse-installer/ui.cpp:2132
 msgid "One of the headset's two radios gets Doorman, the other stays with SteamVR"
 msgstr "헤드셋의 무선 모듈 두 개 중 하나에는 Doorman을, 다른 하나에는 SteamVR 펌웨어를 그대로 둡니다"
 
-#: apps/openhouse-installer/ui.cpp:2131
+#: apps/openhouse-installer/ui.cpp:2133
 msgid "If it doesn't show up, open the dongle and briefly short pads 1 and 5 to put it in DFU mode"
 msgstr "나타나지 않으면 동글을 열고 패드 1과 5를 잠깐 단락시켜 DFU 모드로 전환하세요"
 
-#: apps/openhouse-installer/ui.cpp:2132
+#: apps/openhouse-installer/ui.cpp:2134
 msgid "If it doesn't show up, bring a magnet close to the dongle's LED window to put it in DFU mode"
 msgstr "나타나지 않으면 동글의 LED 창에 자석을 가까이 대서 DFU 모드로 전환하세요"
 
-#: apps/openhouse-installer/ui.cpp:2133
+#: apps/openhouse-installer/ui.cpp:2135
 msgid "If it doesn't show up, short the RST and GND pins twice to put it in DFU mode"
 msgstr "나타나지 않으면 RST와 GND 핀을 두 번 단락시켜 DFU 모드로 전환하세요"
 
-#: apps/openhouse-installer/ui.cpp:2134
+#: apps/openhouse-installer/ui.cpp:2136
 msgid "If it doesn't show up, press its RESET button to put it in DFU mode"
 msgstr "나타나지 않으면 RESET 버튼을 눌러 DFU 모드로 전환하세요"
 
-#: apps/openhouse-installer/ui.cpp:2135
+#: apps/openhouse-installer/ui.cpp:2137
 msgid "If it doesn't show up, press its RESET button twice to put it in DFU mode"
 msgstr "나타나지 않으면 RESET 버튼을 두 번 눌러 DFU 모드로 전환하세요"
 
-#: apps/openhouse-installer/ui.cpp:2149
+#: apps/openhouse-installer/ui.cpp:2151
 msgid "Antenna: optional, but highly recommended"
 msgstr "안테나: 선택 사항이지만 강력히 권장"
 
-#: apps/openhouse-installer/ui.cpp:2150
+#: apps/openhouse-installer/ui.cpp:2152
 msgid "Solder a 31.2 mm wire to the end of the board's antenna, at the bottom right"
 msgstr "보드 오른쪽 아래 안테나 끝에 31.2 mm 전선을 납땜하세요"
 
-#: apps/openhouse-installer/ui.cpp:2161
+#: apps/openhouse-installer/ui.cpp:2163
 msgid "Chip side up, USB plug at the bottom"
 msgstr "칩이 위로, USB 플러그가 아래로"
 
-#: apps/openhouse-installer/ui.cpp:2162
+#: apps/openhouse-installer/ui.cpp:2164
 msgid "Pads 1 and 5 are the first and the last of the row above the chip"
 msgstr "패드 1과 5는 칩 위쪽 줄의 첫 번째와 마지막 패드입니다"
 
-#: apps/openhouse-installer/ui.cpp:2163
+#: apps/openhouse-installer/ui.cpp:2165
 msgid "Touch them together for a moment with tweezers or a wire"
 msgstr "핀셋이나 전선으로 잠깐 서로 닿게 하세요"
 
-#: apps/openhouse-installer/ui.cpp:2165
+#: apps/openhouse-installer/ui.cpp:2167
 msgid "Only the version with the anime character on the board is tested"
 msgstr "보드에 애니메이션 캐릭터가 있는 버전만 테스트되었습니다"
 
-#: apps/openhouse-installer/ui.cpp:2170
+#: apps/openhouse-installer/ui.cpp:2172
 msgid "Waiting for the headset..."
 msgstr "헤드셋을 기다리는 중..."
 
-#: apps/openhouse-installer/ui.cpp:2170
+#: apps/openhouse-installer/ui.cpp:2172
 msgid "Waiting for the dongle..."
 msgstr "동글을 기다리는 중..."
 
-#: apps/openhouse-installer/ui.cpp:2180
+#: apps/openhouse-installer/ui.cpp:2182
 msgid "UF2 bootloader SoC does not match the selected board; refusing to flash"
 msgstr "UF2 부트로더의 SoC가 선택한 보드와 맞지 않아 플래시하지 않습니다"
 
-#: apps/openhouse-installer/ui.cpp:2220
+#: apps/openhouse-installer/ui.cpp:2222
 msgid "Only for the Valve Index. Don't use it on any other headset"
 msgstr "Valve Index 전용입니다. 다른 헤드셋에는 사용하지 마세요"
 
-#: apps/openhouse-installer/ui.cpp:2223
+#: apps/openhouse-installer/ui.cpp:2225
 msgid "Restore Firmware puts SteamVR's firmware on it"
 msgstr "펌웨어 복원을 하면 SteamVR 펌웨어가 설치됩니다"
 
-#: apps/openhouse-installer/ui.cpp:2226
+#: apps/openhouse-installer/ui.cpp:2228
 msgid "A NekoVR receiver's radios are on their own page: Restore Firmware > NekoVR receiver"
 msgstr "NekoVR 수신기의 무선 모듈은 별도 페이지에 있습니다: 펌웨어 복원 > NekoVR 수신기"
 
-#: apps/openhouse-installer/ui.cpp:2227
+#: apps/openhouse-installer/ui.cpp:2229
 msgid "A NekoVR receiver's radios are on their own page: Install or Update Firmware > Doorman > Dongle > NekoVR receiver"
 msgstr "NekoVR 수신기의 무선 모듈은 별도 페이지에 있습니다: 펌웨어 설치 또는 업데이트 > Doorman > 동글 > NekoVR 수신기"
 
-#: apps/openhouse-installer/ui.cpp:2274
+#: apps/openhouse-installer/ui.cpp:2276
 msgid "the radio didn't come back: unplug it (or power cycle the headset) and plug it back in"
 msgstr "무선 모듈이 다시 연결되지 않았습니다. 분리했다가 다시 꽂아 주세요(또는 헤드셋 전원을 껐다 켜세요)"
 
-#: apps/openhouse-installer/ui.cpp:2287
+#: apps/openhouse-installer/ui.cpp:2289
 msgid "Restore SteamVR's radio firmware"
 msgstr "SteamVR 무선 펌웨어 복원"
 
-#: apps/openhouse-installer/ui.cpp:2292
+#: apps/openhouse-installer/ui.cpp:2294
 #, c-format
 msgid "Valve Index radio %s"
 msgstr "Valve Index 무선 모듈 %s"
 
-#: apps/openhouse-installer/ui.cpp:2296
+#: apps/openhouse-installer/ui.cpp:2298
 #, c-format
 msgid "Index radio in its bootloader %s"
 msgstr "부트로더 상태의 Index 무선 모듈 %s"
 
-#: apps/openhouse-installer/ui.cpp:2297
+#: apps/openhouse-installer/ui.cpp:2299
 #, c-format
 msgid "Restore SteamVR's radio firmware on %s"
 msgstr "%s에 SteamVR 무선 펌웨어 복원"
 
-#: apps/openhouse-installer/ui.cpp:2300
 #: apps/openhouse-installer/ui.cpp:2302
+#: apps/openhouse-installer/ui.cpp:2304
 msgid "Flash the Index?"
 msgstr "Index를 플래시할까요?"
 
-#: apps/openhouse-installer/ui.cpp:2305
+#: apps/openhouse-installer/ui.cpp:2307
 msgid "This is only for the Valve Index, not for any other headset."
 msgstr "Valve Index 전용이며, 다른 헤드셋에는 사용할 수 없습니다."
 
-#: apps/openhouse-installer/ui.cpp:2307
+#: apps/openhouse-installer/ui.cpp:2309
 msgid "The radio gets SteamVR's firmware back. If it's interrupted, just do it again. Continue?"
 msgstr "무선 모듈에 SteamVR 펌웨어를 되돌립니다. 중간에 중단되면 다시 하면 됩니다. 계속할까요?"
 
-#: apps/openhouse-installer/ui.cpp:2309
+#: apps/openhouse-installer/ui.cpp:2311
 msgid "Don't use it on other headsets: it can brick them"
 msgstr "다른 헤드셋에는 사용하지 마세요. 벽돌될 수 있습니다"
 
-#: apps/openhouse-installer/ui.cpp:2310
+#: apps/openhouse-installer/ui.cpp:2312
 msgid "SteamVR can't turn base stations on and off through the headset afterwards."
 msgstr "이후에는 SteamVR이 헤드셋을 통해 베이스 스테이션을 켜고 끌 수 없습니다."
 
-#: apps/openhouse-installer/ui.cpp:2311
-#: apps/openhouse-installer/ui.cpp:2511
+#: apps/openhouse-installer/ui.cpp:2313
+#: apps/openhouse-installer/ui.cpp:2513
 msgid "If it's interrupted, just flash it again. Continue?"
 msgstr "중간에 중단되면 다시 플래시하면 됩니다. 계속할까요?"
 
-#: apps/openhouse-installer/ui.cpp:2315
+#: apps/openhouse-installer/ui.cpp:2317
 msgid "I understand, flash my Valve Index"
 msgstr "이해했습니다. Valve Index를 플래시합니다"
 
-#: apps/openhouse-installer/ui.cpp:2331
+#: apps/openhouse-installer/ui.cpp:2333
 msgid "Nordic DFU bootloader ("
 msgstr "Nordic DFU 부트로더 ("
 
-#: apps/openhouse-installer/ui.cpp:2336
+#: apps/openhouse-installer/ui.cpp:2338
 #, c-format
 msgid "Reading the SlimeVR receiver on %s..."
 msgstr "%s의 SlimeVR 수신기를 읽는 중..."
 
-#: apps/openhouse-installer/ui.cpp:2341
+#: apps/openhouse-installer/ui.cpp:2343
 #, c-format
 msgid "SlimeVR receiver (%s): put into DFU mode and flash"
 msgstr "SlimeVR 수신기 (%s): DFU 모드로 전환하고 플래시"
 
-#: apps/openhouse-installer/ui.cpp:2366
+#: apps/openhouse-installer/ui.cpp:2368
 msgid "Rebooting into DFU mode"
 msgstr "DFU 모드로 재부팅 중"
 
-#: apps/openhouse-installer/ui.cpp:2383
+#: apps/openhouse-installer/ui.cpp:2385
 msgid "the dongle didn't enter DFU mode, press its RESET button and try again"
 msgstr "동글이 DFU 모드로 들어가지 않았습니다. RESET 버튼을 누르고 다시 시도하세요"
 
-#: apps/openhouse-installer/ui.cpp:2384
+#: apps/openhouse-installer/ui.cpp:2386
 msgid "the dongle didn't enter DFU mode, short RST and GND twice and try again"
 msgstr "동글이 DFU 모드로 들어가지 않았습니다. RST와 GND를 두 번 단락시키고 다시 시도하세요"
 
-#: apps/openhouse-installer/ui.cpp:2399
+#: apps/openhouse-installer/ui.cpp:2401
 msgid "NekoVR's own firmware can't be saved or put back. Restore puts Valve's Index firmware on instead."
 msgstr "NekoVR 자체 펌웨어는 저장하거나 되돌릴 수 없습니다. 복원하면 대신 Valve의 Index 펌웨어가 설치됩니다."
 
-#: apps/openhouse-installer/ui.cpp:2402
+#: apps/openhouse-installer/ui.cpp:2404
 msgid "Doorman only works with trackers and controllers that run Doorman too (Vive Tracker 1.0, Index controllers). Stock trackers (Vive Tracker 3.0, Tundra) won't connect to a flashed radio."
 msgstr "Doorman은 Doorman을 함께 사용하는 트래커와 컨트롤러(Vive Tracker 1.0, Index 컨트롤러)에서만 작동합니다. 기본 펌웨어 트래커(Vive Tracker 3.0, Tundra)는 플래시한 무선 모듈에 연결되지 않습니다."
 
-#: apps/openhouse-installer/ui.cpp:2404
+#: apps/openhouse-installer/ui.cpp:2406
 msgid "Doorman keeps up to 4 radios in step; on a 7-radio receiver the rest run on their own."
 msgstr "Doorman은 최대 4개의 무선 모듈을 동기화합니다. 무선 모듈이 7개인 수신기에서는 나머지가 각자 따로 동작합니다."
 
-#: apps/openhouse-installer/ui.cpp:2405
+#: apps/openhouse-installer/ui.cpp:2407
 msgid "Doorman on a NekoVR receiver"
 msgstr "NekoVR 수신기의 Doorman"
 
-#: apps/openhouse-installer/ui.cpp:2407
+#: apps/openhouse-installer/ui.cpp:2409
 msgid "I understand"
 msgstr "이해했습니다"
 
-#: apps/openhouse-installer/ui.cpp:2415
+#: apps/openhouse-installer/ui.cpp:2417
 msgid "Plug the receiver in and close SteamVR"
 msgstr "수신기를 연결하고 SteamVR을 종료하세요"
 
-#: apps/openhouse-installer/ui.cpp:2424
+#: apps/openhouse-installer/ui.cpp:2426
 msgid "Waiting for the receiver..."
 msgstr "수신기를 기다리는 중..."
 
-#: apps/openhouse-installer/ui.cpp:2455
+#: apps/openhouse-installer/ui.cpp:2457
 #, c-format
 msgid "NekoVR receiver, %d radio"
 msgid_plural "NekoVR receiver, %d radios"
 msgstr[0] "NekoVR 수신기, 무선 모듈 %d개"
 msgstr[1] "NekoVR 수신기, 무선 모듈 %d개"
 
-#: apps/openhouse-installer/ui.cpp:2459
+#: apps/openhouse-installer/ui.cpp:2461
 #, c-format
 msgid "%d radio not answering: close SteamVR and the dongle manager"
 msgid_plural "%d radios not answering: close SteamVR and the dongle manager"
 msgstr[0] "무선 모듈 %d개가 응답하지 않습니다. SteamVR과 동글 관리자를 종료하세요"
 msgstr[1] "무선 모듈 %d개가 응답하지 않습니다. SteamVR과 동글 관리자를 종료하세요"
 
-#: apps/openhouse-installer/ui.cpp:2474
+#: apps/openhouse-installer/ui.cpp:2476
 msgid "Restore"
 msgstr "복원"
 
-#: apps/openhouse-installer/ui.cpp:2486
+#: apps/openhouse-installer/ui.cpp:2488
 msgid "Restore all"
 msgstr "모두 복원"
 
-#: apps/openhouse-installer/ui.cpp:2486
+#: apps/openhouse-installer/ui.cpp:2488
 msgid "Flash all"
 msgstr "모두 플래시"
 
-#: apps/openhouse-installer/ui.cpp:2493
+#: apps/openhouse-installer/ui.cpp:2495
 msgid "Restore all leaves out radios in their bootloader. Unplug the receiver and plug it back in; a radio that stays in its bootloader has no firmware left: use its own Restore button."
 msgstr "모두 복원은 부트로더 상태의 무선 모듈을 제외합니다. 수신기를 분리했다가 다시 꽂으세요. 그래도 부트로더에 머무는 무선 모듈에는 펌웨어가 남아 있지 않으니, 해당 무선 모듈의 복원 버튼을 사용하세요."
 
-#: apps/openhouse-installer/ui.cpp:2501
 #: apps/openhouse-installer/ui.cpp:2503
+#: apps/openhouse-installer/ui.cpp:2505
 msgid "Flash the NekoVR receiver?"
 msgstr "NekoVR 수신기를 플래시할까요?"
 
-#: apps/openhouse-installer/ui.cpp:2505
+#: apps/openhouse-installer/ui.cpp:2507
 #, c-format
 msgid "Valve's Index firmware goes on %d radio, one at a time."
 msgid_plural "Valve's Index firmware goes on %d radios, one at a time."
 msgstr[0] "Valve의 Index 펌웨어를 무선 모듈 %d개에 하나씩 설치합니다."
 msgstr[1] "Valve의 Index 펌웨어를 무선 모듈 %d개에 하나씩 설치합니다."
 
-#: apps/openhouse-installer/ui.cpp:2507
+#: apps/openhouse-installer/ui.cpp:2509
 #, c-format
 msgid "Doorman goes on %d radio, one at a time."
 msgid_plural "Doorman goes on %d radios, one at a time."
 msgstr[0] "Doorman을 무선 모듈 %d개에 하나씩 설치합니다."
 msgstr[1] "Doorman을 무선 모듈 %d개에 하나씩 설치합니다."
 
-#: apps/openhouse-installer/ui.cpp:2538
-#: apps/openhouse-installer/ui.cpp:2578
-#: apps/openhouse-installer/ui.cpp:2685
+#: apps/openhouse-installer/ui.cpp:2540
+#: apps/openhouse-installer/ui.cpp:2580
+#: apps/openhouse-installer/ui.cpp:2687
 msgid "Flashed"
 msgstr "플래시 완료"
 
-#: apps/openhouse-installer/ui.cpp:2558
+#: apps/openhouse-installer/ui.cpp:2560
 msgid "Flash Radio Firmware: Wired"
 msgstr "무선 모듈 펌웨어 플래시: 유선"
 
-#: apps/openhouse-installer/ui.cpp:2570
-#: apps/openhouse-installer/ui.cpp:2677
+#: apps/openhouse-installer/ui.cpp:2572
+#: apps/openhouse-installer/ui.cpp:2679
 #, c-format
 msgid "Device %d of %d"
 msgstr "기기 %d / %d"
 
-#: apps/openhouse-installer/ui.cpp:2580
+#: apps/openhouse-installer/ui.cpp:2582
 msgid "Unplug the devices and turn them on"
 msgstr "기기를 분리하고 전원을 켜세요"
 
-#: apps/openhouse-installer/ui.cpp:2590
+#: apps/openhouse-installer/ui.cpp:2592
 msgid "Plug your devices in with a USB cable and pick the ones to flash"
 msgstr "USB 케이블로 기기를 연결하고 플래시할 기기를 선택하세요"
 
-#: apps/openhouse-installer/ui.cpp:2618
-#: apps/openhouse-installer/ui.cpp:2718
+#: apps/openhouse-installer/ui.cpp:2620
+#: apps/openhouse-installer/ui.cpp:2720
 msgid "(not supported)"
 msgstr "(지원되지 않음)"
 
-#: apps/openhouse-installer/ui.cpp:2619
-#: apps/openhouse-installer/ui.cpp:2731
+#: apps/openhouse-installer/ui.cpp:2621
+#: apps/openhouse-installer/ui.cpp:2733
 msgid "(firmware not found)"
 msgstr "(펌웨어를 찾을 수 없음)"
 
-#: apps/openhouse-installer/ui.cpp:2626
+#: apps/openhouse-installer/ui.cpp:2628
 msgid "Only one VIVE Tracker 1.0 or VIVE Controller can be plugged in while flashing"
 msgstr "플래시하는 동안에는 VIVE Tracker 1.0 또는 VIVE 컨트롤러를 하나만 연결할 수 있습니다"
 
-#: apps/openhouse-installer/ui.cpp:2655
+#: apps/openhouse-installer/ui.cpp:2657
 msgid "Restore Radio Firmware: Wireless"
 msgstr "무선 펌웨어 복원: 무선"
 
-#: apps/openhouse-installer/ui.cpp:2655
+#: apps/openhouse-installer/ui.cpp:2657
 msgid "Flash Radio Firmware: Wireless"
 msgstr "무선 모듈 펌웨어 플래시: 무선"
 
-#: apps/openhouse-installer/ui.cpp:2687
+#: apps/openhouse-installer/ui.cpp:2689
 msgid "Turn the devices back on. Pair them to their original dongle again"
 msgstr "기기를 다시 켜세요. 원래 동글에 다시 페어링하세요"
 
-#: apps/openhouse-installer/ui.cpp:2687
+#: apps/openhouse-installer/ui.cpp:2689
 msgid "Turn the devices back on. You can pair them to a Doorman Dongle now"
 msgstr "기기를 다시 켜세요. 이제 Doorman 동글에 페어링할 수 있습니다"
 
-#: apps/openhouse-installer/ui.cpp:2697
+#: apps/openhouse-installer/ui.cpp:2699
 msgid "Turn your devices on. They need to be paired to a dongle"
 msgstr "기기를 켜세요. 동글에 페어링되어 있어야 합니다"
 
-#: apps/openhouse-installer/ui.cpp:2710
+#: apps/openhouse-installer/ui.cpp:2712
 #, c-format
 msgid "Doorman Dongle %s"
 msgstr "Doorman 동글 %s"
 
-#: apps/openhouse-installer/ui.cpp:2722
+#: apps/openhouse-installer/ui.cpp:2724
 msgid "Device type..."
 msgstr "기기 유형..."
 
-#: apps/openhouse-installer/ui.cpp:2739
+#: apps/openhouse-installer/ui.cpp:2741
 msgid "Pick the device type for each selected device"
 msgstr "선택한 각 기기의 유형을 고르세요"
 
-#: apps/openhouse-installer/ui.cpp:2781
+#: apps/openhouse-installer/ui.cpp:2783
 #, c-format
 msgid "Update available (firmware %04X)"
 msgstr "업데이트 있음 (펌웨어 %04X)"
 
-#: apps/openhouse-installer/ui.cpp:2782
+#: apps/openhouse-installer/ui.cpp:2784
 #, c-format
 msgid "Up to date (firmware %04X)"
 msgstr "최신 버전 (펌웨어 %04X)"
 
-#: apps/openhouse-installer/ui.cpp:2828
-#: apps/openhouse-installer/ui.cpp:2887
+#: apps/openhouse-installer/ui.cpp:2830
+#: apps/openhouse-installer/ui.cpp:2889
 msgid "Firmware not found in the firmwares folder"
 msgstr "firmwares 폴더에서 펌웨어를 찾을 수 없습니다"
 
-#: apps/openhouse-installer/ui.cpp:2835
-#: apps/openhouse-installer/ui.cpp:2889
+#: apps/openhouse-installer/ui.cpp:2837
+#: apps/openhouse-installer/ui.cpp:2891
 #, c-format
 msgid "Updating, try %d of %d"
 msgstr "업데이트 중, %d / %d번째 시도"
 
-#: apps/openhouse-installer/ui.cpp:2837
+#: apps/openhouse-installer/ui.cpp:2839
 #, c-format
 msgid "Updating slot %d"
 msgstr "슬롯 %d 업데이트 중"
 
-#: apps/openhouse-installer/ui.cpp:2843
+#: apps/openhouse-installer/ui.cpp:2845
 msgid "Updated, turned off"
 msgstr "업데이트됨, 꺼짐"
 
-#: apps/openhouse-installer/ui.cpp:2844
+#: apps/openhouse-installer/ui.cpp:2846
 msgid "Failed. Connect it with a cable and flash it from Install or Update Firmware"
 msgstr "실패. 케이블로 연결하고 펌웨어 설치 또는 업데이트에서 플래시하세요"
 
-#: apps/openhouse-installer/ui.cpp:2867
+#: apps/openhouse-installer/ui.cpp:2869
 msgid "Updating the radio"
 msgstr "무선 모듈 업데이트 중"
 
-#: apps/openhouse-installer/ui.cpp:2873
-#: apps/openhouse-installer/ui.cpp:2903
+#: apps/openhouse-installer/ui.cpp:2875
+#: apps/openhouse-installer/ui.cpp:2905
 msgid "it didn't come back with the new firmware"
 msgstr "새 펌웨어로 다시 연결되지 않았습니다"
 
-#: apps/openhouse-installer/ui.cpp:2877
+#: apps/openhouse-installer/ui.cpp:2879
 msgid "Failed. Unplug the receiver, plug it back in and try again from Install or Update Firmware > Doorman > Dongle > NekoVR receiver"
 msgstr "실패. 수신기를 분리했다가 다시 꽂은 뒤 펌웨어 설치 또는 업데이트 > Doorman > 동글 > NekoVR 수신기에서 다시 시도하세요"
 
-#: apps/openhouse-installer/ui.cpp:2878
+#: apps/openhouse-installer/ui.cpp:2880
 msgid "Failed. Unplug the radio (or power cycle the headset), plug it back in and try again from Install or Update Firmware > Doorman > Valve Index"
 msgstr "실패. 무선 모듈을 분리했다가 다시 꽂은(또는 헤드셋 전원을 껐다 켠) 뒤 펌웨어 설치 또는 업데이트 > Doorman > Valve Index에서 다시 시도하세요"
 
-#: apps/openhouse-installer/ui.cpp:2879
+#: apps/openhouse-installer/ui.cpp:2881
 msgid "the radio wasn't updated"
 msgstr "무선 모듈이 업데이트되지 않았습니다"
 
-#: apps/openhouse-installer/ui.cpp:2883
+#: apps/openhouse-installer/ui.cpp:2885
 msgid "Its firmware is too old to update here: use Install or Update Firmware > Doorman"
 msgstr "펌웨어가 너무 오래되어 여기서 업데이트할 수 없습니다. 펌웨어 설치 또는 업데이트 > Doorman을 사용하세요"
 
-#: apps/openhouse-installer/ui.cpp:2884
-#: apps/openhouse-installer/ui.cpp:2887
-#: apps/openhouse-installer/ui.cpp:2909
+#: apps/openhouse-installer/ui.cpp:2886
+#: apps/openhouse-installer/ui.cpp:2889
+#: apps/openhouse-installer/ui.cpp:2911
 msgid "the dongle wasn't updated"
 msgstr "동글이 업데이트되지 않았습니다"
 
-#: apps/openhouse-installer/ui.cpp:2897
+#: apps/openhouse-installer/ui.cpp:2899
 msgid "Updating the dongle"
 msgstr "동글 업데이트 중"
 
-#: apps/openhouse-installer/ui.cpp:2908
+#: apps/openhouse-installer/ui.cpp:2910
 msgid "Failed. Unplug it, plug it back in and try again"
 msgstr "실패. 분리했다가 다시 꽂고 다시 시도하세요"
 
-#: apps/openhouse-installer/ui.cpp:2915
+#: apps/openhouse-installer/ui.cpp:2917
 #, c-format
 msgid "Update %s"
 msgstr "%s 업데이트"
 
-#: apps/openhouse-installer/ui.cpp:2935
+#: apps/openhouse-installer/ui.cpp:2937
 msgid "Turn on every device paired to this dongle"
 msgstr "이 동글에 페어링된 기기를 모두 켜세요"
 
-#: apps/openhouse-installer/ui.cpp:2936
+#: apps/openhouse-installer/ui.cpp:2938
 msgid "Updated devices are turned off. The dongle is updated last."
 msgstr "업데이트된 기기는 꺼집니다. 동글은 마지막에 업데이트됩니다."
 
-#: apps/openhouse-installer/ui.cpp:2983
+#: apps/openhouse-installer/ui.cpp:2985
 msgid "Was off: not updated"
 msgstr "꺼져 있었음: 업데이트되지 않음"
 
-#: apps/openhouse-installer/ui.cpp:2984
+#: apps/openhouse-installer/ui.cpp:2986
 #, c-format
 msgid "Off, needs an update (radio %08X): turn it on"
 msgstr "꺼짐, 업데이트 필요 (무선 모듈 %08X): 전원을 켜 주세요"
 
-#: apps/openhouse-installer/ui.cpp:2986
+#: apps/openhouse-installer/ui.cpp:2988
 msgid "Off: turn it on"
 msgstr "꺼짐: 전원을 켜 주세요"
 
-#: apps/openhouse-installer/ui.cpp:2989
+#: apps/openhouse-installer/ui.cpp:2991
 msgid "Its firmware isn't in this installer's firmwares folder"
 msgstr "설치 프로그램의 firmwares 폴더에 해당 펌웨어가 없습니다"
 
-#: apps/openhouse-installer/ui.cpp:2991
+#: apps/openhouse-installer/ui.cpp:2993
 #, c-format
 msgid "Needs an update (radio %08X)"
 msgstr "업데이트 필요 (무선 모듈 %08X)"
 
-#: apps/openhouse-installer/ui.cpp:2992
+#: apps/openhouse-installer/ui.cpp:2994
 msgid "Waiting"
 msgstr "대기 중"
 
-#: apps/openhouse-installer/ui.cpp:3000
+#: apps/openhouse-installer/ui.cpp:3002
 #, c-format
 msgid "Firmware %04X, updates to %04X"
 msgstr "펌웨어 %04X, %04X로 업데이트"
 
-#: apps/openhouse-installer/ui.cpp:3006
+#: apps/openhouse-installer/ui.cpp:3008
 #, c-format
 msgid "Firmware %s, no update in this installer"
 msgstr "펌웨어 %s, 이 설치 프로그램에 업데이트 없음"
 
-#: apps/openhouse-installer/ui.cpp:3016
+#: apps/openhouse-installer/ui.cpp:3018
 msgid "Update finished"
 msgstr "업데이트 완료"
 
-#: apps/openhouse-installer/ui.cpp:3027
+#: apps/openhouse-installer/ui.cpp:3029
 msgid "This dongle's firmware is too old to update here: use Install or Update Firmware > Doorman"
 msgstr "이 동글의 펌웨어가 너무 오래되어 여기서 업데이트할 수 없습니다. 펌웨어 설치 또는 업데이트 > Doorman을 사용하세요"
 
-#: apps/openhouse-installer/ui.cpp:3034
+#: apps/openhouse-installer/ui.cpp:3036
 msgid "Everything on this dongle is up to date"
 msgstr "이 동글의 모든 항목이 최신 버전입니다"
 
-#: apps/openhouse-installer/ui.cpp:3038
+#: apps/openhouse-installer/ui.cpp:3040
 msgid "Looking for devices..."
 msgstr "기기를 찾는 중..."
 
-#: apps/openhouse-installer/ui.cpp:3039
+#: apps/openhouse-installer/ui.cpp:3041
 #, c-format
 msgid "Nothing to update (%d of %d devices are off)"
 msgstr "업데이트할 항목 없음 (기기 %d/%d대 꺼짐)"
 
-#: apps/openhouse-installer/ui.cpp:3039
+#: apps/openhouse-installer/ui.cpp:3041
 msgid "Nothing to update"
 msgstr "업데이트할 항목 없음"
 
-#: apps/openhouse-installer/ui.cpp:3040
+#: apps/openhouse-installer/ui.cpp:3042
 #, c-format
 msgid "%d device to update is off"
 msgid_plural "%d devices to update are off"
 msgstr[0] "업데이트할 기기 %d 개가 꺼져 있습니다"
 msgstr[1] ""
 
-#: apps/openhouse-installer/ui.cpp:3041
+#: apps/openhouse-installer/ui.cpp:3043
 #, c-format
 msgid "%d of %d devices are off"
 msgstr "기기 %d/%d대가 꺼져 있습니다"
 
-#: apps/openhouse-installer/ui.cpp:3042
+#: apps/openhouse-installer/ui.cpp:3044
 msgid "The dongle"
 msgstr "동글"
 
-#: apps/openhouse-installer/ui.cpp:3043
+#: apps/openhouse-installer/ui.cpp:3045
 #, c-format
 msgid "%d device, then the dongle"
 msgid_plural "%d devices, then the dongle"
 msgstr[0] "기기 %d 개, 그다음 동글"
 msgstr[1] ""
 
-#: apps/openhouse-installer/ui.cpp:3043
+#: apps/openhouse-installer/ui.cpp:3045
 #, c-format
 msgid "%d device"
 msgid_plural "%d devices"
 msgstr[0] "기기 %d 개"
 msgstr[1] ""
 
-#: apps/openhouse-installer/ui.cpp:3048
+#: apps/openhouse-installer/ui.cpp:3050
 msgid "Turn all devices on first. One that doesn't reconnect can be updated by cable from the flashing menu"
 msgstr "먼저 모든 기기를 켜세요. 다시 연결되지 않는 기기는 플래시 메뉴에서 케이블로 업데이트할 수 있습니다"
 
-#: apps/openhouse-installer/ui.cpp:3055
+#: apps/openhouse-installer/ui.cpp:3057
 msgid "Devices that need to be updated are not turned on."
 msgstr "업데이트가 필요한 기기가 켜져 있지 않습니다."
 
-#: apps/openhouse-installer/ui.cpp:3056
+#: apps/openhouse-installer/ui.cpp:3058
 msgid "Some devices are off and their radio versions are unknown."
 msgstr "일부 기기가 꺼져 있어 무선 모듈 버전을 알 수 없습니다."
 
-#: apps/openhouse-installer/ui.cpp:3057
+#: apps/openhouse-installer/ui.cpp:3059
 msgid "Turn those devices on to update everything together. Continue?"
 msgstr "이 기기들을 켜면 모두 함께 업데이트할 수 있습니다. 계속할까요?"
-
 
 #~ msgid "On a radio that didn't come from a Valve Index (such as a NekoVR receiver), this puts Valve's firmware on, not the maker's."
 #~ msgstr "Valve Index에서 나온 것이 아닌 무선 모듈(예: NekoVR 수신기)에는 제조사 펌웨어가 아니라 Valve 펌웨어가 설치됩니다."

@@ -1901,8 +1901,10 @@ void Ui::WatchDongles(int board) {
     } else {
       s.drives = FindUf2Drives();
     }
+    // An Index radio that doesn't answer reads as board 0 (the UF2 board's id): only its product string says what it is.
+    const bool indexPage = b && b->indexRadio;
     for (const auto& d : dongles)
-      if (d.board == board && !neko.count(d.serial)) s.dongles.push_back(d);
+      if (d.board == board && !neko.count(d.serial) && (indexPage || d.product != "Doorman Valve Index Radio")) s.dongles.push_back(d);
     // receivers still on SlimeVR's firmware, for a board that has a SlimeVR build
     for (const auto& e : lh::doorman_boards::kBoards)
       if (e.id == board && e.slimevrBoard && e.slimevrBoard[0]) { s.slimeReceivers = lh::dfu::FindSlimeVrReceivers(); break; }
