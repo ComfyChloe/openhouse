@@ -470,7 +470,7 @@ class Device : public ITrackedDeviceServerDriver {
     basePublished_ = false;
     skeletonInput_ = {};
     lastSkeletonSent_ = -1e300;
-    battery_ = -1; universe_ = 0; hadInput_ = false; autoHand_ = hintSent_ = 0;
+    battery_ = -1; universe_ = 0; hadInput_ = false; autoHand_ = 0;
     std::fill(std::begin(sent_), std::end(sent_), false);
     std::fill(std::begin(handles_), std::end(handles_), k_ulInvalidInputComponentHandle);
     haptic_ = skeletonHandle_ = skeletonOtherHandle_ = k_ulInvalidInputComponentHandle;
@@ -540,8 +540,7 @@ class Device : public ITrackedDeviceServerDriver {
     autoHand_ = role;
     // The hint outlives a dropout (#160): SteamVR rebinds on reconnect, before the hand is
     // decided again, and ignores a role-change event from a driver (outside its range).
-    if (role && role != hintSent_)
-      VRProperties()->SetInt32Property(container_, Prop_ControllerRoleHint_Int32, hintSent_ = role);
+    if (role) VRProperties()->SetInt32Property(container_, Prop_ControllerRoleHint_Int32, role);
     if (role) Log(info_.serial + ": " + (role == TrackedControllerRole_LeftHand ? "left" : "right") + " hand");
   }
   std::string StringProperty(ETrackedDeviceProperty prop) const {
@@ -1304,7 +1303,6 @@ class Device : public ITrackedDeviceServerDriver {
   std::atomic<bool> powerOffRequested_{false};
   std::chrono::steady_clock::time_point lastUse_{};
   int autoHand_ = 0;
-  int hintSent_ = 0;  // the last hand written to Prop_ControllerRoleHint_Int32
   static int32_t NextHandPriority() {
     static std::atomic<int32_t> next{1000};
     return ++next;
