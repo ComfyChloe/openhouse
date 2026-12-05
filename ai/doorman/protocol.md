@@ -38,8 +38,8 @@ Source of truth: `doorman/common/doorman_link.h` (air format, constants) and
     hopping on the old one, so while a slot misses polls the dongle polls it where that rule puts it,
     from what it sent in the device's last two answered POLLs (in turn with the cycle's own channel,
     within 1 s). Without it, such a device was lost for up to ~1 s, or rejoined. Cmd 0x32.
-  * Home (cmd 0x36, RAM only, default all 16): the channels a dongle may hop on, at least 5 (8
-    before 0x0030); bit k
+  * Home (cmd 0x36, RAM only, default all 16): the channels a dongle may hop on, at least 4
+    (5 before 0x003A, 8 before 0x0030); bit k
     is hop channel k, 2404 + 5k MHz (0x00FF = 2404-2439 MHz, 0xFF00 = 2444-2479 MHz).
     Every dongle steps through its channels in the same order, so two dongles side by side whose
     cycles drift slowly against each other sit on the same channel for many cycles in a row and

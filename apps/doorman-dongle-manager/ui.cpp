@@ -1010,10 +1010,9 @@ void Ui::ApplyChannelPolicy(const std::string& note) {
     const std::vector<uint16_t> homes = planner.Homes(serials, now_);
     for (size_t i = 0; i < dongles.size(); ++i) {
       const auto snap = dongles[i]->Snapshot();
-      const int minCh = lh::usb::DoormanMinHomeChannels(snap.firmware);
-      const int n = lh::doorman_channels::Popcount16(homes[i]);
       // Same rule as DoormanDongle::TakesHome: a home below the firmware minimum falls back to all 16.
-      if (snap.firmware >= 0x002F) dongles[i]->SetHome(n == 16 || n >= minCh ? homes[i] : uint16_t(0xFFFF), nullptr);
+      if (snap.firmware >= 0x002F)
+        dongles[i]->SetHome(lh::doorman_channels::Popcount16(homes[i]) >= lh::usb::DoormanMinHomeChannels(snap.firmware) ? homes[i] : uint16_t(0xFFFF), nullptr);
       if (snap.firmware >= 0x0034) dongles[i]->SetHopTuning(channelPolicy_.tuning, nullptr);
     }
   }
@@ -1022,7 +1021,7 @@ void Ui::ApplyChannelPolicy(const std::string& note) {
 
 void Ui::Channels(const DongleState& d) {
   Title(TR("Channels"), lh::ui::Icon::Channels);
-  const int minCh = std::max(lh::doorman_channels::kMinHomeChannels, d.firmware > 0 ? lh::usb::DoormanMinHomeChannels(d.firmware) : 0);
+  const int minCh = (d.firmware > 0 && d.firmware < 0x0030) ? 8 : lh::doorman_channels::kMinHomeChannels;
   const bool homeSupported = d.firmware == 0 || d.firmware >= 0x002F;
   const bool tuningSupported = d.firmware >= 0x0034;
 
