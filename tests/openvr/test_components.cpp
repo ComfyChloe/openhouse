@@ -1240,6 +1240,26 @@ TEST(Skeleton, OpenHandRestsByHowTheControllerIsHeld) {
     for (float v : {b.orientation.w, b.orientation.x, b.orientation.y, b.orientation.z}) EXPECT_TRUE(std::isfinite(v));
 }
 
+// Stick drift holds the thumb on the stick only without a deadzone (the stock logic): past
+// one, an untouched stick has to move further than it, radially.
+TEST(HandSkeletonTest, ThumbOnStickHonoursDeadzone) {
+  using H = lh::openvr::HandSkeleton;
+  lh::ControllerInput in;
+  EXPECT_FALSE(H::ThumbOnStick(in, 0));
+  EXPECT_FALSE(H::ThumbOnStick(in, 0.2f));
+  in.thumbstickX = 0.01;  // drift
+  EXPECT_TRUE(H::ThumbOnStick(in, 0));
+  EXPECT_FALSE(H::ThumbOnStick(in, 0.2f));
+  in.thumbstickX = 0.15; in.thumbstickY = 0.15;  // 0.21 radially, each axis under 0.2
+  EXPECT_TRUE(H::ThumbOnStick(in, 0.2f));
+  EXPECT_FALSE(H::ThumbOnStick(in, 0.25f));
+  in.thumbstickX = in.thumbstickY = 0;
+  in.thumbstickTouch = true;  // the touch sensor always counts
+  EXPECT_TRUE(H::ThumbOnStick(in, 0.5f));
+  in.thumbstickTouch = false; in.thumbstickClick = true;
+  EXPECT_TRUE(H::ThumbOnStick(in, 0.5f));
+}
+
 // Pushed right, the thumb tip goes right (the hand's +x). It went left (reported live).
 TEST(HandSkeletonTest, StickRightMovesThumbRight) {
   const char* file = std::getenv("LH_HAND_POSES");

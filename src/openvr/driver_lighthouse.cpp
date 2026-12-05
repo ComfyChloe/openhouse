@@ -551,6 +551,9 @@ class Device : public ITrackedDeviceServerDriver {
     return error == TrackedProp_Success ? std::string(value) : std::string();
   }
   const DeviceStatic& Info() const { return info_; }
+  // The thumbstick deadzone the hand skeleton's thumb honours (settings.json "thumbDeadzone"):
+  // set by the provider, read wherever the skeleton is updated.
+  void SetStickDeadzone(float radius) { stickDeadzone_.store(radius); }
   bool MatchesHaptic(const VREvent_t& event) const {
     return active_ && lh::openvr::MatchesHaptic(event, id_, container_, haptic_);
   }
@@ -1213,6 +1216,7 @@ class Device : public ITrackedDeviceServerDriver {
     for (auto [skeleton, handle] : {std::pair{&skeleton_, skeletonHandle_}, std::pair{&skeletonOther_, skeletonOtherHandle_}}) {
       if (!handle) continue;
       if (const auto q = HeadOrientation()) skeleton->SetOrientation(*q);
+      skeleton->SetStickDeadzone(stickDeadzone_.load());
       skeleton->Update(in, dt);
       for (bool withController : {true, false}) {
         const auto bones = skeleton->Current(withController);
@@ -1346,6 +1350,7 @@ class Device : public ITrackedDeviceServerDriver {
   // A wand with no hand yet: the other hand's skeleton too (SteamVR uses the one for the hand it takes).
   lh::openvr::HandSkeleton skeletonOther_;
   VRInputComponentHandle_t skeletonOtherHandle_ = 0;
+  std::atomic<float> stickDeadzone_{0};
 };
 
 class Provider : public IServerTrackedDeviceProvider {
@@ -2007,6 +2012,7 @@ class Provider : public IServerTrackedDeviceProvider {
   void Add(DeviceStatic info, ETrackedDeviceClass cls) {
     if (info.hostSerial.empty()) info.hostSerial = info.serial;
     auto device = std::make_unique<Device>(info);
+    device->SetStickDeadzone(thumbDeadzone_);
     Device* raw = device.get();
     devices_[info.serial] = std::move(device);
     const std::string shown = info.hostSerial == info.serial ? info.serial : info.serial + " as " + info.hostSerial;
@@ -2237,6 +2243,7 @@ class Provider : public IServerTrackedDeviceProvider {
         {"mixedLight", SettingType::Bool}, {"mixedLightControllers", SettingType::Bool},
         {"mixedLightTrackers", SettingType::Bool}, {"mixedLightScout", SettingType::Bool},
         {"mixedLightPreferLh2", SettingType::Bool}, {"mixedLightRotorReference", SettingType::Bool},
+        {"thumbDeadzone", SettingType::Number}, {"thumbDeadzoneFromSteamVR", SettingType::Bool},
         // These take effect when the runtime restarts.
         {"useSteamVRRooms", SettingType::Bool}, {"showRepeatersInSteamVR", SettingType::Bool}};
     const auto it = keys.find(key);
@@ -2931,6 +2938,7 @@ class Provider : public IServerTrackedDeviceProvider {
     applied_["mixedLightScout"] = mixed.scout;
     applied_["mixedLightPreferLh2"] = mixed.preferLh2;
     applied_["mixedLightRotorReference"] = mixed.rotorReference;
+    ApplyThumbDeadzone(f);
     // Doorman Dongle channel blacklist / whitelist (settings.json "doormanChannels"): picked up within a second.
     const lh::DoormanChannelPolicy channelPolicy = lh::doorman_channels::ParsePolicy(f);
     if (channelPolicy != session_->DoormanChannelPolicyCurrent()) session_->SetDoormanChannelPolicy(channelPolicy);
@@ -2962,6 +2970,35 @@ class Provider : public IServerTrackedDeviceProvider {
         recording_.clear();
       }
     }
+  }
+  // The Index hand's thumb and the thumbstick deadzone: the stock logic puts the thumb on the
+  // stick at any deflection at all, so a drifting stick holds it down ("stuck thumb") while
+  // SteamVR's deadzone (applied later, to the stick's actions only) hides the drift everywhere
+  // else. settings.json "thumbDeadzone" (0..0.95, 0 = stock) or, with "thumbDeadzoneFromSteamVR"
+  // under SteamVR, SteamVR's own thumbstick deadzone, followed live.
+  float thumbDeadzone_ = 0;
+  void ApplyThumbDeadzone(const nlohmann::json& f) {
+    auto clampDz = [](double v) { return std::isfinite(v) ? std::clamp(v, 0.0, 0.95) : 0.0; };
+    const auto own = f.find("thumbDeadzone");
+    const double manual = own != f.end() && own->is_number() ? clampDz(own->get<double>()) : 0.0;
+    const auto follow = f.find("thumbDeadzoneFromSteamVR");
+    const bool fromSteamVR = follow != f.end() && follow->is_boolean() && follow->get<bool>();
+    std::optional<double> steamvr;
+    if (steamvrHostNow() && VRSettings()) {
+      EVRSettingsError error = VRSettingsError_None;
+      const float v = VRSettings()->GetFloat("input", "thumbstickDeadzone_knuckles", &error);
+      steamvr = error == VRSettingsError_None ? clampDz(v) : 0.0;  // not set: SteamVR has none
+    }
+    const double dz = fromSteamVR && steamvr ? *steamvr : manual;
+    if (float(dz) != thumbDeadzone_) {
+      thumbDeadzone_ = float(dz);
+      Log("thumb deadzone " + std::to_string(dz) + (fromSteamVR && steamvr ? " (SteamVR's)" : ""));
+    }
+    for (const auto& [serial, d] : devices_) d->SetStickDeadzone(thumbDeadzone_);
+    applied_["thumbDeadzone"] = manual;
+    applied_["thumbDeadzoneFromSteamVR"] = fromSteamVR;
+    applied_["thumbDeadzoneApplied"] = dz;
+    if (steamvr) applied_["steamvrThumbDeadzone"] = *steamvr;
   }
   bool recordWanted_ = false;
   bool recorderForRecording_ = false;  // g_recorder opened for Record session (not LH_CAPTURE)

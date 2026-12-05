@@ -1542,6 +1542,28 @@ void Ui::SettingsPage() {
   ImGui::BeginDisabled(!steamvr);
   toggle("useSteamVRRooms", TR("Use SteamVR's rooms"), TR("Restart SteamVR after changing it"));
   ImGui::EndDisabled();
+  // Index finger tracking: a drifting stick no longer holds the thumb down (settings.json "thumbDeadzone").
+  ImGui::SeparatorText(TR("Hands"));
+  ImGui::BeginDisabled(!steamvr);
+  toggle("thumbDeadzoneFromSteamVR", TR("Thumb follows SteamVR's thumbstick deadzone"),
+         TR("Stick drift inside the deadzone doesn't hold the thumb down. Changes in SteamVR apply within a second"));
+  ImGui::EndDisabled();
+  const bool fromSteamVR = steamvr && st.value("thumbDeadzoneFromSteamVR", false);
+  if (fromSteamVR) {
+    ImGui::Indent();
+    ImGui::TextDisabled(TR("SteamVR's deadzone: %.0f%%"), st.value("steamvrThumbDeadzone", 0.0) * 100);
+    ImGui::Unindent();
+  } else {
+    static float editing = -1;  // while dragging: the % shown; -1 the driver's
+    float v = editing >= 0 ? editing : float(st.value("thumbDeadzone", 0.0) * 100);
+    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 20);
+    if (ImGui::SliderFloat(TR("Thumb deadzone"), &v, 0, 50, v < 0.5f ? TR("Off") : "%.0f%%")) editing = std::round(v);
+    Tip(TR("Stick drift inside it doesn't hold the thumb down"));
+    if (ImGui::IsItemDeactivatedAfterEdit() && editing >= 0) {
+      set("thumbDeadzone", editing / 100, TR("Thumb deadzone"));
+      editing = -1;
+    }
+  }
 }
 
 void Ui::Debug() {

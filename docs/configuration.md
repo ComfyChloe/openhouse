@@ -23,7 +23,7 @@ Settings are in `~/.config/lh/` on Linux and `%APPDATA%\lh\` on Windows.
 If you used the openhouse page in SteamVR's settings in an older version, your settings there are moved into `settings.json` the first time the new version starts.
 
 ## settings.json
-openhouse-overlay's Settings page changes it for you, but you can also edit it by hand. Smoothing, prediction and the mixed options apply within a second, the rest after a restart.
+openhouse-overlay's Settings page changes it for you, but you can also edit it by hand. Smoothing, prediction, the thumb deadzone and the mixed options apply within a second, the rest after a restart.
 
 ```json
 {
@@ -36,6 +36,8 @@ openhouse-overlay's Settings page changes it for you, but you can also edit it b
   "predictWithAcceleration": true,
   "useSteamVRRooms": true,
   "showRepeatersInSteamVR": true,
+  "thumbDeadzone": 0.2,
+  "thumbDeadzoneFromSteamVR": false,
   "baseStations": { "manage": true, "autoPower": true, "sleep": "standby" },
   "mixedLight": { "enabled": true, "controllers": true, "trackers": true, "scout": true, "rotorReference": true, "preferLh2": false }
 }
@@ -51,6 +53,8 @@ openhouse-overlay's Settings page changes it for you, but you can also edit it b
 | `predictWithAcceleration` | Helps SteamVR predict where your controllers will be during fast motion. On by default |
 | `useSteamVRRooms` | See [below](#use-steamvrs-rooms). On by default |
 | `showRepeatersInSteamVR` | Lists Doorman repeaters in SteamVR's device list, for their status. On by default. Restart SteamVR after changing it |
+| `thumbDeadzone` | Index controllers: how far (0 to 0.95 of a full push) the thumbstick has to move before the hand's thumb goes onto it, so a drifting stick doesn't keep the thumb down. Touching the stick still puts the thumb on it. 0, the default, is off |
+| `thumbDeadzoneFromSteamVR` | Under SteamVR, use SteamVR's own thumbstick deadzone (`input.thumbstickDeadzone_knuckles` in `steamvr.vrsettings`) instead of `thumbDeadzone`, followed while playing. Off by default |
 | `baseStations` | Turning base stations on and off over Bluetooth: `manage` turns it on, `autoPower` turns them on and off with SteamVR/Monado, `sleep` is `standby` or `off` for 2.0 base stations. See [Base stations](basestations.md#turning-base-stations-on-and-off) |
 | `mixedLight` | Mixed 1.0 and 2.0 base stations, off by default. `"mixedLight": true` is enough to turn it on. See [Base stations](basestations.md#mixed-10-and-20-base-stations-experimental) |
 

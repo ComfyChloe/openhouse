@@ -226,7 +226,7 @@ msgid "Settings"
 msgstr "設定"
 
 #: apps/openhouse-overlay/ui.cpp:322
-#: apps/openhouse-overlay/ui.cpp:1548
+#: apps/openhouse-overlay/ui.cpp:1570
 msgid "Debug"
 msgstr "デバッグ"
 
@@ -1102,51 +1102,77 @@ msgstr "ルーム"
 msgid "Use SteamVR's rooms"
 msgstr "SteamVR のルーム設定を使用"
 
-#: apps/openhouse-overlay/ui.cpp:1575
+#: apps/openhouse-overlay/ui.cpp:1546
+msgid "Hands"
+msgstr ""
+
+#: apps/openhouse-overlay/ui.cpp:1548
+msgid "Thumb follows SteamVR's thumbstick deadzone"
+msgstr ""
+
+#: apps/openhouse-overlay/ui.cpp:1549
+msgid "Stick drift inside the deadzone doesn't hold the thumb down. Changes in SteamVR apply within a second"
+msgstr ""
+
+#: apps/openhouse-overlay/ui.cpp:1554
+#, c-format
+msgid "SteamVR's deadzone: %.0f%%"
+msgstr ""
+
+#: apps/openhouse-overlay/ui.cpp:1560
+#: apps/openhouse-overlay/ui.cpp:1563
+msgid "Thumb deadzone"
+msgstr ""
+
+#: apps/openhouse-overlay/ui.cpp:1561
+msgid "Stick drift inside it doesn't hold the thumb down"
+msgstr ""
+
+#: apps/openhouse-overlay/ui.cpp:1597
 #, c-format
 msgid "Version: v%s"
 msgstr "バージョン：v%s"
 
-#: apps/openhouse-overlay/ui.cpp:1577
+#: apps/openhouse-overlay/ui.cpp:1599
 #, c-format
 msgid "Driver: %s"
 msgstr "ドライバー：%s"
 
-#: apps/openhouse-overlay/ui.cpp:1578
+#: apps/openhouse-overlay/ui.cpp:1600
 msgid "Updates"
 msgstr "更新"
 
-#: apps/openhouse-overlay/ui.cpp:1579
+#: apps/openhouse-overlay/ui.cpp:1601
 msgid "Disabled (OPENHOUSE_NO_UPDATE_CHECK)"
 msgstr "無効（OPENHOUSE_NO_UPDATE_CHECK）"
 
-#: apps/openhouse-overlay/ui.cpp:1580
+#: apps/openhouse-overlay/ui.cpp:1602
 msgid "Checking..."
 msgstr "確認中…"
 
-#: apps/openhouse-overlay/ui.cpp:1581
+#: apps/openhouse-overlay/ui.cpp:1603
 msgid "Couldn't check"
 msgstr "更新を確認できませんでした"
 
-#: apps/openhouse-overlay/ui.cpp:1582
+#: apps/openhouse-overlay/ui.cpp:1604
 #, c-format
 msgid "Update available: %s"
 msgstr "更新あり：%s"
 
-#: apps/openhouse-overlay/ui.cpp:1583
+#: apps/openhouse-overlay/ui.cpp:1605
 #, c-format
 msgid "Can't compare this build with %s"
 msgstr "このビルドと %s の新旧を判定できません"
 
-#: apps/openhouse-overlay/ui.cpp:1587
+#: apps/openhouse-overlay/ui.cpp:1609
 msgid "Check"
 msgstr "更新を確認"
 
-#: apps/openhouse-overlay/ui.cpp:1595
+#: apps/openhouse-overlay/ui.cpp:1617
 msgid "Open GitHub Releases"
 msgstr "GitHub のリリースページを開く"
 
-#: apps/openhouse-overlay/ui.cpp:1598
+#: apps/openhouse-overlay/ui.cpp:1620
 msgid "Quit"
 msgstr "終了"
 
