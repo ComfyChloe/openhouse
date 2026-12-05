@@ -284,9 +284,10 @@ void DoormanHomePlanner::Rebalance(double now) {
     if (border) gift = k;
   }
   if (gift < 0) return;
-  // the donor keeps kKeep good ones and its home a valid size without it
+  // the donor keeps kKeep good ones and 5+ channels even with the split on: the planner doesn't know firmware,
+  // and a pre-0x003A dongle would refuse a 4-channel home and hop on all 16
   const bool giftGood = std::find(donor->good.begin(), donor->good.end(), gift) != donor->good.end();
-  if (int(donor->good.size()) - (giftGood ? 1 : 0) < kKeep || DoormanPopcount(donor->d->home) - 1 < MinHome()) return;
+  if (int(donor->good.size()) - (giftGood ? 1 : 0) < kKeep || DoormanPopcount(donor->d->home) - 1 < 5) return;
   needy->d->home = uint16_t(needy->d->home | (1u << gift));
   donor->d->home = uint16_t(donor->d->home & ~(1u << gift));
   // What the donor knew about it stays with it unmeasured: a fresh look.

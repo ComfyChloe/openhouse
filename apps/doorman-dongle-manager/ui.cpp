@@ -1022,9 +1022,7 @@ void Ui::ApplyChannelPolicy(const std::string& note) {
 
 void Ui::Channels(const DongleState& d) {
   Title(TR("Channels"), lh::ui::Icon::Channels);
-  // What the driver's planner takes (5, 4 with the four-way split), and never less than the firmware does.
-  const int minCh = std::max(channelPolicy_.fourWaySplit ? lh::usb::kDoormanMinHomeChannels : lh::doorman_channels::kMinHomeChannels,
-                             d.firmware > 0 ? lh::usb::DoormanMinHomeChannels(d.firmware) : 0);
+  const int minCh = std::max(lh::doorman_channels::kMinHomeChannels, d.firmware > 0 ? lh::usb::DoormanMinHomeChannels(d.firmware) : 0);
   const bool homeSupported = d.firmware == 0 || d.firmware >= 0x002F;
   const bool tuningSupported = d.firmware >= 0x0034;
 

@@ -9,7 +9,7 @@
   dongle.py signal [SECS [SLOT]]     signal strength both ways + where polls get lost
   dongle.py slots | pair [SECS [SLOT [any]]] | forget SLOT|all | channels | slotstats SLOT
   dongle.py home [MASK]              hop channels of its own (0x00FF / 0xFF00 for two side by side;
-                                     0xFFFF = all 16; at least 5 channels (8 before fw 0x0030); RAM only, a replug clears it)
+                                     0xFFFF = all 16; at least 4 channels (5 before fw 0x003A, 8 before 0x0030); RAM only, a replug clears it)
   dongle.py sync [SECS] | on|off      in step with other dongles (fw 0x0035+): leading/following, error, slot
   dongle.py crash-test 1             deliberate HardFault (tests the crash record)
   dongle.py bank-update [DIR]        update over USB: write the bank it isn't running from
