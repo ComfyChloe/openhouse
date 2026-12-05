@@ -1521,8 +1521,9 @@ void Ui::Channels(const DongleState& d) {
   if (channelPolicy_.fourWaySplit) {
     bool blocked = channelPolicy_.globalBlacklist != 0;
     for (const auto& [serial, rule] : channelPolicy_.dongles)
-      blocked |= (rule.mode == lh::DoormanChannelPolicy::Mode::Blacklist && rule.mask != 0) ||
-                 (rule.mode == lh::DoormanChannelPolicy::Mode::Whitelist && rule.mask != 0xFFFF);
+      // Any whitelist pins that dongle to its own mask (even all 16), so it overlaps the others.
+      blocked |= rule.mode == lh::DoormanChannelPolicy::Mode::Whitelist ||
+                 (rule.mode == lh::DoormanChannelPolicy::Mode::Blacklist && rule.mask != 0);
     if (blocked) {
       ImGui::TextColored(kWarn, TR("Blocked channels make the radios share again"));
       ImGui::SameLine();
