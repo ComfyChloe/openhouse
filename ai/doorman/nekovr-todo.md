@@ -96,7 +96,9 @@ Left out of #207 on purpose (old bug, not NekoVR, or needs a decision). Ranked.
   firmware can't be put back; 4 radios kept in step), then one section per receiver with a row per radio,
   Flash / Restore per radio and Flash all / Restore all. Flash skips radios already on the packaged
   Doorman; Restore takes Doorman and bootloader radios only, and Restore all leaves bootloader radios out
-  (one parked there after a failed flash usually still holds NekoVR's app, and a replug brings it back).
+  (one parked there after a failed flash usually still holds NekoVR's app, and a replug brings it back:
+  nekovr.md 14:14; one still in its bootloader after a replug has no app left: 14:22, image type 255). A
+  muted line under the all-buttons says so when a receiver has one: replug, then use that radio's own Restore.
   `1A86:8091` is also the generic CH334 hub, so only Index-build Doorman dongles count behind it, and a hub
   (either id) counts as a receiver only with at least 3 radios behind it (a headset has at most 2).
 * **Job** (`FlashNekoVrRadios`): one radio at a time through `FlashIndexRadio`, each verified by its hub

@@ -13,7 +13,7 @@ msgstr "Evet"
 #: apps/doorman-dongle-manager/ui.cpp:130
 #: apps/openhouse-installer/ui.cpp:1203
 #: apps/openhouse-installer/ui.cpp:2320
-#: apps/openhouse-installer/ui.cpp:2516
+#: apps/openhouse-installer/ui.cpp:2522
 msgid "Cancel"
 msgstr "Vazgeç"
 
@@ -26,7 +26,7 @@ msgstr "Boş"
 
 #: apps/doorman-dongle-manager/ui.cpp:387
 #: apps/openhouse-installer/ui.cpp:702
-#: apps/openhouse-installer/ui.cpp:3004
+#: apps/openhouse-installer/ui.cpp:3008
 #: apps/openhouse-updater/ui.cpp:207
 msgid "Doorman Dongle"
 msgstr "Doorman Dongle"
@@ -53,13 +53,13 @@ msgstr "Hakkında"
 
 #: apps/doorman-dongle-manager/ui.cpp:692
 #: apps/doorman-dongle-manager/ui.cpp:891
-#: apps/openhouse-installer/ui.cpp:2946
+#: apps/openhouse-installer/ui.cpp:2950
 msgid "Slot"
 msgstr "Slot"
 
 #: apps/doorman-dongle-manager/ui.cpp:693
 #: apps/doorman-dongle-manager/ui.cpp:893
-#: apps/openhouse-installer/ui.cpp:2947
+#: apps/openhouse-installer/ui.cpp:2951
 #: apps/openhouse-overlay/ui.cpp:598
 msgid "Device"
 msgstr "Cihaz"
@@ -97,8 +97,8 @@ msgstr "Kapalı"
 
 #: apps/doorman-dongle-manager/ui.cpp:767
 #: apps/doorman-dongle-manager/ui.cpp:2801
-#: apps/openhouse-installer/ui.cpp:2944
-#: apps/openhouse-installer/ui.cpp:2968
+#: apps/openhouse-installer/ui.cpp:2948
+#: apps/openhouse-installer/ui.cpp:2972
 #, c-format
 msgid "Slot %d"
 msgstr "Slot %d"
@@ -170,8 +170,8 @@ msgstr "%s olmadı: %s"
 
 #: apps/doorman-dongle-manager/ui.cpp:3408
 #: apps/openhouse-installer/ui.cpp:1686
-#: apps/openhouse-installer/ui.cpp:2944
-#: apps/openhouse-installer/ui.cpp:3004
+#: apps/openhouse-installer/ui.cpp:2948
+#: apps/openhouse-installer/ui.cpp:3008
 msgid "Dongle"
 msgstr "Dongle"
 
@@ -202,9 +202,9 @@ msgid "Update available"
 msgstr "Güncelleme var"
 
 #: apps/openhouse-installer/ui.cpp:1316
-#: apps/openhouse-installer/ui.cpp:2842
-#: apps/openhouse-installer/ui.cpp:2990
-#: apps/openhouse-installer/ui.cpp:3003
+#: apps/openhouse-installer/ui.cpp:2848
+#: apps/openhouse-installer/ui.cpp:2994
+#: apps/openhouse-installer/ui.cpp:3007
 msgid "Up to date"
 msgstr "Güncel"
 
@@ -245,53 +245,53 @@ msgstr "Kablosuz"
 msgid "Kuroshin"
 msgstr "Kuroshin"
 
-#: apps/openhouse-installer/ui.cpp:2768
+#: apps/openhouse-installer/ui.cpp:2774
 #: apps/openhouse-updater/ui.cpp:522
 msgid "Select the dongle"
 msgstr "Dongle'ı seç"
 
-#: apps/openhouse-installer/ui.cpp:2785
+#: apps/openhouse-installer/ui.cpp:2791
 #: apps/openhouse-updater/ui.cpp:490
 msgid "No Doorman Dongles plugged in"
 msgstr "Takılı Doorman Dongle yok"
 
-#: apps/openhouse-installer/ui.cpp:2785
+#: apps/openhouse-installer/ui.cpp:2791
 #: apps/openhouse-updater/ui.cpp:490
 msgid "Looking for dongles..."
 msgstr "Dongle aranıyor..."
 
-#: apps/openhouse-installer/ui.cpp:2829
-#: apps/openhouse-installer/ui.cpp:2844
-#: apps/openhouse-installer/ui.cpp:2885
+#: apps/openhouse-installer/ui.cpp:2835
+#: apps/openhouse-installer/ui.cpp:2850
+#: apps/openhouse-installer/ui.cpp:2889
 #: apps/openhouse-updater/ui.cpp:628
 msgid "Updating"
 msgstr "Güncelleniyor"
 
-#: apps/openhouse-installer/ui.cpp:2867
-#: apps/openhouse-installer/ui.cpp:2890
-#: apps/openhouse-installer/ui.cpp:2897
+#: apps/openhouse-installer/ui.cpp:2871
+#: apps/openhouse-installer/ui.cpp:2894
+#: apps/openhouse-installer/ui.cpp:2901
 #: apps/openhouse-updater/ui.cpp:632
 msgid "Updated"
 msgstr "Güncellendi"
 
-#: apps/openhouse-installer/ui.cpp:2948
+#: apps/openhouse-installer/ui.cpp:2952
 #: apps/openhouse-overlay/ui.cpp:600
 #: apps/openhouse-overlay/ui.cpp:728
 msgid "State"
 msgstr "Durum"
 
-#: apps/openhouse-installer/ui.cpp:2971
+#: apps/openhouse-installer/ui.cpp:2975
 #: apps/openhouse-updater/ui.cpp:237
 msgid "Paired device"
 msgstr "Eşleşmiş cihaz"
 
-#: apps/openhouse-installer/ui.cpp:2981
+#: apps/openhouse-installer/ui.cpp:2985
 #: apps/openhouse-updater/ui.cpp:636
 msgid "Off, up to date"
 msgstr "Kapalı, güncel"
 
-#: apps/openhouse-installer/ui.cpp:3046
-#: apps/openhouse-installer/ui.cpp:3049
+#: apps/openhouse-installer/ui.cpp:3050
+#: apps/openhouse-installer/ui.cpp:3053
 #: apps/openhouse-updater/ui.cpp:498
 #: apps/openhouse-updater/ui.cpp:501
 msgid "Devices off"
