@@ -108,6 +108,9 @@ struct DoormanDongleInfo {
   bool NordicDfu() const { const auto* b = Board(); return b && std::strcmp(b->bootloader, "nordic_dfu") == 0; }
   bool Banked() const { return bank != 0; }   // updates itself over USB, no bootloader
   bool IndexRadio() const { const auto* b = Board(); return b && b->indexRadio; }
+  bool NekoRadio() const { const auto* b = Board(); return b && b->nekoRadio; }
+  // Either single-image (valve-serial) radio build: flashed and restored the same way (through Valve's bootloader).
+  bool SingleImageRadio() const { return IndexRadio() || NekoRadio(); }
 };
 std::vector<DoormanDongleInfo> FindDoormanDongles();
 bool RebootToBootloader(const DoormanDongleInfo& d);  // its UF2 drive appears (Nordic DFU boards: its serial port)

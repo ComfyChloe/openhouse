@@ -675,6 +675,12 @@ fs::path IndexImage() {
     if (b.indexRadio) return Extracted(b, "image.bin");
   return {};
 }
+// The NekoVR receiver radio's Doorman image (its own product string, so it reads as NekoVR, not Valve Index).
+fs::path NekoImage() {
+  for (const auto& b : lh::doorman_boards::kBoards)
+    if (b.nekoRadio) return Extracted(b, "image.bin");
+  return {};
+}
 
 // A device's radio is ours but not the packaged one.
 bool RadioNeedsUpdate(const DongleSlot& s) {
@@ -755,6 +761,11 @@ bool VerifyFlashedDongle(Job& job, const std::string& expectedSerial, const lh::
 }
 
 uint16_t IndexRadioVersion() { return lh::dongle_firmware::Version(DongleFolder(), *lh::doorman_boards::Find(4, false)); }
+uint16_t NekoVersion() {
+  for (const auto& b : lh::doorman_boards::kBoards)
+    if (b.nekoRadio) return lh::dongle_firmware::Version(DongleFolder(), b);
+  return 0;
+}
 
 // Where a NekoVR receiver's radios are, from the Index page.
 const char* NekoVrPageHint(bool restoreOnly) {
@@ -826,9 +837,9 @@ std::string NekoVrBootloader(const NekoVrRadio& r, std::string* error) {
 // Flashes Doorman on (restore: Valve's Index firmware) NekoVR radios one at a time, each checked by its hub port.
 // Stops at the first that fails.
 bool FlashNekoVrRadios(Job& j, const std::vector<NekoVrRadio>& radios, bool restore, const std::string& steamvr) {
-  const std::string package = IndexRadioPackage(steamvr);
-  const fs::path image = IndexImage();
-  const uint16_t version = IndexRadioVersion();
+  const std::string package = IndexRadioPackage(steamvr);   // restore: Valve's stock Index firmware
+  const fs::path image = NekoImage();                       // flash: the NekoVR Doorman build (reads as "NekoVR")
+  const uint16_t version = NekoVersion();
   if (!restore && !version) { j.Fail(TR("couldn't read the firmware version from the selected board package")); return false; }
   j.Log("Firmware: " + (restore ? "stock, from " + package.substr(package.find_last_of("/\\") + 1) : Utf8(image.filename())));
   const float n = float(radios.size());
@@ -1956,7 +1967,7 @@ void Ui::WatchDongles(int board) {
 // Watches for NekoVR receivers' radios: the NekoVR page.
 void Ui::WatchNekoVr() {
   dongleStep_ = DongleStep::Neko;
-  nekoVersion_ = IndexRadioVersion();
+  nekoVersion_ = NekoVersion();
   dongleSeen_.Start([] {
     DongleSeen s;
     s.neko = FindNekoVrRadios();
@@ -2081,6 +2092,7 @@ void Ui::DonglePage() {
       std::vector<Row> rows;
       for (const auto& b : lh::doorman_boards::kBoards) {
         if (!lh::doorman_boards::Other(b)) continue;
+        if (b.indexRadio || b.nekoRadio) continue;   // the Index and NekoVR radios flash from their own menu entries
         if ((b.slimevrBoard[0] != '\0') != slime) continue;
         const char* layout = b.softdevice ? "sd" : "std";   // (the chip has its own column)
         auto it = std::find_if(rows.begin(), rows.end(), [&](const Row& r) {
@@ -2464,8 +2476,22 @@ void Ui::DonglePage() {
         back();
         return;
       }
-      const std::vector<NekoVrRadio> radios = dongleSeen_.Value().neko;
+      const std::vector<NekoVrRadio> radios = dongleSeen_.Value().neko;   // all of the receiver's radios, sorted by hub, then hub port
       if (radios.empty()) ImGui::TextColored(kMuted, "%s", TR("Waiting for the receiver..."));
+      // Flash at most 4 radios per receiver, and on a larger receiver (7 radios) the 4 spread furthest apart on the
+      // hub, so the ones in use sit as far from each other as possible (less interference). The rest get no Flash
+      // button, so a whole receiver can't be flashed by accident. Restore still reaches every Doorman radio, so any
+      // flashed one can always be put back. Keyed by hub port, which stays with the physical radio.
+      std::set<std::pair<std::string, int>> flashable;
+      for (size_t i = 0; i < radios.size();) {
+        size_t end = i;
+        while (end < radios.size() && radios[end].hub == radios[i].hub) ++end;
+        const long n = long(end - i);
+        if (n <= 4) for (long k = long(i); k < long(end); ++k) flashable.insert({radios[size_t(k)].hub, radios[size_t(k)].port});
+        else for (int k = 0; k < 4; ++k) { const auto& r = radios[i + size_t((k * (n - 1) + 1) / 3)]; flashable.insert({r.hub, r.port}); }
+        i = end;
+      }
+      const auto canFlash = [&](const NekoVrRadio& r) { return flashable.count({r.hub, r.port}) > 0; };
       const uint16_t version = nekoVersion_;
       // What Flash skips: a radio already on this Doorman (and everything when the package's version can't be read).
       // What Restore takes: Doorman and bootloader radios (Valve's firmware is already on the others, or NekoVR's, which
@@ -2504,13 +2530,14 @@ void Ui::DonglePage() {
                                                             "%d radios not answering: close SteamVR and the dongle manager", busy), busy).c_str());
         for (const auto& r : board) {
           if (r.state == NekoVrRadio::State::Busy) continue;
+          if (!canFlash(r) && !wanted(r, true)) continue;   // not one of the 4 to flash, and nothing to restore: hidden
           ImGui::PushID(r.port);
           ImGui::AlignTextToFramePadding();
           ImGui::TextUnformatted(lh::i18n::Fmt(TR("Radio %d"), r.port).c_str());
           ImGui::SameLine(nameW + fs);
           ImGui::TextUnformatted(NekoVrState(r).c_str());
           ImGui::SameLine(nameW + stateW + fs * 2);
-          if (!indexRestoreOnly_ && wanted(r, false)) {
+          if (!indexRestoreOnly_ && canFlash(r) && wanted(r, false)) {
             if (ImGui::Button(TR("Flash"))) ask({r}, false);
             ImGui::SameLine();
           }
@@ -2525,7 +2552,7 @@ void Ui::DonglePage() {
           if (!restore && indexRestoreOnly_) continue;
           std::vector<NekoVrRadio> pick;
           for (const auto& r : board)   // Restore all leaves bootloader radios out: most still hold NekoVR's app
-            if (wanted(r, restore) && !(restore && r.state == NekoVrRadio::State::Bootloader)) pick.push_back(r);
+            if (wanted(r, restore) && !(restore && r.state == NekoVrRadio::State::Bootloader) && (restore || canFlash(r))) pick.push_back(r);
           ImGui::BeginDisabled(pick.empty() || busy > 0);
           if (BigButton(restore ? TR("Restore all") : TR("Flash all"), fs * 12)) ask(pick, restore);
           ImGui::EndDisabled();
@@ -2890,10 +2917,10 @@ void Ui::StartDongleUpdate(const std::vector<DongleSlot>& slots) {
     }
     // Then the dongle.
     if (packaged && dongle.firmware == packaged) { set(-1, 2, TR("Up to date")); remember(); return true; }
-    if (dongle.IndexRadio()) {   // through Valve's bootloader, with SteamVR's package as the reference
+    if (dongle.SingleImageRadio()) {   // Index or NekoVR: through Valve's bootloader, with SteamVR's package as the reference
       set(-1, 1, TR("Updating"));
       std::string error;
-      const fs::path image = IndexImage();
+      const fs::path image = dongle.NekoRadio() ? NekoImage() : IndexImage();
       const std::string package = IndexRadioPackage(Utf8(steamvr_.root));
       // Asked first: a radio that fails is gone from USB. Behind a WCH hub it's flashed by its hub port
       // (DoormanBootloader); its failure points to the NekoVR page only for a radio the page lists.
@@ -3062,7 +3089,7 @@ void Ui::DongleUpdatePage() {
   if (job_.Running()) return;
 
   if (!RuntimesClosed()) { Back(Page::DongleUpdatePick); return; }
-  if (!updateDongle_.Banked() && !updateDongle_.IndexRadio()) {
+  if (!updateDongle_.Banked() && !updateDongle_.SingleImageRadio()) {
     ImGui::TextColored(kWarn, TR("This dongle's firmware is too old to update here: use Install or Update Firmware > Doorman"));
     Back(Page::DongleUpdatePick);
     return;

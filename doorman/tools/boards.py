@@ -55,7 +55,7 @@ def load():
             sys.exit(f'boards: {p.name}: no "layout": it follows from "softdevice"')
         b.setdefault('softdevice', False)
         # the flash layout built (banks.h, ld/): the Index radio's single image, the nRF52833's own, sd or std
-        if b['kind'] == 'index_radio': b['flash'] = 'idx'
+        if b['kind'] in ('index_radio', 'nekovr_radio'): b['flash'] = 'idx'
         elif b['soc'] == 'nrf52833': b['flash'] = '833_sd' if b['softdevice'] else '833_uf2'
         else: b['flash'] = 'sd' if b['softdevice'] else 'std'
 
@@ -102,7 +102,7 @@ def header(b):
         f'#define BANK_LAYOUT_SD {int(b["flash"] == "sd")}',
         f'#define BANK_LAYOUT_833_UF2 {int(b["flash"] == "833_uf2")}',
         f'#define BANK_LAYOUT_833_SD {int(b["flash"] == "833_sd")}',
-        f'#define BOARD_IDX {int(b["kind"] == "index_radio")}',
+        f'#define BOARD_IDX {int(b["flash"] == "idx")}',
         f'#define BOARD_NORDIC_DFU {int(b["bootloader"] != "uf2")}',
         f'#define BOARD_PAIR_PAGE {b["pair_page"]}u',
         f'#define GPREGRET_UF2_DFU 0x{uf2:02X}',
@@ -140,7 +140,8 @@ def mk(boards):
     out = ['# made by doorman/tools/boards.py from doorman/boards/*.json. Don\'t edit.',
            'VARIANTS = ' + ' '.join(b['name'] for b in boards if b['kind'] == 'dongle'),
            'CHECKS = ' + ' '.join(b['name'] for b in boards if b['kind'] == 'check'),
-           'BANKED = ' + ' '.join(banked)]
+           'BANKED = ' + ' '.join(banked),
+           'IDX_BOARDS = ' + ' '.join(b['name'] for b in boards if b['flash'] == 'idx')]
     for b in boards:
         out += [f'soc_{b["name"]} = {b["soc"]}', f'layout_{b["name"]} = {b["flash"]}',
                 f'bootloader_{b["name"]} = {b["bootloader"]}', f'family_{b["name"]} = {UF2_FAMILY[b["soc"]]}']
@@ -154,10 +155,11 @@ def cstr(s):
 def cpp(boards):
     rows = []
     for b in sorted((b for b in boards if b['kind'] != 'check'), key=lambda b: (b['id'], b['softdevice'], b['name'])):
-        rows.append('  {%s, %d, %s, %s, %s, %s, %s, %s, %s, %s},' % (
+        rows.append('  {%s, %d, %s, %s, %s, %s, %s, %s, %s, %s, %s},' % (
             cstr(b['name']), b['id'], 'true' if b['softdevice'] else 'false', cstr(b['display']), cstr(b.get('note', '')),
             cstr(b['soc']), cstr(b['bootloader']),
-            'true' if b['kind'] == 'index_radio' else 'false', 'true' if b.get('dfu_by_pads') else 'false',
+            'true' if b['kind'] == 'index_radio' else 'false', 'true' if b['kind'] == 'nekovr_radio' else 'false',
+            'true' if b.get('dfu_by_pads') else 'false',
             cstr(b.get('slimevr_board', ''))))
     return f'''// Doorman dongle boards, made by doorman/tools/boards.py from doorman/boards/*.json. Don't edit:
 // change the board files and run `python3 doorman/tools/boards.py cpp src/common/doorman_boards.hpp`.
@@ -178,6 +180,7 @@ struct Board {{
   const char* soc;         // "nrf52840" or "nrf52833"
   const char* bootloader;  // "uf2", "nordic_dfu" or "valve_serial"
   bool indexRadio;
+  bool nekoRadio;            // a NekoVR receiver's radio build (same flash as the Index, its own product string)
   bool dfuByPads;
   const char* slimevrBoard;  // optional CONFIG_BOARD name from SlimeVR nRF Receiver `info`
 }};
@@ -282,7 +285,7 @@ def make_zip(b, build, out):
     build = pathlib.Path(build)
     stem = f'doorman_dongle_{b["name"]}'
     files = {}
-    if b['kind'] == 'index_radio':
+    if b['flash'] == 'idx':   # single-image radios (the Index and NekoVR builds): no banks
         files['image.bin'] = build / f'{stem}.bin'
     else:
         files[install_entry(b)] = build / (f'{stem}.uf2' if b['bootloader'] == 'uf2' else f'{stem}.hex')

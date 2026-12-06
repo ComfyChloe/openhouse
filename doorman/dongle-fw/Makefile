@@ -40,7 +40,7 @@ chip_flags = -D$(device_$(call soc,$(1)))
 board_flags = -include build/board_$(1).h
 
 all: $(foreach v,$(VARIANTS),build/doorman_dongle_$(v).hex build/doorman_dongle_$(v)_a.bin build/doorman_dongle_$(v)_b.bin) \
-  $(foreach v,$(VARIANTS),$(if $(filter uf2,$(bootloader_$(v))),build/doorman_dongle_$(v).uf2)) build/doorman_dongle_idx.bin \
+  $(foreach v,$(VARIANTS),$(if $(filter uf2,$(bootloader_$(v))),build/doorman_dongle_$(v).uf2)) $(foreach v,$(IDX_BOARDS),build/doorman_dongle_$(v).bin) \
   zips
 
 define variant
@@ -65,8 +65,8 @@ build/zips/%.zip: ../boards/%.json ../tools/boards.py ../common/doorman_versions
 	@mkdir -p build/zips
 	python3 ../tools/boards.py zip $* build $@
 $(foreach v,$(VARIANTS),$(eval build/zips/$(v).zip: build/doorman_dongle_$(v).hex build/doorman_dongle_$(v)_a.bin build/doorman_dongle_$(v)_b.bin $(if $(filter uf2,$(bootloader_$(v))),build/doorman_dongle_$(v).uf2)))
-build/zips/idx.zip: build/doorman_dongle_idx.bin
-zips: $(foreach v,$(VARIANTS),build/zips/$(v).zip) build/zips/idx.zip
+$(foreach v,$(IDX_BOARDS),$(eval build/zips/$(v).zip: build/doorman_dongle_$(v).bin))
+zips: $(foreach v,$(VARIANTS),build/zips/$(v).zip) $(foreach v,$(IDX_BOARDS),build/zips/$(v).zip)
 
 # The nRF52833 builds (the generic boards): both banks and the install image.
 check-nrf52833: build/zips/generic833.zip build/zips/generic833_dfu.zip
@@ -82,6 +82,17 @@ build/doorman_dongle_idx.bin: build/doorman_dongle_idx.elf
 	$(OBJCOPY) -O binary $< $@
 	truncate -s %4 $@
 idx: build/doorman_dongle_idx.bin
+
+# NekoVR receiver radio: the same single-image layout as the Index radio (ld/app_idx.ld), with its own product string.
+build/doorman_dongle_nekovr.elf: Makefile build/board_nekovr.h $(call sources,nrf52840) $(call startup,nekovr) src/*.h ../common/*.h $(NRFX)/mdk/nrf_common.ld ld/app_idx.ld
+	@mkdir -p build
+	$(CC) $(CFLAGS) $(call chip_flags,nekovr) $(call board_flags,nekovr) $(call sources,nrf52840) $(call startup,nekovr) \
+	  $(LDFLAGS) -Tld/app_idx.ld -Wl,-Map=build/doorman_dongle_nekovr.map -o $@
+	arm-none-eabi-size $@
+build/doorman_dongle_nekovr.bin: build/doorman_dongle_nekovr.elf
+	$(OBJCOPY) -O binary $< $@
+	truncate -s %4 $@
+nekovr: build/doorman_dongle_nekovr.bin
 
 # a bank image as raw bytes from its first address, padded to whole words
 build/%_a.bin: build/%_a.elf
@@ -107,4 +118,4 @@ build/%.uf2: build/%.hex
 clean:
 	rm -rf build
 .SECONDARY:
-.PHONY: all clean check-nrf52833 idx zips
+.PHONY: all clean check-nrf52833 idx nekovr zips
