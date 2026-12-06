@@ -1117,6 +1117,65 @@ static void repeater_main(uint8_t pinned, uint8_t present, int slots)
   run_radio_clock = 1; radio_step = repeater_air;
 }
 
+static uint32_t follower_beacon, follower_beacon_interval;
+
+static void follower_recovery_air(void)
+{
+  const uint32_t now = stub_timer3.CC[0];
+  ms_ticks = now / 1000u;
+  if (stub_radio.TASKS_DISABLE) air_sibling_rx = 0;
+  if (now == follower_beacon + TX_ADDR_US + 4u * (3u + DML_JOIN_LEN_S) + 1u) {
+    follower_beacon += follower_beacon_interval;
+    air_sibling_tx = follower_beacon;
+  }
+  repeater_air();
+}
+
+static void test_follower_restart_resume(uint8_t from, uint8_t to)
+{
+  repeater_main(0, 0, 3);
+  const uint32_t root = 1, reserve = 864u;
+  const uint32_t old_period = 3u * 8u * from + reserve + 700u;
+  const uint32_t new_period = 3u * 8u * to + reserve + 700u;
+  const uint32_t last_beacon = t_c - 700u;
+  uint8_t *join = air_sibling + 1;
+  memset(air_sibling, 0, sizeof air_sibling);
+  air_sibling[0] = DML_JOIN_LEN_S;
+  join[0] = DML_JOIN;
+  memcpy(join + 1, &root, sizeof root);
+  join[30] = DML_SYNC_F_LEAD;
+  join[31] = from; join[32] = 3; join[35] = reserve / 8u;
+
+  net_base = 2; sy_disc_ms = ms_ticks; sy_behind = sy_lost = 0;
+  sy_heard(join, DML_JOIN_LEN_S, last_beacon + TX_ADDR_US);
+  t_c -= old_period; cycle_len = old_period;
+  join[31] = to;
+  /* Drop the announcing JOIN on the old grid. Subsequent JOINs use the new grid. */
+  follower_beacon_interval = SYNC_EVERY * new_period;
+  follower_beacon = last_beacon + SYNC_EVERY * old_period + follower_beacon_interval;
+  air_sibling_tx = follower_beacon;
+  radio_step = follower_recovery_air;
+  const uint32_t start_ms = ms_ticks;
+  uint32_t previous_poll = 0, max_gap = 0;
+  for (unsigned i = 0; ms_ticks - start_ms < 700u; i++) {
+    link_poll();
+    uint32_t gap = air_launch - previous_poll;
+    if (previous_poll && gap > max_gap) max_gap = gap;
+    previous_poll = air_launch;
+    if (sl[0].polls != i + 1u || sl[2].polls != i + 1u) {
+      CHECK(0, "follower stops polling during cycle %u", i);
+      break;
+    }
+  }
+  CHECK(sy_mode == SY_FOLLOW && !sy_lost && sy_period() == new_period,
+        "follower keeps sync and adopts the changed tuple");
+  CHECK(!sy_behind && sy_disc_ms == start_ms && max_gap < 2u * new_period,
+        "changed slot %u -> %u us: no discovery or grid restart, longest POLL gap %u us, restarts %u",
+        from * 8u, to * 8u, max_gap, sy_behind);
+  printf("  changed slot %u -> %u us: longest POLL gap %u us, restarts %u, sync losses %u\n",
+         from * 8u, to * 8u, max_gap, sy_behind, sy_lost);
+}
+
 /* A follower's JOIN gives the group six-slot test a 5.788 ms zero-reserve grid. */
 static void repeater_peer(uint32_t base, uint8_t r8)
 {
@@ -1465,6 +1524,8 @@ int main(void)
   test_repeater_late_command();
   test_repeater_cold_command();
   test_repeater_restart();
+  test_follower_restart_resume(91, 97);
+  test_follower_restart_resume(97, 91);
   radio_step = NULL; run_radio_clock = 0;
   printf("hop_test: %d checks, %d failed\n", checks, fails);
   return fails != 0;

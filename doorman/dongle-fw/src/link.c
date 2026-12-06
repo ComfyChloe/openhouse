@@ -1046,6 +1046,7 @@ static int auto_may_listen(int n)
 #define SAT_PROBE_US  1152u
 #define SYNC_EVERY       8u
 #define SYNC_DISCOVER_MS 5000u
+#define SYNC_RECOVER_MISSES 2u
 #define SYNC_RETRY_MS     500u
 #define SYNC_LISTEN_US   22000u
 #define SYNC_RX_GUARD_US   1000u                 /* radio ramp, JOIN airtime and transmit lag */
@@ -1084,7 +1085,7 @@ static int sy_probe(void)
   return 1;
 }
 
-enum { SY_RX_NONE, SY_RX_SYNC, SY_RX_SIBLING };
+enum { SY_RX_NONE, SY_RX_SYNC, SY_RX_SIBLING, SY_RX_RECOVER };
 static void sy_schedule(int *beacon, int *listen)
 {
   const unsigned own = 2u * sy_rank;
@@ -1097,6 +1098,7 @@ static void sy_schedule(int *beacon, int *listen)
 
 /* A JOIN heard from another dongle (p: its frame, n its length, ta: its address time). */
 static GRP_M uint32_t sy_root_heard;
+static GRP_M uint8_t sy_root_misses;
 static uint32_t sy_hits0(void) { return sy_root_heard; }
 static void sy_heard(const uint8_t *p, int n, uint32_t ta)
 {
@@ -1117,6 +1119,7 @@ static void sy_heard(const uint8_t *p, int n, uint32_t ta)
   if ((p[30] & DML_SYNC_F_LEAD) && nb < net_base && (sy_mode != SY_FOLLOW || nb == sy_root || nb < sy_root) && p[31] && p[32]) {
     if (nb != sy_root) sy_hits = 0;
     sy_root_heard++;
+    sy_root_misses = 0;
     sy_root = nb; sy_root_ms = ms_ticks;
     sy_slot8 = p[31]; sy_n = p[32]; sy_r8 = p[35];
     sy_anchor = ta - TX_ADDR_US - p[33] + 700u;
@@ -1163,9 +1166,17 @@ static void sy_window(int beacon, int listen)
   else if (listen) {
     const uint32_t h = sy_hits0();
     sy_sibling_rx = listen == SY_RX_SIBLING;
-    wait_until(sy_tail - 200u); sy_listen(sy_tail + 600u, 0, 0);
+    wait_until(sy_tail - 200u);
+    const uint32_t end = sy_tail + 600u;
+    /* Leave room to receive a full JOIN when a POLL or NEED ran late. */
+    if (listen != SY_RX_RECOVER || (int32_t)(end - us_now()) >= 300)
+      sy_listen(end, 0, listen == SY_RX_RECOVER);
     sy_sibling_rx = 0;
-    if (listen == SY_RX_SYNC) { sy_win++; if (sy_hits0() != h) sy_win_ok++; }
+    if (listen == SY_RX_SYNC) {
+      sy_win++;
+      if (sy_hits0() != h) sy_win_ok++;
+      else if (sy_mode == SY_FOLLOW && sy_root_misses < SYNC_RECOVER_MISSES) sy_root_misses++;
+    }
   }
 }
 static int sy_discover_due(int n)
@@ -2487,7 +2498,14 @@ void link_poll(void)
     sy_err = m; sy_hits++;
   }
   int sy_rx = SY_RX_NONE;
-  if (sync) sy_schedule(&join, &sy_rx);
+  if (sync) {
+    sy_schedule(&join, &sy_rx);
+    /* After two missed leader JOINs, listen in spare tails on the current grid.
+       A changed period can move the beacon past the normal count-0 window.
+       Keep our own JOIN and sibling turns, and the timed discovery fallback. */
+    if (n && !join && sy_rx == SY_RX_NONE && sy_mode == SY_FOLLOW && sy_root_misses == SYNC_RECOVER_MISSES)
+      sy_rx = SY_RX_RECOVER;
+  }
   if (!hw || !n) wait_until(t_c);                           /* mode 3: the compare starts the first POLL */
   if (hx_usb_cost > 40) hx_usb_cost -= (hx_usb_cost - 40 + 15) / 16;   /* decays back toward 40 us */
   hop_cycle_start();
