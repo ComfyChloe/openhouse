@@ -1152,11 +1152,11 @@ msgstr "Выйти"
 
 #: apps/openhouse-overlay/views.cpp:409
 msgid "Top"
-msgstr ""
+msgstr "Сверху"
 
 #: apps/openhouse-overlay/views.cpp:411
 msgid "Side"
-msgstr ""
+msgstr "Сбоку"
 
 #: apps/openhouse-overlay/views.cpp:414
 msgid "Drag: orbit   Right-drag: pan   Scroll: zoom   Double-click: fit   (1 m grid)"
@@ -1164,4 +1164,4 @@ msgstr "ЛКМ: вращать   ПКМ: сдвигать   Колесо: мас
 
 #: apps/openhouse-overlay/views.cpp:415
 msgid "Floor estimated: calibrate the floor for accurate coverage"
-msgstr ""
+msgstr "Пол оценочный: откалибруйте пол для точного покрытия"

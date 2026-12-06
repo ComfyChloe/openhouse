@@ -1727,7 +1727,7 @@ void Ui::DeviceTypePage() {
 void Ui::DoormanMenu() {
   Title(TR("Doorman Firmware"));
   ImGui::Dummy(ImVec2(0, ImGui::GetFontSize() * 0.5f));
-  Warning(TR("Warning"), TR("You need to flash both your dongles and your devices! If you do not flash your devices after "
+  Warning(TR("Warning"), TR("You need to flash both your devices and your dongles! If you do not flash your devices after "
                             "flashing your dongles, THEY WILL NOT PAIR."));
   ImGui::Dummy(ImVec2(0, ImGui::GetFontSize() * 0.8f));
   Prompt(TR("What do you want to flash?"));

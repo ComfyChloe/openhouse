@@ -1151,11 +1151,11 @@ msgstr "Çık"
 
 #: apps/openhouse-overlay/views.cpp:409
 msgid "Top"
-msgstr ""
+msgstr "Üst"
 
 #: apps/openhouse-overlay/views.cpp:411
 msgid "Side"
-msgstr ""
+msgstr "Yan"
 
 #: apps/openhouse-overlay/views.cpp:414
 msgid "Drag: orbit   Right-drag: pan   Scroll: zoom   Double-click: fit   (1 m grid)"
@@ -1163,4 +1163,4 @@ msgstr "Sürükle: döndür   Sağ sürükle: kaydır   Tekerlek: yakınlaştır
 
 #: apps/openhouse-overlay/views.cpp:415
 msgid "Floor estimated: calibrate the floor for accurate coverage"
-msgstr ""
+msgstr "Zemin tahmini: doğru kapsama için zemini kalibre et"

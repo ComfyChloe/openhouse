@@ -1160,11 +1160,11 @@ msgstr "종료"
 
 #: apps/openhouse-overlay/views.cpp:409
 msgid "Top"
-msgstr ""
+msgstr "위"
 
 #: apps/openhouse-overlay/views.cpp:411
 msgid "Side"
-msgstr ""
+msgstr "옆"
 
 #: apps/openhouse-overlay/views.cpp:414
 msgid "Drag: orbit   Right-drag: pan   Scroll: zoom   Double-click: fit   (1 m grid)"
@@ -1172,4 +1172,4 @@ msgstr "드래그: 회전   오른쪽 드래그: 이동   스크롤: 확대/축�
 
 #: apps/openhouse-overlay/views.cpp:415
 msgid "Floor estimated: calibrate the floor for accurate coverage"
-msgstr ""
+msgstr "바닥 추정값: 정확한 범위를 위해 바닥을 보정하세요"

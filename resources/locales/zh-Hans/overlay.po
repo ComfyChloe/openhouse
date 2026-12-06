@@ -1152,11 +1152,11 @@ msgstr "退出"
 
 #: apps/openhouse-overlay/views.cpp:409
 msgid "Top"
-msgstr ""
+msgstr "顶部"
 
 #: apps/openhouse-overlay/views.cpp:411
 msgid "Side"
-msgstr ""
+msgstr "侧面"
 
 #: apps/openhouse-overlay/views.cpp:414
 msgid "Drag: orbit   Right-drag: pan   Scroll: zoom   Double-click: fit   (1 m grid)"
@@ -1164,4 +1164,4 @@ msgstr "拖动：环绕   右键拖动：平移   滚轮：缩放   双击：适
 
 #: apps/openhouse-overlay/views.cpp:415
 msgid "Floor estimated: calibrate the floor for accurate coverage"
-msgstr ""
+msgstr "地面为估算值：校准地面以获得准确的覆盖范围"

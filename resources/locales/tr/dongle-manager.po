@@ -120,12 +120,12 @@ msgstr "zayıf"
 #: apps/doorman-dongle-manager/ui.cpp:199
 #, c-format
 msgid "%u h %02u min"
-msgstr ""
+msgstr "%u sa %02u dk"
 
 #: apps/doorman-dongle-manager/ui.cpp:200
 #, c-format
 msgid "%u min %02u s"
-msgstr ""
+msgstr "%u dk %02u sn"
 
 #: apps/doorman-dongle-manager/ui.cpp:313
 msgid "Unknown device"
@@ -306,17 +306,17 @@ msgstr "Cevaplar %d B"
 #: apps/doorman-dongle-manager/ui.cpp:673
 #, c-format
 msgid " (large, normally %d)"
-msgstr ""
+msgstr " (büyük, normalde %d)"
 
 #: apps/doorman-dongle-manager/ui.cpp:674
 #, c-format
 msgid "  |  cycle %.1f ms"
-msgstr ""
+msgstr "  |  döngü %.1f ms"
 
 #: apps/doorman-dongle-manager/ui.cpp:675
 #, c-format
 msgid "  |  saturation %d %%"
-msgstr ""
+msgstr "  |  doluluk %%%d"
 
 #: apps/doorman-dongle-manager/ui.cpp:686
 msgid "Link full: move some devices to a second dongle"
@@ -364,11 +364,11 @@ msgstr "sürücüden"
 
 #: apps/doorman-dongle-manager/ui.cpp:793
 msgid "from firmware"
-msgstr ""
+msgstr "firmware'den"
 
 #: apps/doorman-dongle-manager/ui.cpp:794
 msgid "from config"
-msgstr ""
+msgstr "ayarlardan"
 
 #: apps/doorman-dongle-manager/ui.cpp:801
 #, c-format
@@ -573,19 +573,19 @@ msgstr "settings.json kaydedilemedi: %s"
 
 #: apps/doorman-dongle-manager/ui.cpp:1049
 msgid "Clean"
-msgstr ""
+msgstr "Temiz"
 
 #: apps/doorman-dongle-manager/ui.cpp:1049
 msgid "Fair"
-msgstr ""
+msgstr "İdare eder"
 
 #: apps/doorman-dongle-manager/ui.cpp:1050
 msgid "Busy"
-msgstr ""
+msgstr "Yoğun"
 
 #: apps/doorman-dongle-manager/ui.cpp:1050
 msgid "Crowded"
-msgstr ""
+msgstr "Kalabalık"
 
 #: apps/doorman-dongle-manager/ui.cpp:1055
 #, c-format
@@ -648,11 +648,11 @@ msgstr "Firmware 0x%04X kanal kısıtlayamıyor, güncelle"
 
 #: apps/doorman-dongle-manager/ui.cpp:1168
 msgid "blk"
-msgstr ""
+msgstr "eng"
 
 #: apps/doorman-dongle-manager/ui.cpp:1169
 msgid "out"
-msgstr ""
+msgstr "dış"
 
 #: apps/doorman-dongle-manager/ui.cpp:1170
 #: apps/doorman-dongle-manager/ui.cpp:1171
@@ -921,7 +921,7 @@ msgstr "ort. %%%.1f, tepe %%%d"
 #: apps/doorman-dongle-manager/ui.cpp:1441
 #, c-format
 msgid "%ux (%u s)"
-msgstr ""
+msgstr "%ux (%u sn)"
 
 #: apps/doorman-dongle-manager/ui.cpp:1442
 #, c-format
@@ -939,40 +939,40 @@ msgstr "Veri yok"
 
 #: apps/doorman-dongle-manager/ui.cpp:1512
 msgid "Several dongles side by side"
-msgstr ""
+msgstr "Yan yana birden fazla dongle"
 
 #: apps/doorman-dongle-manager/ui.cpp:1513
 msgid "Split channels four ways (4 channels each instead of 3 shared blocks)"
-msgstr ""
+msgstr "Kanalları dörde böl (3 ortak blok yerine her birine 4 kanal)"
 
 #: apps/doorman-dongle-manager/ui.cpp:1514
 msgid "Four-way channel split on"
-msgstr ""
+msgstr "Dörtlü kanal bölme açık"
 
 #: apps/doorman-dongle-manager/ui.cpp:1514
 msgid "Three-way channel split restored"
-msgstr ""
+msgstr "Üçlü kanal bölmeye dönüldü"
 
 #: apps/doorman-dongle-manager/ui.cpp:1516
 msgid "For a receiver with 4 or more radios carrying devices (NekoVR and similar). Each radio gets 4 channels of its own, but has no spare to drop when Wi-Fi hits one. Needs dongle firmware 0x003A; older dongles keep all 16 channels until updated."
-msgstr ""
+msgstr "Cihaz taşıyan 4 veya daha fazla radyosu olan receiver'lar için (NekoVR ve benzerleri). Her radyo kendine ait 4 kanal alır, ama Wi-Fi birine denk gelince bırakacak yedeği olmaz. Dongle firmware 0x003A gerekir; eski dongle'lar güncellenene kadar 16 kanalın hepsini kullanır."
 
 #: apps/doorman-dongle-manager/ui.cpp:1520
 #, c-format
 msgid "Firmware 0x%04X can't take a 4-channel share: update it in the openhouse installer"
-msgstr ""
+msgstr "Firmware 0x%04X 4 kanallık payı alamaz: openhouse installer'da güncelle"
 
 #: apps/doorman-dongle-manager/ui.cpp:1528
 msgid "Blocked channels make the radios share again"
-msgstr ""
+msgstr "Engellenen kanallar radyoların tekrar paylaşmasına yol açar"
 
 #: apps/doorman-dongle-manager/ui.cpp:1531
 msgid "Allow all channels on every dongle"
-msgstr ""
+msgstr "Her dongle'da tüm kanallara izin ver"
 
 #: apps/doorman-dongle-manager/ui.cpp:1534
 msgid "Allowed all 16 channels on every dongle"
-msgstr ""
+msgstr "Her dongle'da 16 kanalın hepsine izin verildi"
 
 #: apps/doorman-dongle-manager/ui.cpp:1541
 msgid "Firmware adaptive-hopping thresholds"
@@ -1092,7 +1092,7 @@ msgstr "RF taramasından en temiz %d kanal seçildi (%d engelli)"
 
 #: apps/doorman-dongle-manager/ui.cpp:1635
 msgid "Off while 'Split channels four ways' is on: blocking channels makes the radios share again"
-msgstr ""
+msgstr "'Kanalları dörde böl' açıkken kapalı: kanal engellemek radyoların tekrar paylaşmasına yol açar"
 
 #: apps/doorman-dongle-manager/ui.cpp:1639
 #, c-format
@@ -1449,7 +1449,7 @@ msgstr "%u us"
 
 #: apps/doorman-dongle-manager/ui.cpp:3032
 msgid "join"
-msgstr ""
+msgstr "katılım"
 
 #: apps/doorman-dongle-manager/ui.cpp:3067
 msgid "timing modes"
@@ -1510,7 +1510,7 @@ msgstr "döngü/sn"
 
 #: apps/doorman-dongle-manager/ui.cpp:3231
 msgid "ms"
-msgstr ""
+msgstr "ms"
 
 #: apps/doorman-dongle-manager/ui.cpp:3245
 #, c-format
@@ -1585,19 +1585,19 @@ msgstr "Zamanlama ana dongle'dan ayarlanır."
 #: apps/doorman-dongle-manager/ui.cpp:3442
 #, c-format
 msgid "%d (%s%s%s)"
-msgstr ""
+msgstr "%d (%s%s%s)"
 
 #: apps/doorman-dongle-manager/ui.cpp:3443
 msgid ", bank A"
-msgstr ""
+msgstr ", bank A"
 
 #: apps/doorman-dongle-manager/ui.cpp:3443
 msgid ", bank B"
-msgstr ""
+msgstr ", bank B"
 
 #: apps/doorman-dongle-manager/ui.cpp:3444
 msgid ", watchdog"
-msgstr ""
+msgstr ", watchdog"
 
 #: apps/doorman-dongle-manager/ui.cpp:3446
 msgid "Up for"
@@ -1617,11 +1617,11 @@ msgstr "reset pini"
 
 #: apps/doorman-dongle-manager/ui.cpp:3448
 msgid "software"
-msgstr ""
+msgstr "yazılım"
 
 #: apps/doorman-dongle-manager/ui.cpp:3448
 msgid "watchdog"
-msgstr ""
+msgstr "watchdog"
 
 #: apps/doorman-dongle-manager/ui.cpp:3450
 msgid "Join requests heard"

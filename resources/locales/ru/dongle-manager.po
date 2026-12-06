@@ -941,40 +941,40 @@ msgstr "Нет данных"
 
 #: apps/doorman-dongle-manager/ui.cpp:1512
 msgid "Several dongles side by side"
-msgstr ""
+msgstr "Несколько донглов рядом"
 
 #: apps/doorman-dongle-manager/ui.cpp:1513
 msgid "Split channels four ways (4 channels each instead of 3 shared blocks)"
-msgstr ""
+msgstr "Делить каналы на четыре (по 4 канала вместо 3 общих блоков)"
 
 #: apps/doorman-dongle-manager/ui.cpp:1514
 msgid "Four-way channel split on"
-msgstr ""
+msgstr "Деление каналов на четыре включено"
 
 #: apps/doorman-dongle-manager/ui.cpp:1514
 msgid "Three-way channel split restored"
-msgstr ""
+msgstr "Возвращено деление каналов на три"
 
 #: apps/doorman-dongle-manager/ui.cpp:1516
 msgid "For a receiver with 4 or more radios carrying devices (NekoVR and similar). Each radio gets 4 channels of its own, but has no spare to drop when Wi-Fi hits one. Needs dongle firmware 0x003A; older dongles keep all 16 channels until updated."
-msgstr ""
+msgstr "Для приёмника с 4 и более радиомодулями с устройствами (NekoVR и подобные). Каждый модуль получает 4 своих канала, но без запасного на случай помех Wi-Fi. Нужна прошивка донгла 0x003A; старые донглы до обновления используют все 16 каналов."
 
 #: apps/doorman-dongle-manager/ui.cpp:1520
 #, c-format
 msgid "Firmware 0x%04X can't take a 4-channel share: update it in the openhouse installer"
-msgstr ""
+msgstr "Прошивка 0x%04X не поддерживает долю в 4 канала: обновите её в установщике openhouse"
 
 #: apps/doorman-dongle-manager/ui.cpp:1528
 msgid "Blocked channels make the radios share again"
-msgstr ""
+msgstr "Заблокированные каналы заставляют модули снова делить каналы"
 
 #: apps/doorman-dongle-manager/ui.cpp:1531
 msgid "Allow all channels on every dongle"
-msgstr ""
+msgstr "Разрешить все каналы на всех донглах"
 
 #: apps/doorman-dongle-manager/ui.cpp:1534
 msgid "Allowed all 16 channels on every dongle"
-msgstr ""
+msgstr "На всех донглах разрешены все 16 каналов"
 
 #: apps/doorman-dongle-manager/ui.cpp:1541
 msgid "Firmware adaptive-hopping thresholds"
@@ -1094,7 +1094,7 @@ msgstr "Выбрано %d самых чистых каналов по резул
 
 #: apps/doorman-dongle-manager/ui.cpp:1635
 msgid "Off while 'Split channels four ways' is on: blocking channels makes the radios share again"
-msgstr ""
+msgstr "Недоступно при включённом «Делить каналы на четыре»: блокировка каналов заставляет модули снова делить каналы"
 
 #: apps/doorman-dongle-manager/ui.cpp:1639
 #, c-format

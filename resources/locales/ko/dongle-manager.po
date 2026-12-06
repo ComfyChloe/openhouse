@@ -948,40 +948,40 @@ msgstr "데이터 없음"
 
 #: apps/doorman-dongle-manager/ui.cpp:1512
 msgid "Several dongles side by side"
-msgstr ""
+msgstr "여러 동글을 나란히 사용"
 
 #: apps/doorman-dongle-manager/ui.cpp:1513
 msgid "Split channels four ways (4 channels each instead of 3 shared blocks)"
-msgstr ""
+msgstr "채널을 4개로 분할 (공유 블록 3개 대신 각각 4채널)"
 
 #: apps/doorman-dongle-manager/ui.cpp:1514
 msgid "Four-way channel split on"
-msgstr ""
+msgstr "4분할 채널 켜짐"
 
 #: apps/doorman-dongle-manager/ui.cpp:1514
 msgid "Three-way channel split restored"
-msgstr ""
+msgstr "3분할 채널로 복원됨"
 
 #: apps/doorman-dongle-manager/ui.cpp:1516
 msgid "For a receiver with 4 or more radios carrying devices (NekoVR and similar). Each radio gets 4 channels of its own, but has no spare to drop when Wi-Fi hits one. Needs dongle firmware 0x003A; older dongles keep all 16 channels until updated."
-msgstr ""
+msgstr "기기가 연결된 라디오가 4개 이상인 리시버용 (NekoVR 등). 각 라디오가 전용 채널 4개를 받지만, Wi-Fi가 겹쳐도 뺄 여유 채널이 없습니다. 동글 펌웨어 0x003A가 필요하며, 이전 동글은 업데이트될 때까지 16채널을 모두 사용합니다."
 
 #: apps/doorman-dongle-manager/ui.cpp:1520
 #, c-format
 msgid "Firmware 0x%04X can't take a 4-channel share: update it in the openhouse installer"
-msgstr ""
+msgstr "펌웨어 0x%04X는 4채널 분할을 지원하지 않습니다: openhouse 설치 프로그램에서 업데이트하세요"
 
 #: apps/doorman-dongle-manager/ui.cpp:1528
 msgid "Blocked channels make the radios share again"
-msgstr ""
+msgstr "채널을 차단하면 라디오가 다시 채널을 공유합니다"
 
 #: apps/doorman-dongle-manager/ui.cpp:1531
 msgid "Allow all channels on every dongle"
-msgstr ""
+msgstr "모든 동글에서 전체 채널 허용"
 
 #: apps/doorman-dongle-manager/ui.cpp:1534
 msgid "Allowed all 16 channels on every dongle"
-msgstr ""
+msgstr "모든 동글에서 16채널 전체를 허용했습니다"
 
 #: apps/doorman-dongle-manager/ui.cpp:1541
 msgid "Firmware adaptive-hopping thresholds"
@@ -1101,7 +1101,7 @@ msgstr "RF 스캔에서 가장 깨끗한 채널 %d개를 선택했습니다 (%d�
 
 #: apps/doorman-dongle-manager/ui.cpp:1635
 msgid "Off while 'Split channels four ways' is on: blocking channels makes the radios share again"
-msgstr ""
+msgstr "'채널을 4개로 분할'이 켜져 있으면 꺼짐: 채널을 차단하면 라디오가 다시 공유합니다"
 
 #: apps/doorman-dongle-manager/ui.cpp:1639
 #, c-format

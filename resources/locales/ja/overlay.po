@@ -1152,11 +1152,11 @@ msgstr "終了"
 
 #: apps/openhouse-overlay/views.cpp:409
 msgid "Top"
-msgstr ""
+msgstr "上"
 
 #: apps/openhouse-overlay/views.cpp:411
 msgid "Side"
-msgstr ""
+msgstr "横"
 
 #: apps/openhouse-overlay/views.cpp:414
 msgid "Drag: orbit   Right-drag: pan   Scroll: zoom   Double-click: fit   (1 m grid)"
@@ -1164,4 +1164,4 @@ msgstr "ドラッグ：回転 / 右ドラッグ：移動 / ホイール：拡大
 
 #: apps/openhouse-overlay/views.cpp:415
 msgid "Floor estimated: calibrate the floor for accurate coverage"
-msgstr ""
+msgstr "床は推定値です: 正確なカバー範囲には床をキャリブレーションしてください"

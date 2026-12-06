@@ -121,12 +121,12 @@ msgstr "弱"
 #: apps/doorman-dongle-manager/ui.cpp:199
 #, c-format
 msgid "%u h %02u min"
-msgstr ""
+msgstr "%u 小时 %02u 分"
 
 #: apps/doorman-dongle-manager/ui.cpp:200
 #, c-format
 msgid "%u min %02u s"
-msgstr ""
+msgstr "%u 分 %02u 秒"
 
 #: apps/doorman-dongle-manager/ui.cpp:313
 msgid "Unknown device"
@@ -307,17 +307,17 @@ msgstr "应答 %d B"
 #: apps/doorman-dongle-manager/ui.cpp:673
 #, c-format
 msgid " (large, normally %d)"
-msgstr ""
+msgstr "（偏大，通常为 %d）"
 
 #: apps/doorman-dongle-manager/ui.cpp:674
 #, c-format
 msgid "  |  cycle %.1f ms"
-msgstr ""
+msgstr "  |  周期 %.1f ms"
 
 #: apps/doorman-dongle-manager/ui.cpp:675
 #, c-format
 msgid "  |  saturation %d %%"
-msgstr ""
+msgstr "  |  饱和度 %d %%"
 
 #: apps/doorman-dongle-manager/ui.cpp:686
 msgid "Link full: move some devices to a second dongle"
@@ -365,11 +365,11 @@ msgstr "来自驱动"
 
 #: apps/doorman-dongle-manager/ui.cpp:793
 msgid "from firmware"
-msgstr ""
+msgstr "来自固件"
 
 #: apps/doorman-dongle-manager/ui.cpp:794
 msgid "from config"
-msgstr ""
+msgstr "来自配置"
 
 #: apps/doorman-dongle-manager/ui.cpp:801
 #, c-format
@@ -574,19 +574,19 @@ msgstr "保存 settings.json 失败：%s"
 
 #: apps/doorman-dongle-manager/ui.cpp:1049
 msgid "Clean"
-msgstr ""
+msgstr "干净"
 
 #: apps/doorman-dongle-manager/ui.cpp:1049
 msgid "Fair"
-msgstr ""
+msgstr "一般"
 
 #: apps/doorman-dongle-manager/ui.cpp:1050
 msgid "Busy"
-msgstr ""
+msgstr "繁忙"
 
 #: apps/doorman-dongle-manager/ui.cpp:1050
 msgid "Crowded"
-msgstr ""
+msgstr "拥挤"
 
 #: apps/doorman-dongle-manager/ui.cpp:1055
 #, c-format
@@ -649,11 +649,11 @@ msgstr "固件 0x%04X 无法限制信道：请更新"
 
 #: apps/doorman-dongle-manager/ui.cpp:1168
 msgid "blk"
-msgstr ""
+msgstr "屏蔽"
 
 #: apps/doorman-dongle-manager/ui.cpp:1169
 msgid "out"
-msgstr ""
+msgstr "外"
 
 #: apps/doorman-dongle-manager/ui.cpp:1170
 #: apps/doorman-dongle-manager/ui.cpp:1171
@@ -922,7 +922,7 @@ msgstr "平均 %.1f%%，峰值 %d%%"
 #: apps/doorman-dongle-manager/ui.cpp:1441
 #, c-format
 msgid "%ux (%u s)"
-msgstr ""
+msgstr "%ux（%u 秒）"
 
 #: apps/doorman-dongle-manager/ui.cpp:1442
 #, c-format
@@ -940,40 +940,40 @@ msgstr "无数据"
 
 #: apps/doorman-dongle-manager/ui.cpp:1512
 msgid "Several dongles side by side"
-msgstr ""
+msgstr "多个接收器并排使用"
 
 #: apps/doorman-dongle-manager/ui.cpp:1513
 msgid "Split channels four ways (4 channels each instead of 3 shared blocks)"
-msgstr ""
+msgstr "信道四分（每个 4 个信道，而不是 3 个共享块）"
 
 #: apps/doorman-dongle-manager/ui.cpp:1514
 msgid "Four-way channel split on"
-msgstr ""
+msgstr "信道四分已开启"
 
 #: apps/doorman-dongle-manager/ui.cpp:1514
 msgid "Three-way channel split restored"
-msgstr ""
+msgstr "已恢复信道三分"
 
 #: apps/doorman-dongle-manager/ui.cpp:1516
 msgid "For a receiver with 4 or more radios carrying devices (NekoVR and similar). Each radio gets 4 channels of its own, but has no spare to drop when Wi-Fi hits one. Needs dongle firmware 0x003A; older dongles keep all 16 channels until updated."
-msgstr ""
+msgstr "适用于有 4 个或以上射频模块连接设备的接收器（NekoVR 等）。每个射频模块独占 4 个信道，但 Wi-Fi 干扰其中一个时没有备用信道可换。需要接收器固件 0x003A；旧接收器在更新前继续使用全部 16 个信道。"
 
 #: apps/doorman-dongle-manager/ui.cpp:1520
 #, c-format
 msgid "Firmware 0x%04X can't take a 4-channel share: update it in the openhouse installer"
-msgstr ""
+msgstr "固件 0x%04X 不支持 4 信道分配：请在 openhouse 安装程序中更新"
 
 #: apps/doorman-dongle-manager/ui.cpp:1528
 msgid "Blocked channels make the radios share again"
-msgstr ""
+msgstr "屏蔽信道会让射频模块重新共享信道"
 
 #: apps/doorman-dongle-manager/ui.cpp:1531
 msgid "Allow all channels on every dongle"
-msgstr ""
+msgstr "在所有接收器上允许全部信道"
 
 #: apps/doorman-dongle-manager/ui.cpp:1534
 msgid "Allowed all 16 channels on every dongle"
-msgstr ""
+msgstr "已在所有接收器上允许全部 16 个信道"
 
 #: apps/doorman-dongle-manager/ui.cpp:1541
 msgid "Firmware adaptive-hopping thresholds"
@@ -1093,7 +1093,7 @@ msgstr "已从射频扫描中选出 %d 个最干净的信道（屏蔽 %d 个）"
 
 #: apps/doorman-dongle-manager/ui.cpp:1635
 msgid "Off while 'Split channels four ways' is on: blocking channels makes the radios share again"
-msgstr ""
+msgstr "“信道四分”开启时不可用：屏蔽信道会让射频模块重新共享信道"
 
 #: apps/doorman-dongle-manager/ui.cpp:1639
 #, c-format
@@ -1436,7 +1436,7 @@ msgstr "%u us"
 
 #: apps/doorman-dongle-manager/ui.cpp:3032
 msgid "join"
-msgstr ""
+msgstr "加入"
 
 #: apps/doorman-dongle-manager/ui.cpp:3067
 msgid "timing modes"
@@ -1497,7 +1497,7 @@ msgstr "周期/秒"
 
 #: apps/doorman-dongle-manager/ui.cpp:3231
 msgid "ms"
-msgstr ""
+msgstr "ms"
 
 #: apps/doorman-dongle-manager/ui.cpp:3245
 #, c-format
@@ -1567,19 +1567,19 @@ msgstr "时序在主接收器上设置"
 #: apps/doorman-dongle-manager/ui.cpp:3442
 #, c-format
 msgid "%d (%s%s%s)"
-msgstr ""
+msgstr "%d（%s%s%s）"
 
 #: apps/doorman-dongle-manager/ui.cpp:3443
 msgid ", bank A"
-msgstr ""
+msgstr "，A 区"
 
 #: apps/doorman-dongle-manager/ui.cpp:3443
 msgid ", bank B"
-msgstr ""
+msgstr "，B 区"
 
 #: apps/doorman-dongle-manager/ui.cpp:3444
 msgid ", watchdog"
-msgstr ""
+msgstr "，看门狗"
 
 #: apps/doorman-dongle-manager/ui.cpp:3446
 msgid "Up for"
@@ -1599,11 +1599,11 @@ msgstr "复位引脚"
 
 #: apps/doorman-dongle-manager/ui.cpp:3448
 msgid "software"
-msgstr ""
+msgstr "软件"
 
 #: apps/doorman-dongle-manager/ui.cpp:3448
 msgid "watchdog"
-msgstr ""
+msgstr "看门狗"
 
 #: apps/doorman-dongle-manager/ui.cpp:3450
 msgid "Join requests heard"
