@@ -145,7 +145,12 @@ class Ui {
   bool RuntimesClosed();
   bool DeviceAccess();  // Linux: draws the udev notice; true when this user can open devices  // draws the "close SteamVR" notice; true when nothing is running
   void Back(Page to);
-  bool BackButton(const char* label = nullptr);  // Back's button, for a step back within a page
+  // The back action for this page/step, drawn as one button pinned to the top of the page (Draw), so it
+  // keeps the same spot no matter how far the content below it runs. Pages register it where they used to
+  // draw their own back button; the last registration in a frame wins.
+  void RegisterBack(std::function<void()> action, const char* label = nullptr);
+  std::function<void()> backAction_;
+  const char* backLabel_ = nullptr;
 
   void Home();
   void InstallPage(bool install);
@@ -207,7 +212,7 @@ class Ui {
   bool sawUnplug_ = false;
 
   // Dongle flow
-  enum class DongleStep { Board, Other, IndexWarning, Detect, NekoWarning, Neko, Flashing, Done } dongleStep_ = DongleStep::Board;
+  enum class DongleStep { Board, Other, SlimeVr, IndexWarning, Detect, NekoWarning, Neko, Flashing, Done } dongleStep_ = DongleStep::Board;
   bool confirmedIndex_ = false;        // the Index (or NekoVR) warning accepted
   bool confirmedIndexFlash_ = false;   // and again when flashing it
   int dongleBoard_ = 0;  // board picked: 0 UF2, 1 Holyiot 21017, 2 PCA10059 (DoormanDongleInfo::board)
