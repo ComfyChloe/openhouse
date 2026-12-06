@@ -1161,12 +1161,14 @@ static void join_beacon(void)
 #define CH_MIN_ON   8
 #define CH_BAD_PCT  8
 #define CH_EVERYWHERE_PCT 20
-/* Inside a home (not all 16; at least HOME_MIN_SIZE channels, cmd 0x36) the floor of 8 would hold every channel
-   of an 8-channel home, Wi-Fi hit or not. There, HOME_KEEP channels stay on, and a channel losing clearly more than
-   the rest (bad, and at least twice the typical loss) may take it down to HOME_MIN. While the typical loss is
-   under 8 %, every bad channel is also clearly bad, so the floor is then HOME_MIN. All 16: CH_MIN_ON as before. */
+/* Every bad channel goes while more than `keep` are on: CH_MIN_ON on all 16, HOME_KEEP in a home (a floor of 8 would
+   hold every channel of an 8-channel home, Wi-Fi hit or not). Below that, a channel losing clearly more than the rest
+   (bad, at least twice the typical loss, and CH_CLEAR_LOST polls lost so chance can't do it) still goes, down to
+   HOME_MIN. With Wi-Fi over most of the band, a hard floor of 8 kept 4-5 channels losing 12-25 % on, and the whole
+   link lost 8-20 %; the 3 or 4 clean ones alone lose about 2 %. */
 #define HOME_KEEP   4
 #define HOME_MIN    3
+#define CH_CLEAR_LOST 5
 /* The smallest home cmd 0x36 takes: 4, so four dongles split the 16 channels (4 each, all kept on; a clearly
    bad one may still go down to HOME_MIN). 5 before 0x003A, 8 before 0x0030. */
 #define HOME_MIN_SIZE 4
@@ -1186,8 +1188,7 @@ static void home_floors(int *keep, int *least)
     *keep = *least = m;
     return;
   }
-  if (home == 0xFFFF) { *keep = *least = CH_MIN_ON; return; }
-  *keep = HOME_KEEP; *least = HOME_MIN;
+  *keep = home == 0xFFFF ? CH_MIN_ON : HOME_KEEP; *least = HOME_MIN;
 }
 /* A channel is bad when it loses clearly more than the channels around it. Loss a device has on
    every channel (weak signal, body in the way) is not the channel's fault: judged on absolute loss,
@@ -1263,7 +1264,8 @@ static void channels_eval(void)
       if ((m >> k) & 1 && chs[k].polls >= 20 && chs[k].loss_pct > bad &&
           (worst < 0 || chs[k].loss_pct > chs[worst].loss_pct)) worst = k;
     if (worst < 0 || everywhere) break;
-    if (on <= keep && (on <= least || chs[worst].loss_pct < 2 * typical)) break;   /* below keep: clearly bad only */
+    if (on <= keep && (on <= least || chs[worst].loss_pct < 2 * typical || chs[worst].lost < CH_CLEAR_LOST))
+      break;                                                 /* below keep: clearly bad only */
     m &= (uint16_t)~(1u << worst); on--;
     uint32_t off = 30000u << (chs[worst].strikes < 4 ? chs[worst].strikes : 4);
     if (off > 300000u) off = 300000u;
@@ -1283,7 +1285,9 @@ static void channels_eval(void)
     if (c1 < 0) break;
     m |= (uint16_t)(1u << c1); chs[c1].off_until_ms = ms_ticks; on++;
   }
-  for (int k = 0; k < DML_NHOP; k++) { chs[k].polls = 0; chs[k].lost = 0; }
+  /* Too few polls to judge (one device over 16 channels: ~15 a round): counted on into the next round. */
+  for (int k = 0; k < DML_NHOP; k++)
+    if (chs[k].polls >= 20 || !((m >> k) & 1) || chs[k].polls > 4000) { chs[k].polls = 0; chs[k].lost = 0; }
   next_mask = m;
 }
 /* The hopping at each cycle start: the mask announced in the last cycle is used from now on, the 2 s round

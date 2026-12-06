@@ -51,7 +51,8 @@ static uint32_t rs = 0x9E3779B9u;
 static uint32_t rnd(void) { rs ^= rs << 13; rs ^= rs >> 17; rs ^= rs << 5; return rs; }
 /* popc: link.c's own (included above) */
 
-/* ---- master's rule (f4269bb link.c, channels_typical_loss / channels_eval), on its own state ---- */
+/* ---- master's rule (f4269bb link.c, channels_typical_loss / channels_eval), on its own state; since 0x003B all 16
+   may go below CH_MIN_ON to HOME_MIN for clearly bad channels, as a home does ---- */
 static struct { uint16_t polls, lost; uint32_t off_until_ms; uint8_t loss_pct, strikes; } rc[DML_NHOP];
 static uint16_t ref_mask = 0xFFFF, ref_next = 0xFFFF;
 static uint32_t ref_eval_ms;
@@ -95,7 +96,8 @@ static void ref_eval(void)
     for (int k = 0; k < DML_NHOP; k++)
       if ((m >> k) & 1 && rc[k].polls >= 20 && rc[k].loss_pct > bad &&
           (worst < 0 || rc[k].loss_pct > rc[worst].loss_pct)) worst = k;
-    if (worst < 0 || everywhere || on <= CH_MIN_ON) break;
+    if (worst < 0 || everywhere) break;
+    if (on <= CH_MIN_ON && (on <= HOME_MIN || rc[worst].loss_pct < 2 * typical || rc[worst].lost < CH_CLEAR_LOST)) break;
     m &= (uint16_t)~(1u << worst); on--;
     uint32_t off = 30000u << (rc[worst].strikes < 4 ? rc[worst].strikes : 4);
     if (off > 300000u) off = 300000u;
@@ -190,7 +192,7 @@ static void test_master_equal(int explicit_ffff, int rounds)
     if (mask != ref_mask || next_mask != ref_next) diverged = 1;
     CHECK(mask == ref_mask && next_mask == ref_next, "%s round %d: mask %04x next %04x, master %04x next %04x",
           explicit_ffff ? "0xFFFF" : "no home", r, mask, next_mask, ref_mask, ref_next);
-    CHECK(popc(next_mask) >= CH_MIN_ON, "all 16: fewer than %d on (%04x)", CH_MIN_ON, next_mask);
+    CHECK(popc(next_mask) >= HOME_MIN, "all 16: fewer than %d on (%04x)", HOME_MIN, next_mask);
     cycles(3, 0xFFFF);
   }
 }
@@ -296,6 +298,40 @@ static void test_fixed(void)
         "stays: mask %04x", mask);
 }
 
+/* Wi-Fi over most of the band, as a user's 1-dongle, 6-device room measured it (2404, 2449, 2474, 2479 clean; the
+   rest 12-30 %): Auto must reach the clean channels on its own. `total` polls a round, split over the channels on
+   (one device: ~250). Returns the average loss over rounds 100-400 (channels coming back after their time off
+   included), in tenths of a percent. */
+static int wifi_band_loss(unsigned total)
+{
+  static const uint8_t pct[DML_NHOP] = { 3, 21, 25, 22, 25, 26, 25, 24, 17, 2, 14, 24, 16, 12, 3, 0 };
+  reset_all(1000);
+  unsigned long sum = 0, polls = 0;
+  for (int r = 0; r < 400; r++) {
+    ms_ticks += 2000;
+    const int on = popc(next_mask);
+    for (int k = 0; k < DML_NHOP; k++) {
+      const int is_on = (next_mask >> k) & 1;
+      const uint16_t p = is_on ? (uint16_t)(total / (unsigned)on) : 0;
+      chs[k].polls += p; chs[k].lost += (uint16_t)(p * pct[k] / 100);   /* as the radio counts: on top of what is left */
+      if (r >= 100) { sum += chs[k].lost; polls += p; }
+    }
+    hop_cycle_start(); hop_cycle_start();
+    CHECK(popc(next_mask) >= HOME_MIN, "wifi band round %d: %d on", r, popc(next_mask));
+  }
+  return polls ? (int)(1000 * sum / polls) : 0;
+}
+
+static void test_wifi_band(void)
+{
+  const int six = wifi_band_loss(6u * 250u), one = wifi_band_loss(250u);
+  CHECK(six < 50, "Wi-Fi over most of the band, 6 devices: %d.%d %% loss (the clean channels alone lose ~2 %%)", six / 10, six % 10);
+  CHECK(one < 60, "Wi-Fi over most of the band, 1 device: %d.%d %% loss", one / 10, one % 10);
+  CHECK(!(mask & 0x3DFE) || popc(mask) > 4, "settled on the clean channels: mask %04x", mask);
+  printf("  Wi-Fi over most of the band: %d.%d %% loss with 6 devices, %d.%d %% with 1 (a floor of 8: 8.2 %% and 6.5 %%)\n",
+         six / 10, six % 10, one / 10, one % 10);
+}
+
 static void test_tuning(void)
 {
   /* read-only & validation */
@@ -329,7 +365,7 @@ static void test_tuning(void)
   for (int k = 0; k < DML_NHOP; k++) { wide[k] = k < 10 ? 10 : 1; occl[k] = 25; }
   reset_all(1000);
   fixed_round(wide);
-  CHECK(mask == 0xFF00, "10/16 dirty: judged against the clean quarter, dirty ones dropped to the floor of 8: mask %04x", mask);
+  CHECK(mask == 0xFC00, "10/16 dirty: judged against the clean quarter, all 10 dirty ones dropped (clearly bad): mask %04x", mask);
   CHECK(cmd_tuning(5, 5, 20, 0x80 | CH_F_QUARTILE, out) == 0 && out[1] == 5 && out[3] == CH_F_QUARTILE, "set quartile+min5");
   fixed_round(wide);
   CHECK(mask == 0xFC00, "quartile+min5 drops all 10 dirty channels, keeps 6 clean: mask %04x", mask);
@@ -1180,6 +1216,7 @@ int main(void)
   test_home_random(0x000F, 3000);   /* the four-dongle split: 4 each */
   test_home_random(0xF000, 3000);
   test_fixed();
+  test_wifi_band();
   test_tuning();
   test_repeater_mode();
   test_repeater_target();
