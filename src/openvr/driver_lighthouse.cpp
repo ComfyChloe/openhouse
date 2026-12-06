@@ -538,9 +538,9 @@ class Device : public ITrackedDeviceServerDriver {
   void SetAutoHand(int role) {
     if (role == autoHand_ || !Active()) return;
     autoHand_ = role;
-    VRProperties()->SetInt32Property(container_, Prop_ControllerRoleHint_Int32,
-                                     role ? role : int(TrackedControllerRole_Invalid));
-    VRServerDriverHost()->VendorSpecificEvent(id_, VREvent_TrackedDeviceRoleChanged, {}, 0);
+    // The hint outlives a dropout (#160): SteamVR rebinds on reconnect, before the hand is
+    // decided again, and ignores a role-change event from a driver (outside its range).
+    if (role) VRProperties()->SetInt32Property(container_, Prop_ControllerRoleHint_Int32, role);
     if (role) Log(info_.serial + ": " + (role == TrackedControllerRole_LeftHand ? "left" : "right") + " hand");
   }
   std::string StringProperty(ETrackedDeviceProperty prop) const {
@@ -1815,7 +1815,10 @@ class Provider : public IServerTrackedDeviceProvider {
         snapshot_ = session_->Snapshot();
         RegisterNewDevices();
         for (const auto& d : snapshot_.devices)
-          if (d.info.role == lh::DeviceRole::Hmd && d.info.enabled && d.info.connected) wantStock_ = true;
+          if (d.info.role == lh::DeviceRole::Hmd && d.info.enabled && d.info.connected) {
+            lh::openvr::StockHmd::AllowHeadset(d.info.serial);  // the late stock load must see it (#215)
+            wantStock_ = true;
+          }
         while (const auto hmd = stock_.TakeActivated()) {
           // The stock driver's headset is up: our tracking drives its pose.
           DeviceStatic info{hmd->serial, {}, {}, {}, {}, lh::DeviceRole::Hmd, {}};
@@ -2335,6 +2338,10 @@ class Provider : public IServerTrackedDeviceProvider {
       j["calibration"] = {{"available", !steamvrHostNow() && hostFrame_.Anchored() && !steamFrame_},
                           {"yaw", std::atan2(r(0, 2), r(0, 0)) * 57.29577951308232},
                           {"floor", -c.translation().y()}, {"x", c.translation().x()}, {"z", c.translation().z()}};
+      // The floor in the map's (telemetry) frame: only the floor actions set y. Both transforms are yaw-only.
+      // shortcut: no floor under a SteamVR host (Room Setup's floor isn't in our frame); add it from steam_rooms if asked.
+      if (j["calibration"]["available"].get<bool>() && c.translation().y() != 0)
+        j["calibration"]["floorY"] = -(c * hostFrame_.Pinned()).translation().y();
     }
     if (baseStations_) {
       const BaseSettings b = baseSettings_;
