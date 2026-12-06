@@ -549,7 +549,7 @@ void DoormanDongle::Pump(double now) {
       statsSeq_ = seq_ | (i << 8);
       break;
     }
-    RefreshStatsCache();
+    RefreshStatsCache(now);
   }
   if (repFw_ != 0 && now >= nextRep_) PollRepeater(now);
   if (now >= nextLinkLog_) {           // each connected slot's link over the last 30 s, for logs sent in by users
@@ -667,6 +667,7 @@ void DoormanDongle::Pump(double now) {
   for (int i = 0; i < kSlots; ++i) {
     Slot& s = slots_[i];
     WatchSilent(i, now);
+    WatchLight(i, now);
     if (s.workerDone) {
       s.worker.join();
       s.workerDone = false;
@@ -1227,6 +1228,7 @@ void DoormanDongle::OnFrame(int slot, double t, const uint8_t* f, int n, bool la
       return;
     }
     case 'q': {
+      s.lastLightT = t; s.streamedLight = true;
       if (!s.attached || n < 9 || (n - 1) % 8 || n > 57) return;
       uint8_t rep[0x39];
       std::memset(rep, 0xff, sizeof rep);
@@ -1237,6 +1239,7 @@ void DoormanDongle::OnFrame(int slot, double t, const uint8_t* f, int n, bool la
       return;
     }
     case 's': {   // LH2 stream: wired 0x28 is [0x28][len][stream]
+      s.lastLightT = t; s.streamedLight = true;
       if (!s.attached || n < 2) return;
       uint8_t rep[64] = {0x28, uint8_t(std::min(n - 1, 62))};
       std::memcpy(rep + 2, f + 1, rep[1]);
@@ -1495,10 +1498,36 @@ void DoormanDongle::WatchSilent(int i, double now) {
                                 "; making it rejoin");
     const uint8_t a = uint8_t(i);
     Send(kCmdRejoin, &a, 1);
+    ++s.silentRejoins;
   } else if (s.silentStage == 2 && quiet > 20) {
     s.silentStage = 3;
     log_(LogLevel::Warn, who + ": still connected with no data after the rejoin; " + SlotCounters(s.raw, &s.silentRaw));
   }
+}
+
+// A device that keeps sending IMU but stopped sending light (its radio stopped passing the light
+// frames on): connected, never tracking, until a power cycle. WatchSilent misses it since data
+// still flows. After 15 s without light while other devices see it, it's made to rejoin, at most
+// once a minute.
+void DoormanDongle::WatchLight(int i, double now) {
+  Slot& s = slots_[i];
+  if (!s.active || !s.streamed || !s.streamedLight) return;
+  if (now - s.hostBusyT < 10) { s.lastLightT = std::max(s.lastLightT, now - 5); return; }
+  if (now - s.lastDataT > 1 || now - s.lastLightT < 15 || now - s.lightRejoinT < 60) return;
+  // Covered, or the base stations off: no light for anyone. Only a device alone in the dark rejoins.
+  bool othersLit = false;
+  for (int k = 0; k < kSlots; ++k)
+    if (k != i && slots_[k].active && now - slots_[k].lastLightT < 2) othersLit = true;
+  if (!othersLit) return;
+  s.lightRejoinT = now;
+  ++s.lightRejoins;
+  log_(LogLevel::Warn, "Doorman Dongle " + serial_ + " slot " + std::to_string(i) +
+                           (s.serial.empty() ? std::string() : " (" + s.serial + ")") +
+                           ": IMU but no light for 15 s; " + SlotCounters(s.raw, nullptr) + "; making it rejoin");
+  const uint8_t ask[2] = {0xF0, 'X'};
+  Downlink(i, ask, sizeof ask);
+  const uint8_t a = uint8_t(i);
+  Send(kCmdRejoin, &a, 1);
 }
 
 // The air codec codes each IMU sample against the ones before it (doorman_codec.h), so the dongle's
@@ -1521,6 +1550,7 @@ void DoormanDongle::CheckImuStream(int i, double now, const uint8_t* f) {
   if (++s.garbledImu < 25 || now - s.garbledRejoinT < 10) return;
   s.garbledImu = 0;
   s.garbledRejoinT = now;
+  ++s.garbledRejoins;
   log_(LogLevel::Warn, "Doorman Dongle " + serial_ + " slot " + std::to_string(i) +
                            (s.serial.empty() ? std::string() : " (" + s.serial + ")") +
                            ": IMU stream garbled (the air codec out of step); making it rejoin");
@@ -1675,7 +1705,7 @@ DoormanRepeaterStatus DoormanDongle::Repeater() const {
   return x;
 }
 
-void DoormanDongle::RefreshStatsCache() {     // reader thread: slots_ is its own
+void DoormanDongle::RefreshStatsCache(double now) {     // reader thread: slots_ is its own
   std::vector<SlotStat> out;
   int joined = 0;
   for (const auto& s : slots_) joined += s.active;
@@ -1701,6 +1731,14 @@ void DoormanDongle::RefreshStatsCache() {     // reader thread: slots_ is its ow
     st.update = s.job.state;
     st.updateProgress = s.job.padded.empty() ? 0.f : float(s.job.offset) / float(s.job.padded.size());
     st.updateError = s.job.error;
+    if (s.used) {
+      char d[160];
+      std::snprintf(d, sizeof d, "last data %.1f s ago, last light %s, rejoins: silent %d, no light %d, garbled %d; ",
+                    s.lastDataT > 0 ? now - s.lastDataT : -1.0,
+                    s.streamedLight ? (std::to_string(int(now - s.lastLightT)) + " s ago").c_str() : "never",
+                    s.silentRejoins, s.lightRejoins, s.garbledRejoins);
+      st.diag = d + (s.haveStats ? SlotCounters(s.raw, nullptr) : std::string("no counters yet"));
+    }
     out.push_back(st);
   }
   std::lock_guard lock(mutex_);

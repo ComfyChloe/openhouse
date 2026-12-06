@@ -2154,7 +2154,7 @@ void Ui::DonglePage() {
       ImGui::BeginDisabled(!confirmedIndex_);
       if (BigButton(TR("Continue"), ImGui::GetFontSize() * 12)) WatchDongles(4);
       ImGui::EndDisabled();
-      RegisterBack([this] { dongleStep_ = DongleStep::Board; });
+      RegisterBack([this] { Go(Page::DoormanMenu); });
       return;
     }
     case DongleStep::Detect: {
@@ -2167,6 +2167,7 @@ void Ui::DonglePage() {
           else {
             // Back to the list it was picked from (SlimeVR receivers have their own page).
             const auto* b = lh::doorman_boards::Find(dongleBoard_, false);
+            if (dongleBoard_ == 4) { Go(Page::DoormanMenu); return; }   // the Index: picked from the Doorman menu
             dongleStep_ = b && lh::doorman_boards::Other(*b)
                               ? (b->slimevrBoard[0] ? DongleStep::SlimeVr : DongleStep::Other)
                               : DongleStep::Board;
@@ -2449,7 +2450,7 @@ void Ui::DonglePage() {
         RegisterBack([this] {
           dongleSeen_.Stop();
           if (indexRestoreOnly_) Go(Page::RestoreMenu);
-          else dongleStep_ = DongleStep::Board;
+          else Go(Page::DoormanMenu);
         });
       };
       const char* cantGoBack = TR("NekoVR's own firmware can't be restored; Restore puts Valve's Index firmware on instead.");

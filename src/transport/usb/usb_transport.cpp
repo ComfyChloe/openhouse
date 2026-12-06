@@ -671,6 +671,7 @@ std::vector<UsbTransport::Receiver> UsbTransport::Receivers() const {
       r.update = RadioUpdateStateName(st.update);
       r.updateProgress = st.updateProgress;
       r.updateError = st.updateError;
+      r.diag = st.diag;
       slots.push_back(r);
     }
   }

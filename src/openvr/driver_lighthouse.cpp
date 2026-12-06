@@ -2685,6 +2685,7 @@ class Provider : public IServerTrackedDeviceProvider {
         if (r.firmware) { std::snprintf(line, sizeof line, ", firmware 0x%04X", unsigned(r.firmware)); out += line; }
         if (r.radio) { std::snprintf(line, sizeof line, ", radio 0x%08X", unsigned(r.radio)); out += line; }
         out += "\n";
+        if (!r.diag.empty()) out += "    " + r.diag + "\n";
       }
     return out;
   }

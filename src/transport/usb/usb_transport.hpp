@@ -130,6 +130,7 @@ class UsbTransport {
     std::string update = "none";                 // openhouse: its radio update (RadioUpdateStateName)
     float updateProgress = 0;
     std::string updateError;
+    std::string diag;                            // openhouse: SlotStat::diag
   };
   std::vector<Receiver> Receivers() const;
   // Every Doorman Dongle whose firmware has repeaters (mainSerial set when its main is plugged in here too).

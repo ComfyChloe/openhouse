@@ -226,6 +226,7 @@ class SessionImpl final : public Session, public InputSinkBase {
         o.lossAlonePercent = r.lossAlonePercent;
         o.radioIncompatible = r.radioIncompatible; o.update = r.update; o.updateProgress = r.updateProgress;
         o.updateError = r.updateError;
+        o.diag = r.diag;
         out.push_back(o);
       }
     return out;

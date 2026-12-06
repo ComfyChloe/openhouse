@@ -358,6 +358,7 @@ class Session {
     // openhouse: its radio's update: "none", "waiting" (for the device to be on), "sending", "checking",
     // "restarting", "turnOn" (turn the device on to finish), "done", "failed" (updateError says why)
     std::string update = "none";
+    std::string diag;                            // openhouse: counters, last IMU/light, recoveries (bug reports)
     float updateProgress = 0;         // 0..1 while sending
     std::string updateError;
   };
