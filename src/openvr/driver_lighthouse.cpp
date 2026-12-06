@@ -1815,7 +1815,10 @@ class Provider : public IServerTrackedDeviceProvider {
         snapshot_ = session_->Snapshot();
         RegisterNewDevices();
         for (const auto& d : snapshot_.devices)
-          if (d.info.role == lh::DeviceRole::Hmd && d.info.enabled && d.info.connected) wantStock_ = true;
+          if (d.info.role == lh::DeviceRole::Hmd && d.info.enabled && d.info.connected) {
+            lh::openvr::StockHmd::AllowHeadset(d.info.serial);  // the late stock load must see it (#215)
+            wantStock_ = true;
+          }
         while (const auto hmd = stock_.TakeActivated()) {
           // The stock driver's headset is up: our tracking drives its pose.
           DeviceStatic info{hmd->serial, {}, {}, {}, {}, lh::DeviceRole::Hmd, {}};
