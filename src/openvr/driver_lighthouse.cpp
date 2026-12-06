@@ -723,6 +723,16 @@ class Device : public ITrackedDeviceServerDriver {
   // Base stations: static pose from the room map.
   void UpdateBase(const lh::BaseStationState& b) {
     if (!active_) return;
+    // Sharing its channel with another base: SteamVR's own "Base Station Conflict" warning, as stock raises it
+    // (vendor event 0x2721, the channel 0-based in its data; SteamVR shows it + 1). Once per conflict.
+    if (b.conflict != conflictSent_) {
+      conflictSent_ = b.conflict;
+      if (b.conflict >= 0) {
+        VREvent_Data_t data{};
+        data.reserved.reserved0 = uint64_t(uint32_t(b.conflict));
+        VRServerDriverHost()->VendorSpecificEvent(id_, EVREventType(0x2721), data, 0);
+      }
+    }
     DriverPose_t p{};
     const Eigen::Quaterniond rawRotation(rawFromWorld_.rotation());
     p.qWorldFromDriverRotation = {rawRotation.w(), rawRotation.x(), rawRotation.y(), rawRotation.z()};
@@ -1310,6 +1320,7 @@ class Device : public ITrackedDeviceServerDriver {
   std::atomic<uint32_t> id_{k_unTrackedDeviceIndexInvalid};
   PropertyContainerHandle_t container_ = k_ulInvalidPropertyContainer;
   bool updateWarning_ = false;
+  int conflictSent_ = -1;   // the channel conflict SteamVR was told about (UpdateBase), -1 none
   std::string dongle_;  // SetDongle
   std::mutex poseMutex_;
   DriverPose_t pose_{};
