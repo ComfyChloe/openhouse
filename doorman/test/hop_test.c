@@ -332,6 +332,168 @@ static void test_wifi_band(void)
          six / 10, six % 10, one / 10, one % 10);
 }
 
+/* ---- the pairing list (fw 0x003B): 64 paired, 10 slots, a device keeps its slot ---- */
+static void list_reset(void)
+{
+  memset(&plist, 0, sizeof plist); memset(&pairs, 0, sizeof pairs); memset(ent_else_ms, 0, sizeof ent_else_ms);
+  for (int i = 0; i < PAIR_LIST_MAX; i++) plist.e[i].slot = 0xFF;
+  for (int k = 0; k < DML_SLOTS; k++) { slot_ent[k] = -1; sl[k].active = 0; sl[k].last_resp_ms = 0; }
+  pend_ent = -1; pend_slot = 0xFF; assign_left = 0; pairing_until_ms = 0; pair_target = 0xFF; pair_any = 0;
+  just_paired_slot = 0xFF; kick_slot = 0xFF; guest_slot = 0xFF; pair_replace = 0; guest_answered = guest_off_sent = 0;
+  for (int k = 0; k < DML_SLOTS; k++) { sl[k].skip_until = 0; sl[k].join_ms = 0; sl[k].down_len = 0; }
+}
+static void dev_id(int i, uint8_t id[8]) { memset(id, 0, 8); id[0] = 0xA0; id[1] = (uint8_t)i; id[7] = 0x5A; }
+static void jreq(int dev, int pairing)
+{
+  uint8_t r[DML_JREQ_LEN + 4] = { DML_JREQ };
+  dev_id(dev, r + 1);
+  r[9] = pairing ? DML_JF_PAIR : 0;
+  join_request(r, DML_JREQ_LEN);
+}
+static int slot_of(int dev) { uint8_t id[8]; dev_id(dev, id); const int e = ent_find(id); return e < 0 ? -2 : plist.e[e].slot < DML_SLOTS ? plist.e[e].slot : -1; }
+static void answered(int k) { uint8_t r[16] = { 0 }; answer_state(&sl[k], (uint8_t)k, r, 0); assign_left = 0; }
+static int list_cmd(uint8_t c, uint8_t a, uint8_t b, const char *txt, uint8_t d[61])
+{
+  uint8_t in[64] = { c, 1, a, b }, st = 0;
+  if (txt) memcpy(in + 4, txt, strlen(txt));
+  memset(d, 0, 61);
+  CHECK(link_cmd(in, d, &st), "command %02x handled", c);
+  return st;
+}
+
+static void test_pair_list(void)
+{
+  uint8_t d[61], id[8];
+  list_reset(); ms_ticks = 1000;
+  for (int i = 0; i < 10; i++) {                            /* ten paired: slots 0-9 in order */
+    pairing_until_ms = ms_ticks + 30000; jreq(i, 1);
+    CHECK(slot_of(i) == i, "device %d paired into slot %d", i, slot_of(i));
+    answered(i);
+  }
+  CHECK(pairs.used == 0x3FF, "slot view: all ten used (%03x)", (unsigned)pairs.used);
+  ms_ticks = 100000;
+  for (int k = 0; k < 10; k++) { sl[k].active = 0; sl[k].last_resp_ms = 60000 + 1000u * (uint32_t)k; }
+  sl[3].last_resp_ms = 30000;                               /* all off; 3 off the longest */
+  pairing_until_ms = ms_ticks + 30000; jreq(10, 1);          /* an 11th, paired by hand: the longest-off slot */
+  CHECK(slot_of(10) == 3 && slot_of(3) == -1, "11th paired into slot 3 (%d), device 3 kept without a slot (%d)", slot_of(10), slot_of(3));
+  dev_id(10, id);
+  CHECK(!memcmp(pairs.id[3], id, 8), "slot 3's id is the new device's");
+  answered(3); sl[3].active = 1;
+  CHECK(list_cmd(0x46, 0, 0, 0, d) == 0 && d[0] == PAIR_LIST_MAX && d[1] == 11, "11 on the list (%u of %u)", d[1], d[0]);
+
+  /* device 3 comes back as a spare: the longest-off slot past SLOT_TAKE_MS, taken only once it answers */
+  sl[0].last_resp_ms = 98000;                               /* off 2 s: a dropout, not taken */
+  jreq(3, 0);
+  CHECK(pend_ent >= 0 && pend_slot == 1, "spare waits on slot 1 (slot 0 just dropped): %d", pend_slot);
+  CHECK(slot_of(1) == 1 && slot_of(3) == -1, "nothing moves before it answers");
+  answered(1);
+  CHECK(slot_of(3) == 1 && slot_of(1) == -1 && pend_ent < 0, "answered: device 3 on slot 1, device 1 without a slot");
+  sl[1].active = 1;
+
+  /* its own slot: a device bound to a slot always gets it back */
+  jreq(5, 0);
+  CHECK(assign_slot == 5 && assign_left, "device 5 back on its own slot");
+  assign_left = 0;
+
+  /* every slot's device on: a spare waits */
+  for (int k = 0; k < 10; k++) { sl[k].active = 1; sl[k].last_resp_ms = ms_ticks; }
+  jreq(1, 0);
+  CHECK(pend_ent < 0 && !assign_left && slot_of(1) == -1, "all on: the spare gets nothing");
+  /* paired as a spare with every slot's device on: the slot connected last is lent for a moment, its device dropped
+     first; the spare connects there only to be turned off, then the slot's own device comes back */
+  for (int k = 0; k < 10; k++) sl[k].join_ms = 1000u + (uint32_t)k;
+  sl[4].join_ms = 90000;                                    /* slot 4's device connected last */
+  pairing_until_ms = ms_ticks + 30000; jreq(20, 1);
+  CHECK(kick_slot == 4 && slot_skipping(&sl[4]) && !assign_left && slot_of(20) == -1, "slot 4's device dropped first (kick %u)", kick_slot);
+  CHECK(pairing_until_ms > ms_ticks, "pairing stays open meanwhile");
+  ms_ticks += 500; jreq(20, 1);
+  CHECK(!assign_left, "not before its radio has given the dongle up");
+  ms_ticks += 1000; sl[4].active = 0; jreq(20, 1);
+  CHECK(guest_slot == 4 && assign_left && assign_slot == 4 && slot_of(20) == -1 && kick_slot == 0xFF,
+        "then the spare is connected on slot 4 as a guest, keeping no slot (guest %u assign %u/%u slot %d kick %u)", guest_slot, assign_left, assign_slot, slot_of(20), kick_slot);
+  dev_id(4, id);
+  CHECK(!memcmp(pairs.id[4], id, 8), "slot 4 stays its own device's");
+  answered(4);
+  sl[4].down_len = 0; guest_tick();
+  CHECK(guest_off_sent && sl[4].down_len == 8 && sl[4].down_buf[1] == 'P', "the guest is turned off once it answers");
+  jreq(4, 0);
+  CHECK(!assign_left, "slot 4's device waits while the guest is there");
+  sl[4].active = 0; guest_tick();
+  CHECK(guest_slot == 0xFF, "the guest gone, the slot is free again");
+  jreq(4, 0);
+  CHECK(assign_left && assign_slot == 4, "slot 4's device comes back to it");
+  assign_left = 0;
+  /* pairing into a slot whose device is on: dropped first, then the new device takes it */
+  for (int k = 0; k < 10; k++) sl[k].active = 1;
+  sl[6].down_len = 0;
+  pair_target = 6; pairing_until_ms = ms_ticks + 30000; jreq(21, 1);
+  CHECK(kick_slot == 6 && !assign_left && slot_of(21) == -1 && sl[6].down_len == 8 && sl[6].down_buf[1] == 'P' && !slot_skipping(&sl[6]),
+        "replacing slot 6: its device is turned off (still polled to get it there), the new one not there yet");
+  ms_ticks += 600; jreq(21, 1);
+  CHECK(slot_skipping(&sl[6]) && !assign_left, "then dropped");
+  ms_ticks += 1400; sl[6].active = 0; jreq(21, 1);
+  CHECK(slot_of(21) == 6 && assign_left && assign_slot == 6 && slot_of(6) == -1, "then slot 6 is the new device's, the old one a spare");
+  pair_target = 0xFF; assign_left = 0;
+  /* the replace flag (SteamVR's pairing, "Replace a slot"): with every slot's device on, the one connected last is
+     replaced (turned off) instead of the new device being a spare */
+  for (int k = 0; k < 10; k++) { sl[k].active = 1; sl[k].last_resp_ms = ms_ticks; sl[k].join_ms = 1000u + (uint32_t)k; sl[k].down_len = 0; sl[k].skip_until = 0; }
+  sl[2].join_ms = ms_ticks;
+  pair_replace = 1; pairing_until_ms = ms_ticks + 30000; jreq(22, 1);
+  CHECK(kick_slot == 2 && !kick_guest && sl[2].down_len == 8, "replace: slot 2 (connected last) is turned off");
+  ms_ticks += 600; jreq(22, 1); ms_ticks += 1400; sl[2].active = 0; jreq(22, 1);
+  CHECK(slot_of(22) == 2 && guest_slot == 0xFF, "and the new device keeps slot 2");
+  pair_replace = 0; assign_left = 0;
+  /* not paired by anything: nobody is turned off */
+  for (int k = 0; k < 10; k++) { sl[k].active = 1; sl[k].down_len = 0; }
+  pairing_until_ms = ms_ticks + 30000;
+  int any = 0; for (int k = 0; k < 10; k++) any |= sl[k].down_len != 0;
+  CHECK(!any && kick_slot == 0xFF, "opening pairing alone turns nothing off");
+
+  /* another dongle took a device paired here too: not answered for a while */
+  for (int k = 0; k < 10; k++) sl[k].active = 0;
+  ms_ticks += 60000;
+  dev_id(1, id);
+  other_assign(id);
+  jreq(1, 0);
+  CHECK(pend_ent < 0 && !assign_left, "a device another dongle just took is left to it");
+  ms_ticks += 4000;
+  jreq(1, 0);
+  CHECK(pend_ent >= 0 || assign_left, "later it may come here again");
+  pend_ent = -1; pend_slot = 0xFF; assign_left = 0;
+
+  /* just started: a spare doesn't take a slot whose device may still come */
+  const uint32_t keep = ms_ticks; ms_ticks = 5000;
+  jreq(1, 0);
+  CHECK(pend_ent < 0 && !assign_left, "right after a restart, no slot taken");
+  ms_ticks = keep;
+
+  /* names: 43 bytes, cut before a split character */
+  CHECK(list_cmd(0x49, 0, 44, "0123456789012345678901234567890123456789abcd", d) == 2, "a 44-byte name refused");
+  dev_id(5, id); const int e5 = ent_find(id);
+  CHECK(list_cmd(0x49, (uint8_t)e5, 9, "Left foot", d) == 0 && !strcmp(pairs.name[5], "Left foot"), "an entry's name shows on its slot (%s)", pairs.name[5]);
+  CHECK(list_cmd(0x46, (uint8_t)e5, 0, 0, d) == 0 && d[2] == 1 && d[3] == 5 && d[17] == 9 && !memcmp(d + 18, "Left foot", 9), "entry read back");
+  char cut[64]; name_cut(cut, "abc\xE6\x97\xA5", 5);
+  CHECK(!strcmp(cut, "abc"), "a cut name ends before a split character (%s)", cut);
+  CHECK(list_cmd(0x34, 6, 4, "Hand", d) == 0 && list_cmd(0x46, (uint8_t)ent_find(pairs.id[6]), 0, 0, d) == 0 && d[17] == 4,
+        "a slot's name (0x34) lands on its device's entry");
+
+  /* forgetting: an entry, a slot, everything */
+  CHECK(list_cmd(0x48, (uint8_t)e5, 0, 0, d) == 0 && slot_of(5) == -2 && !((pairs.used >> 5) & 1), "entry forgotten frees its slot");
+  uint8_t in[64] = { 0x26, 1, 2 }, st = 0;
+  link_cmd(in, d, &st);
+  CHECK(slot_of(22) == -2, "0x26 on a slot forgets its device");
+  in[2] = 0xFF; link_cmd(in, d, &st);
+  CHECK(list_cmd(0x46, 0, 0, 0, d) == 0 && d[1] == 0 && !pairs.used, "0x26 0xFF forgets the whole list");
+
+  /* the list fills: 64, then pairing a 65th is refused without touching the others */
+  for (int i = 0; i < PAIR_LIST_MAX; i++) { pairing_until_ms = ms_ticks + 30000; jreq(100 + i, 1); }
+  CHECK(list_cmd(0x46, 0, 0, 0, d) == 0 && d[1] == PAIR_LIST_MAX, "64 paired (%u)", d[1]);
+  pairing_until_ms = ms_ticks + 30000; jreq(200, 1);
+  CHECK(slot_of(200) == -2 && list_cmd(0x46, 0, 0, 0, d) == 0 && d[1] == PAIR_LIST_MAX, "a 65th refused, the list intact");
+  list_reset();
+  printf("  pairing list: %d entries, slots kept, spares take slots of devices off %u s+\n", PAIR_LIST_MAX, SLOT_TAKE_MS / 1000);
+}
+
 static void test_tuning(void)
 {
   /* read-only & validation */
@@ -1217,6 +1379,7 @@ int main(void)
   test_home_random(0xF000, 3000);
   test_fixed();
   test_wifi_band();
+  test_pair_list();
   test_tuning();
   test_repeater_mode();
   test_repeater_target();

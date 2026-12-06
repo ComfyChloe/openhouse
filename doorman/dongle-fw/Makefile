@@ -37,7 +37,11 @@ device_nrf52833 = NRF52833_XXAA
 layout = $(layout_$(1))
 startup = $(NRFX)/mdk/gcc_startup_$(call soc,$(1)).S
 chip_flags = -D$(device_$(call soc,$(1)))
-board_flags = -include build/board_$(1).h
+board_flags = -include build/board_$(1).h $(if $(filter $(1),$(TEST_SLOTS_BOARDS)),-DSLOTS_ON=$(TEST_SLOTS))
+# A test build with fewer slots (spares, slot swapping with a few devices): TEST_SLOTS slots on the boards listed in
+# TEST_SLOTS_BOARDS, e.g. make TEST_SLOTS_BOARDS=kuroshin. None by default: every board has all its slots.
+TEST_SLOTS ?= 2
+TEST_SLOTS_BOARDS ?=
 
 all: $(foreach v,$(VARIANTS),build/doorman_dongle_$(v).hex build/doorman_dongle_$(v)_a.bin build/doorman_dongle_$(v)_b.bin) \
   $(foreach v,$(VARIANTS),$(if $(filter uf2,$(bootloader_$(v))),build/doorman_dongle_$(v).uf2)) $(foreach v,$(IDX_BOARDS),build/doorman_dongle_$(v).bin) \

@@ -34,12 +34,15 @@ class Ui {
   void SaveSettings();
 
  private:
-  enum class Page { Overview, Slots, Radio, Channels, Timing, Repeater, Firmware, About };
+  enum class Page { Overview, Slots, Paired, Radio, Channels, Timing, Repeater, Firmware, About };
   void Sidebar(float height);
   void StatusBar();
   void Overview(const DongleState& d);
   void Slots(const DongleState& d);
   void SlotCard(const DongleState& d, int slot, float width);
+  void Paired(const DongleState& d);
+  int pendingEntry_ = -1;
+  std::string pairSpareFor_;   // the dongle pairing a device as a spare (the bar says so)
   void Radio(const DongleState& d);
   void Channels(const DongleState& d);
   void ApplyChannelPolicy(const std::string& note);

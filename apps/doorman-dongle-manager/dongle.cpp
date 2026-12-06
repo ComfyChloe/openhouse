@@ -23,8 +23,9 @@ static_assert(lh::usb::kDoormanInterfaces == kInterfaces);
 constexpr uint8_t kInfo = 0x01, kBootloader = 0x10, kReset = 0x12, kClearCrash = 0x14, kLink = 0x20, kDown = 0x21,
                   kScan = 0x22, kStats = 0x23, kPair = 0x24, kSlotsCmd = 0x25, kForget = 0x26, kChannels = 0x27,
                   kCodec = 0x28, kLive = 0x29, kIdent = 0x2A, kTiming = 0x2D, kHopTuning = 0x30, kSetName = 0x34,
-                  kGetName = 0x35, kHome = 0x36, kRepeaters = 0x3C, kSatStatus = 0x3D, kRelayStats = 0x3E, kRole = 0x3F;
-constexpr size_t kNameMax = 59;  // what the dongle keeps (link.c DML_NAME_MAX)
+                  kGetName = 0x35, kListEntry = 0x46, kForgetEntry = 0x48, kNameEntry = 0x49, kHome = 0x36, kRepeaters = 0x3C, kSatStatus = 0x3D, kRelayStats = 0x3E, kRole = 0x3F;
+constexpr size_t kNameMax = 59;  // what the dongle keeps (link.c DML_NAME_MAX): 43 from 0x003B (its pairing list)
+size_t NameMax(int firmware) { return firmware >= 0x003B ? 43 : kNameMax; }
 constexpr uint8_t kKeep = 0xFF;   // 0x2D, 0x3F: read, change nothing
 
 hid_device* H(void* p) { return static_cast<hid_device*>(p); }
@@ -87,8 +88,10 @@ void Dongle::SetNickname(int slot, const std::string& name) {
 
 void Dongle::SetName(int slot, std::string name, Done done) {
   // Cut to what the dongle keeps, on a character boundary (UTF-8).
-  if (name.size() > kNameMax) {
-    size_t n = kNameMax;
+  int fw;
+  { std::lock_guard lock(mutex_); fw = state_.firmware; }
+  if (name.size() > NameMax(fw)) {
+    size_t n = NameMax(fw);
     while (n > 0 && (uint8_t(name[n]) & 0xC0) == 0x80) --n;
     name.resize(n);
   }
@@ -305,6 +308,7 @@ void Dongle::Poll(double now) {
       }
     }
   }
+  PollPairedList(now);
   if (now >= nextSlow_) {
     nextSlow_ = now + 1.0;
     {
@@ -908,11 +912,12 @@ void Dongle::Run() {
 
 // ---- actions ----
 
-void Dongle::Pair(int seconds, int slot, Done done) {
+void Dongle::Pair(int seconds, int slot, Done done, bool replace) {
   Queue([=, this] {
-    const uint8_t a[2] = {uint8_t(std::clamp(seconds, 0, 255)), uint8_t(slot >= 0 && slot < kSlots ? slot + 1 : 0)};
+    const uint8_t a[4] = {uint8_t(std::clamp(seconds, 0, 255)), uint8_t(slot >= 0 && slot < kSlots ? slot + 1 : 0), 0,
+                          uint8_t(replace ? 1 : 0)};
     Reply r;
-    const bool ok = Command(kPair, a, 2, &r);
+    const bool ok = Command(kPair, a, sizeof a, &r);
     if (ok) {
       std::lock_guard lock(mutex_);
       state_.pairing = seconds > 0;
@@ -933,6 +938,65 @@ void Dongle::StopPairing(Done done) {
     const bool ok = Command(kPair, a, 2, nullptr);
     if (ok) { std::lock_guard lock(mutex_); state_.pairing = false; state_.pairUntil = 0; }
     if (done) done(ok, ok ? TR("Pairing stopped") : TR("the dongle didn't answer"));
+  });
+}
+
+void Dongle::PollPairedList(double now) {
+  int fw;
+  { std::lock_guard lock(mutex_); fw = state_.firmware; }
+  if (fw < 0x003B || now < nextList_) return;
+  nextList_ = now + (wantList_.exchange(false) ? 2.0 : 15.0);
+  std::vector<PairedDevice> list;
+  int max = 0, count = -1;
+  Reply r;
+  for (int i = 0; i < 64 && (count < 0 || int(list.size()) < count); ++i) {
+    const uint8_t arg = uint8_t(i);
+    if (!Command(kListEntry, &arg, 1, &r) || r.status != 0) return;   // a half list: shown next time
+    const uint8_t* d = r.data.data();
+    max = d[0]; count = d[1];
+    if (i >= max) break;
+    if (!d[2]) continue;
+    PairedDevice p;
+    p.index = i; p.slot = d[3] < kSlots ? d[3] : -1; p.on = d[4] != 0;
+    p.pairId = Hex(d + 5, 8); p.radio = Rd32(d + 13);
+    p.name.assign(reinterpret_cast<const char*>(d + 18), std::min<size_t>(d[17], 43));
+    list.push_back(std::move(p));
+  }
+  std::lock_guard lock(mutex_);
+  state_.pairList = true; state_.pairMax = max; state_.pairedList = std::move(list);
+}
+
+void Dongle::ForgetPaired(int index, Done done) {
+  Queue([=, this] {
+    const uint8_t a = uint8_t(index);
+    Reply r;
+    const bool ok = Command(kForgetEntry, &a, 1, &r) && r.status == 0;
+    nextList_ = 0; nextLive_ = 0;
+    if (done) done(ok, ok ? std::string(TR("Unpaired")) : std::string(TR("the dongle didn't answer")));
+  });
+}
+
+void Dongle::RenamePaired(int index, std::string name, Done done) {
+  if (name.size() > 43) {
+    size_t n = 43;
+    while (n > 0 && (uint8_t(name[n]) & 0xC0) == 0x80) --n;
+    name.resize(n);
+  }
+  Queue([=, this] {
+    uint8_t a[2 + 43] = {uint8_t(index), uint8_t(name.size())};
+    std::memcpy(a + 2, name.data(), name.size());
+    Reply r;
+    const bool ok = Command(kNameEntry, a, 2 + name.size(), &r) && r.status == 0;
+    nextList_ = 0;
+    if (ok) {
+      std::lock_guard lock(mutex_);
+      for (auto& p : state_.pairedList)
+        if (p.index == index) {
+          p.name = name;
+          if (p.slot >= 0) { state_.slots[size_t(p.slot)].nickname = name; state_.slots[size_t(p.slot)].nameRead = true; }
+        }
+    }
+    if (done) done(ok, ok ? std::string(TR("Renamed")) : std::string(TR("the dongle didn't answer")));
   });
 }
 

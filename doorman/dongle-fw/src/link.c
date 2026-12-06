@@ -48,7 +48,7 @@ static __attribute__((noinline)) uint32_t us_time(void) { return us_now(); }
    dongle goes. A page from older firmware ends after id[] (erased: names_magic is 0xFFFFFFFF), and
    reads as no names. UTF-8, NUL-padded; at most DML_NAME_MAX bytes (what one command carries). */
 #define NAME_MAGIC  0x4D4E484Fu        /* "OHNM" */
-#define DML_NAME_MAX 59
+#define DML_NAME_MAX 43                /* the pairing list's PNAME_LEN - 1 (59 before 0x003B) */
 /* Radio versions (cmd 0x38): each paired device's radio firmware as it last said ('X' answers seen on
    their way to the host), so a host can tell a device needs an update while it's off. An older page
    ends before them (erased: radios_magic 0xFFFFFFFF) and reads as none known. */
@@ -73,6 +73,22 @@ typedef struct {
   role_store_t r;
 } pair_store_t;
 static pair_store_t pairs;
+/* The pairing list (fw 0x003B+): up to PAIR_LIST_MAX devices paired, DML_SLOTS of them bound to a slot each. A
+   device keeps its slot: it comes back to it whenever it's on. One paired here without a slot (a spare) takes a
+   free slot, or the slot of the device that has been off the longest, once it answers. `pairs` above stays the
+   slot view everything else reads (the host's commands, the polling): view_slot keeps it in step with the list.
+   Its name, radio version and id follow the device, not the slot. One flash page: 64 x 60 bytes. Firmware older
+   than 0x003B reads this page as empty (pairings lost on a downgrade). */
+#define PLIST_MAGIC   0x4C50484Fu      /* "OHPL" */
+#define PAIR_LIST_MAX 64
+#define PNAME_LEN     44
+typedef struct { uint8_t id[8]; uint32_t radio; uint8_t slot, used, pad[2]; char name[PNAME_LEN]; } pair_entry_t;
+typedef struct { uint32_t magic, pad; role_store_t r; pair_entry_t e[PAIR_LIST_MAX]; } pair_list_t;
+_Static_assert(sizeof(pair_list_t) <= 4096, "the pairing list must fit one flash page");
+static pair_list_t plist;
+static int8_t slot_ent[DML_SLOTS];     /* the list entry bound to each slot, -1 none */
+static uint32_t ent_else_ms[PAIR_LIST_MAX];   /* another dongle was heard taking this device (0: never) */
+static void view_push(void);
 /* The repeater ids the main uses (cmd 0x3C). A change applies in RAM at once. It's written to flash
    (pairs.r.sat_mask) only when the host asks, or once no device is connected: erasing the page stops the CPU
    for ~85 ms, long enough for connected devices to lose the dongle's hopping. */
@@ -95,6 +111,7 @@ static void nvmc_wait(void) { while (!NRF_NVMC->READY) {} }
 /* the 8-slot page; repeater firmware 0x0028 kept its settings right after it */
 typedef struct { uint32_t magic, used; uint8_t id[8][8]; uint32_t names_magic; char name[8][64]; role_store_t r; } pair_store8_t;
 static void pairs_save(void);
+static void view_slot(int k);
 static void pairs_load(void)
 {
   const pair_store8_t *old = (const pair_store8_t *)PAIR_PAGE;
@@ -108,6 +125,13 @@ static void pairs_load(void)
     if (old->names_magic == NAME_MAGIC) memcpy(pairs.name, old->name, sizeof old->name);
     pairs.r = old->r;
   } else memcpy(&pairs, (const void *)PAIR_PAGE, sizeof pairs);
+  const pair_list_t *pl = (const pair_list_t *)PAIR_PAGE;
+  const int listed = pl->magic == PLIST_MAGIC;
+  if (listed) {                                             /* the list: the slot view is built from it */
+    memcpy(&plist, pl, sizeof plist);
+    memset(&pairs, 0, sizeof pairs);
+    pairs.magic = PAIR_MAGIC; pairs.names_magic = NAME_MAGIC; pairs.radios_magic = RADIO_MAGIC; pairs.r = plist.r;
+  }
   if (pairs.magic != PAIR_MAGIC) { memset(&pairs, 0, sizeof pairs); pairs.magic = PAIR_MAGIC; }
   if (pairs.names_magic != NAME_MAGIC) { memset(pairs.name, 0, sizeof pairs.name); pairs.names_magic = NAME_MAGIC; }
   if (pairs.radios_magic != RADIO_MAGIC) { memset(pairs.radio, 0, sizeof pairs.radio); pairs.radios_magic = RADIO_MAGIC; }
@@ -118,17 +142,36 @@ static void pairs_load(void)
   r->sat_mask &= (1u << DML_SAT_MAX) - 1;
   r->flags &= ROLE_F_NO_AUTO;
   /* a repeater without a main (main_base 0) picks one itself */
-  if (convert) pairs_save();
+  for (int k = 0; k < DML_SLOTS; k++) slot_ent[k] = -1;
+  if (listed) {
+    for (int i = 0; i < PAIR_LIST_MAX; i++) {
+      pair_entry_t *e = &plist.e[i];
+      if (e->used != 1) { memset(e, 0, sizeof *e); e->slot = 0xFF; continue; }
+      e->name[PNAME_LEN - 1] = 0;
+      if (e->slot < SLOTS_ON && slot_ent[e->slot] < 0) slot_ent[e->slot] = (int8_t)i; else e->slot = 0xFF;
+    }
+    for (int k = 0; k < DML_SLOTS; k++) view_slot(k);
+  } else {                                                  /* the old slot page: each slot's device on the list */
+    memset(&plist, 0, sizeof plist);
+    for (int i = 0; i < PAIR_LIST_MAX; i++) plist.e[i].slot = 0xFF;
+    view_push();
+    for (int k = SLOTS_ON; k < DML_SLOTS; k++)              /* a test build with fewer slots: the rest are spares */
+      if (slot_ent[k] >= 0) { plist.e[slot_ent[k]].slot = 0xFF; slot_ent[k] = -1; }
+    for (int k = 0; k < DML_SLOTS; k++) view_slot(k);       /* names cut to the list's length */
+    pairs_save();
+  }
 }
 static void pairs_save(void)
 {
+  view_push();
+  plist.magic = PLIST_MAGIC; plist.r = pairs.r;
   extern uint32_t __etext;                                  /* never erase our own code */
   if ((uint32_t)&__etext > PAIR_PAGE) return;
   NRF_NVMC->CONFIG = 2; nvmc_wait();
   NRF_NVMC->ERASEPAGE = PAIR_PAGE; nvmc_wait();
   NRF_NVMC->CONFIG = 1; nvmc_wait();
-  const uint32_t *w = (const uint32_t *)&pairs;
-  for (unsigned i = 0; i < sizeof pairs / 4; i++) { ((volatile uint32_t *)PAIR_PAGE)[i] = w[i]; nvmc_wait(); }
+  const uint32_t *w = (const uint32_t *)&plist;
+  for (unsigned i = 0; i < sizeof plist / 4; i++) { ((volatile uint32_t *)PAIR_PAGE)[i] = w[i]; nvmc_wait(); }
   NRF_NVMC->CONFIG = 0; nvmc_wait();
 }
 
@@ -168,6 +211,7 @@ typedef struct {
   uint8_t bq[DMB_MAX_W][DMB_MAXF];          /* a batch's frames, held until its CRC-8 passes */
   uint32_t resyncs;                     /* codec out of step: made to rejoin */
   uint32_t skip_until;                  /* ms_ticks until which this slot is not polled */
+  uint32_t join_ms;                     /* when its device was last given the slot */
   dmc_state_t codec; uint32_t air_bytes, bad_frames;
   uint16_t dev_drops, dev_reply_drops;   /* the radio's own drop totals (its 'D' frames) */
   uint8_t rssi_last_d, rssi_last_t, rssi_min_d, rssi_max_d;
@@ -183,6 +227,96 @@ typedef struct {
   uint32_t load_bytes, load_budget;     /* test load (0x2B): filler queued, and owed */   /* raw -dBm; min/max reset on read (0x29) */
 } slot_t;
 static slot_t sl[DML_SLOTS];
+
+/* ---------------- the pairing list ---------------- */
+/* A name cut to `max` bytes without splitting a UTF-8 character. */
+static void name_cut(char *dst, const char *src, int max)
+{
+  int n = 0;
+  while (n < max && src[n]) n++;
+  while (n > 0 && src[n] && ((uint8_t)src[n] & 0xC0) == 0x80) n--;   /* cut inside a character: before it */
+  memcpy(dst, src, (size_t)n); dst[n] = 0;
+}
+/* The slot view of slot k, from the list. */
+static void view_slot(int k)
+{
+  const int e = slot_ent[k];
+  memset(pairs.name[k], 0, sizeof pairs.name[k]);
+  if (e < 0) { pairs.used &= ~(1u << k); memset(pairs.id[k], 0, 8); pairs.radio[k] = 0; return; }
+  pairs.used |= 1u << k;
+  memcpy(pairs.id[k], plist.e[e].id, 8);
+  name_cut(pairs.name[k], plist.e[e].name, PNAME_LEN - 1);
+  pairs.radio[k] = plist.e[e].radio;
+}
+static int ent_find(const uint8_t *id)
+{
+  for (int i = 0; i < PAIR_LIST_MAX; i++) if (plist.e[i].used == 1 && memcmp(plist.e[i].id, id, 8) == 0) return i;
+  return -1;
+}
+/* A free entry; evict: else the first without a slot (only when the slot view gained a device behind its back). */
+static int ent_alloc(int evict)
+{
+  for (int i = 0; i < PAIR_LIST_MAX; i++) if (plist.e[i].used != 1) { memset(&plist.e[i], 0, sizeof plist.e[i]); plist.e[i].slot = 0xFF; return i; }
+  if (evict) for (int i = 0; i < PAIR_LIST_MAX; i++) if (plist.e[i].slot >= DML_SLOTS) { memset(&plist.e[i], 0, sizeof plist.e[i]); plist.e[i].slot = 0xFF; return i; }
+  return -1;
+}
+static void ent_forget(int e)
+{
+  const uint8_t k = plist.e[e].slot;
+  memset(&plist.e[e], 0, sizeof plist.e[e]); plist.e[e].slot = 0xFF; ent_else_ms[e] = 0;
+  if (k < DML_SLOTS && slot_ent[k] == e) { slot_ent[k] = -1; view_slot(k); }
+}
+/* Entry e takes slot k; whoever had k stays on the list without a slot. */
+static void bind(int e, int k)
+{
+  const int old = slot_ent[k];
+  if (old == e) return;
+  if (old >= 0) plist.e[old].slot = 0xFF;
+  const uint8_t was = plist.e[e].slot;
+  if (was < DML_SLOTS && slot_ent[was] == e) { slot_ent[was] = -1; view_slot(was); }
+  plist.e[e].slot = (uint8_t)k; slot_ent[k] = (int8_t)e;
+  view_slot(k);
+}
+/* Changes made to the slot view (the host's commands, a radio's version, a test) onto the list. */
+static void view_push(void)
+{
+  for (int k = 0; k < DML_SLOTS; k++) {
+    const int used = (pairs.used >> k) & 1;
+    int e = slot_ent[k];
+    if (!used) { if (e >= 0) ent_forget(e); continue; }
+    if (e < 0 || memcmp(plist.e[e].id, pairs.id[k], 8)) {   /* a device put on the slot directly */
+      const int other = ent_find(pairs.id[k]);
+      e = other >= 0 && plist.e[other].slot >= DML_SLOTS ? other : ent_alloc(1);
+      if (e < 0) continue;
+      memcpy(plist.e[e].id, pairs.id[k], 8); plist.e[e].used = 1;
+      bind(e, k);
+    }
+    name_cut(plist.e[e].name, pairs.name[k], PNAME_LEN - 1);
+    plist.e[e].radio = pairs.radio[k];
+  }
+}
+/* A device paired here that has no slot: taken over once it answers (it may have joined another dongle). */
+static int8_t pend_ent = -1;
+static uint8_t pend_slot = 0xFF;
+static uint32_t pend_ms;
+#define SLOT_TAKE_MS 3000u                 /* a slot's device off this long: a spare may take the slot (a dropout rejoins sooner) */
+/* A slot whose device is on, wanted by a device being paired (into that slot, or as a spare with every slot's device
+   on): its device is first dropped (not polled until its radio gives the dongle up, ~1 s), then the new one assigned.
+   Two radios answering on one slot showed the old device there until it was unpaired. */
+#define KICK_MS 1300u
+static uint8_t kick_slot = 0xFF, kick_id[8], kick_guest, kick_stage;
+/* cmd 0x24 [5] 1: with every slot's device on, the device being paired replaces the one connected last (SteamVR's
+   pairing, the manager's "Replace a slot"), instead of being paired as a spare */
+static uint8_t pair_replace;
+static const uint8_t power_off[7] = { 'P', 0x9f, 4, 'o', 'f', 'f', '!' };   /* as a host turns a device off */
+static uint32_t kick_until_ms;
+/* Paired as a spare with every slot's device on: the device is connected on a borrowed slot just long enough to be
+   turned off (a device in pairing mode takes no power-off: only joining ends its pairing). Its data never reaches the
+   host; the slot stays its own device's, which comes back once the guest is gone. */
+static uint8_t guest_slot = 0xFF, guest_answered, guest_off_sent;
+static uint32_t guest_ms;
+#define GUEST_MAX_MS 8000u
+static int guest_on(void) { return guest_slot < DML_SLOTS; }
 static uint8_t link_on = 1;
 static uint32_t net_base;
 static uint8_t cycle;
@@ -207,6 +341,33 @@ static uint8_t pair_target = 0xFF;   /* slot the next pairing goes to (0xFF: fir
    only while pairing is open, and only a device this dongle doesn't know: ends with the first one. */
 static uint8_t pair_any;
 static uint8_t assign_id[8], assign_slot = 0xFF, assign_left;
+/* The slot for a device paired here without one: a free slot, else the one whose device has been off the longest
+   (and at least SLOT_TAKE_MS, so a dropout never loses its slot). -1: every slot's device is on or was just now.
+   paired: being paired by hand, which may take any slot whose device is off. */
+static int slot_pick(int paired)
+{
+  const int pend = pend_ent >= 0 && ms_ticks - pend_ms < 3000u;
+  for (int k = 0; k < SLOTS_ON; k++)
+    if (slot_ent[k] < 0 && !(pend && pend_slot == k) && !(assign_left && assign_slot == k) && k != kick_slot && k != guest_slot) return k;
+  if (!paired && ms_ticks < 2u * SLOT_TAKE_MS) return -1;   /* just started: the devices it has may still come */
+  int best = -1;
+  for (int k = 0; k < SLOTS_ON; k++) {
+    if (sl[k].active || (pend && pend_slot == k) || (assign_left && assign_slot == k) || k == kick_slot || k == guest_slot) continue;
+    if (!paired && sl[k].last_resp_ms && ms_ticks - sl[k].last_resp_ms < SLOT_TAKE_MS) continue;
+    if (best < 0 || (int32_t)(sl[k].last_resp_ms - sl[best].last_resp_ms) < 0) best = k;
+  }
+  return best;
+}
+/* Another dongle's JOIN gave a device this one has paired a slot: it's there. Not answered here for a while (two
+   dongles with the same device would otherwise each take it in turn), and an assignment of it here stops. */
+static void other_assign(const uint8_t *id)
+{
+  const int e = ent_find(id);
+  if (e < 0) return;
+  ent_else_ms[e] = ms_ticks ? ms_ticks : 1;
+  if (assign_left && memcmp(assign_id, id, 8) == 0) assign_left = 0;
+  if (pend_ent == e) { pend_ent = -1; pend_slot = 0xFF; }
+}
 /* The device paired last: its slot and until when its join beacons still say "pairing open". Pairing
    closes here the moment the device is stored, but the device stays in pairing mode until it joins, and
    a device in pairing mode only takes a beacon with pairing open: without this it ignored its own slot
@@ -295,6 +456,7 @@ static void lat_hist(uint16_t *h, uint32_t us) { uint32_t b = us / 250u; h[b > 7
 /* A decoded frame on its way to the host. */
 static void deliver(slot_t *s, const uint8_t *f, int gl)
 {
+  if (s - sl == guest_slot) return;                         /* a spare connected only to be turned off */
   if (f[0] == 'H' && gl <= 16) { memset(s->ident, 0, 16); memcpy(s->ident, f, gl); }
   if (f[0] == 0xF0 && f[1] == 'X' && gl >= 6) {            /* its radio's version: kept for when it's off */
     const int k = (int)(s - sl);
@@ -590,6 +752,10 @@ static void answer_state(slot_t *s, uint8_t i, const uint8_t *r, uint8_t rd)
   s->g_t[0] = s->poll_t; s->g_cyc[0] = cycle; s->g_mask[0] = next_mask;
   s->g_per[0] = (uint16_t)(period_us / 50 * 50); s->g_have = 1;   /* what the device keeps of p[6] */
   s->g_miss = 0;
+  if (i == guest_slot) guest_answered = 1;
+  if (pend_ent >= 0 && i == pend_slot) {                   /* the spare answered: the slot is its own now */
+    bind(pend_ent, i); pend_ent = -1; pend_slot = 0xFF; pairs_dirty = 1;
+  }
   s->active = 1; s->last_resp_ms = ms_ticks;
   if (i == just_paired_slot) just_paired_slot = 0xFF;     /* it joined: its pairing is over, the next one needs pairing open */
   s->rssi_last_t = r[3];
@@ -770,6 +936,19 @@ static int down_push(slot_t *s, const uint8_t *f, uint8_t n)   /* a downlink fra
   s->down_buf[s->down_len++] = n; memcpy(s->down_buf + s->down_len, f, n); s->down_len += n;
   return 1;
 }
+/* The guest: turned off once it answers; gone (or GUEST_MAX_MS on), its slot is its own device's again. */
+static void guest_tick(void)
+{
+  if (!guest_on()) return;
+  slot_t *s = &sl[guest_slot];
+  if (guest_answered && !guest_off_sent) {
+    if (down_push(s, power_off, sizeof power_off)) guest_off_sent = 1;
+  }
+  if ((guest_off_sent && !s->active) || ms_ticks - guest_ms > GUEST_MAX_MS) {
+    if (s->active) slot_skip(s);                            /* still on: dropped all the same */
+    guest_slot = 0xFF; guest_answered = guest_off_sent = 0;
+  }
+}
 /* Once a cycle: decides from the cycle's length (forbid: off regardless) and tells the planned slots' radios. */
 static void late_tick(uint32_t period, int forbid)
 {
@@ -798,7 +977,7 @@ static void slot_reset(uint8_t i)
 {
   slot_t *s = &sl[i];
   s->last_seq = 7; s->dseq = 0; s->down_len = 0; s->have_tel = 0;
-  s->dup_run = 0; s->skip_until = 0;
+  s->dup_run = 0; s->skip_until = 0; s->join_ms = ms_ticks;
   dmc_reset(&s->codec);
   s->codec.check = s->check;
   dmp_reset(&s->lh2p);
@@ -915,6 +1094,7 @@ static uint32_t sy_hits0(void) { return sy_root_heard; }
 static void sy_heard(const uint8_t *p, int n, uint32_t ta)
 {
   uint32_t nb; memcpy(&nb, p + 1, 4);
+  if (nb != net_base && n >= 15 && p[14] < DML_SLOTS) other_assign(p + 6);
   if (nb == net_base || n < DML_JOIN_LEN_S) return;       /* (an older dongle: not in step) */
   if (sy_sibling_rx && (!(p[30] & DML_SYNC_F_FOLLOW) || nb <= sy_root || nb >= net_base)) return;
   int k = -1, old = 0;
@@ -1047,6 +1227,7 @@ static void sy_decide(int n, int sat)
   (void)n;
 }
 
+static void join_request(const uint8_t *r, int n);
 static void join_beacon(void)
 {
   uint8_t *p = pkt_tx + 1;
@@ -1055,9 +1236,11 @@ static void join_beacon(void)
          (assign_left && assign_slot == just_paired_slot && (int32_t)(just_paired_until_ms - ms_ticks) > 0) ? 1 : 0;
   if (assign_left) {
     memcpy(p + 6, assign_id, 8); p[14] = assign_slot; assign_left--;
-    if (sl[assign_slot].check) p[5] |= DML_JF_CHECK;        /* only for a radio that asked: an old one reads p[5] as "pairing open" */
-    if (sl[assign_slot].batch) p[5] |= DML_JF_BATCH;
-    if (sl[assign_slot].batch == 2) p[5] |= DML_JF_BATCH32;
+    if (assign_slot < DML_SLOTS) {                          /* (DML_SPARE: no slot) */
+      if (sl[assign_slot].check) p[5] |= DML_JF_CHECK;      /* only for a radio that asked: an old one reads p[5] as "pairing open" */
+      if (sl[assign_slot].batch) p[5] |= DML_JF_BATCH;
+      if (sl[assign_slot].batch == 2) p[5] |= DML_JF_BATCH32;
+    }
   }
   else { memset(p + 6, 0, 8); p[14] = 0xFF; }
   p[15] = (uint8_t)next_mask; p[16] = (uint8_t)(next_mask >> 8); p[17] = cycle; p[18] = (uint8_t)(period_us >= PERIOD_MAX_US ? 255 : period_us / 50);
@@ -1114,37 +1297,88 @@ static void join_beacon(void)
       }
     return;
   }
+  join_request(r, n);
+}
+
+/* A device's JREQ heard after a JOIN: the slot it gets, if any (assigned in the next JOINs). */
+static void join_request(const uint8_t *r, int n)
+{
   if (n < DML_JREQ_LEN || r[0] != DML_JREQ) return;
   joins_heard++;
   const uint8_t *id = r + 1;
   int pairing = r[9] & DML_JF_PAIR;                         /* the device is in pairing mode */
-  int slot = -1;
-  for (int i = 0; i < DML_SLOTS; i++) if ((pairs.used >> i) & 1 && memcmp(pairs.id[i], id, 8) == 0) slot = i;
-  if (!pairing && pair_any && slot < 0 && pair_target < DML_SLOTS && ms_ticks < pairing_until_ms) {
+  view_push();
+  int e = ent_find(id);
+  int slot = e >= 0 && plist.e[e].slot < DML_SLOTS ? plist.e[e].slot : -1;
+  if (!pairing && pair_any && e < 0 && pair_target < DML_SLOTS && ms_ticks < pairing_until_ms) {
     pairing = 1; pair_any = 0;
   }
   /* Like stock, a new pairing takes both sides: pairing open here, and the device in pairing mode
      (its pairing buttons, or a host's pair command). Known devices just reconnect. */
+  int paired_now = 0;
   if (pairing && ms_ticks < pairing_until_ms) {
+    paired_now = 1;
     /* paired here: a new device, one already paired here (re-paired), or one moving to the chosen slot */
-    int to = slot;
-    if (pair_target < DML_SLOTS) to = pair_target;          /* the chosen slot: replaces what was there */
-    else if (to < 0) for (int i = 0; i < DML_SLOTS && to < 0; i++) if (!((pairs.used >> i) & 1)) to = i;
-    if (to < 0) return;                                     /* no free slot */
-    if (to != slot) {
-      if (slot >= 0) pairs.used &= ~(1u << slot);
+    int fresh = 0;
+    if (e < 0) {
+      e = ent_alloc(0);
+      if (e < 0) return;                                    /* the list is full */
+      memcpy(plist.e[e].id, id, 8); plist.e[e].used = 1; fresh = 1;
+    }
+    int to = pair_target < DML_SLOTS ? pair_target : slot >= 0 ? slot : slot_pick(1);
+    int guest = 0;
+    if (kick_slot < DML_SLOTS && !memcmp(kick_id, id, 8)) { to = kick_slot; guest = kick_guest; }   /* already under way */
+    else if (to < 0) {                                           /* every slot's device on: a spare, via a borrowed slot */
+      for (int k = 0; k < SLOTS_ON; k++)                    /* the one connected last */
+        if (sl[k].active && (to < 0 || (int32_t)(sl[k].join_ms - sl[to].join_ms) > 0)) to = k;
+      if (to < 0) { if (fresh) ent_forget(e); return; }
+      guest = !pair_replace;
+    }
+    /* another device on that slot is on: dropped first, assigned once its radio gave up */
+    const int busy = sl[to].active && slot_ent[to] != e;
+    if (busy && kick_slot != to) {
+      kick_slot = (uint8_t)to; memcpy(kick_id, id, 8); kick_guest = (uint8_t)guest;
+      if (guest) { kick_stage = 1; slot_skip(&sl[to]); kick_until_ms = ms_ticks + KICK_MS; }   /* lent: it comes back */
+      else {                                                /* replaced: turned off (a new device is here to take it) */
+        down_push(&sl[to], power_off, sizeof power_off);    /* polled a moment more to get it there */
+        kick_stage = 0; kick_until_ms = ms_ticks + 500u;
+      }
+      if ((int32_t)(pairing_until_ms - (ms_ticks + 5000u)) < 0) pairing_until_ms = ms_ticks + 5000u;   /* open meanwhile */
+      if (fresh) pairs_save();
+      return;
+    }
+    if (kick_slot == to) {
+      if (memcmp(kick_id, id, 8)) return;                   /* another device is being put there */
+      if ((int32_t)(ms_ticks - kick_until_ms) < 0) { if (kick_stage) slot_skip(&sl[to]); return; }   /* still dropping it */
+      if (!kick_stage) { kick_stage = 1; slot_skip(&sl[to]); kick_until_ms = ms_ticks + KICK_MS; return; }
+      kick_slot = 0xFF;
+    }
+    if (guest) {
+      if (fresh) pairs_save();
+      guest_slot = (uint8_t)to; guest_ms = ms_ticks; guest_answered = guest_off_sent = 0;
+      slot = to;                                            /* assigned below; the entry keeps no slot */
+    } else if (to != slot || fresh) {
+      if (pend_slot == to) { pend_ent = -1; pend_slot = 0xFF; }
+      bind(e, to);                                          /* whoever had the slot stays paired, without it */
       slot = to;
-      memcpy(pairs.id[slot], id, 8); pairs.used |= 1u << slot;
-      memset(pairs.name[slot], 0, sizeof pairs.name[slot]);   /* another device: not its name */
-      pairs.radio[slot] = 0;                                    /* nor its radio */
       pairs_save();
     }
+    ent_else_ms[e] = 0;
     pairing_until_ms = 0;
     just_paired_slot = (uint8_t)slot; just_paired_until_ms = ms_ticks + 35000u;
   } else if (pairing && !(slot >= 0 && slot == just_paired_slot && (int32_t)(just_paired_until_ms - ms_ticks) > 0)) {
     /* in pairing mode but not pairing here: it only joins a beacon with pairing open, so assigning it
        would show it connected at 100% loss until its pairing times out. Left alone until then. */
     return;
+  }
+  if (e < 0) return;
+  if (ent_else_ms[e] && ms_ticks - ent_else_ms[e] < 3000u) return;   /* another dongle just took it */
+  if (!paired_now && slot >= 0 && (slot == guest_slot || slot == kick_slot)) return;   /* lent out a moment, or being given away */
+  if (slot < 0) {                                           /* paired here without a slot: a spare */
+    slot = slot_pick(0);
+    if (slot < 0) return;                                   /* every slot's device is on: it waits */
+    if (slot_ent[slot] < 0) { bind(e, slot); pairs_dirty = 1; }
+    else { pend_ent = (int8_t)e; pend_slot = (uint8_t)slot; pend_ms = ms_ticks; }
   }
   if (slot < 0) return;
   memcpy(assign_id, id, 8); assign_slot = (uint8_t)slot; assign_left = 5;
@@ -2101,6 +2335,7 @@ static int own_join(void)
 void link_poll(void)
 {
   load_tick();
+  guest_tick();
   if (pairs_dirty) { pairs_dirty = 0; pairs_save(); }
   if (!link_on) { radio_off(); sv_started = 0; return; }
   /* role changed (0x3F): restart in it */
@@ -2388,7 +2623,7 @@ int link_stream_pop(uint8_t *rep, int itf)
 static void put32(uint8_t *p, uint32_t v) { memcpy(p, &v, 4); }
 static void put16_(uint8_t *p, uint16_t v) { memcpy(p, &v, 2); }
 
-int link_cmd(const uint8_t *in, uint8_t *d, uint8_t *st)    /* 0x20..0x3F, 0x43, 0x44; d = 61 bytes */
+int link_cmd(const uint8_t *in, uint8_t *d, uint8_t *st)    /* 0x20..0x3F, 0x43, 0x44, 0x46..0x49; d = 61 bytes */
 {
   uint8_t i = in[2] < DML_SLOTS ? in[2] : 0;
   slot_t *s = &sl[i];
@@ -2587,8 +2822,9 @@ int link_cmd(const uint8_t *in, uint8_t *d, uint8_t *st)    /* 0x20..0x3F, 0x43,
   case 0x24:                                                /* pair SECS [SLOT+1] [ANY] (0/absent: first free slot) */
     if (pairs.r.role) { *st = 2; return 1; }                  /* a repeater never opens a network */
     pairing_until_ms = in[2] ? ms_ticks + 1000u * in[2] : 0;
-    pair_target = in[3] >= 1 && in[3] <= DML_SLOTS ? (uint8_t)(in[3] - 1) : 0xFF;
+    pair_target = in[3] >= 1 && in[3] <= SLOTS_ON ? (uint8_t)(in[3] - 1) : 0xFF;
     pair_any = in[4] == 1 && pair_target < DML_SLOTS;       /* [4] 1: any unknown device, not only pairing ones */
+    pair_replace = in[5] == 1;                              /* [5] 1: replace, never a spare (0x003C+) */
     d[0] = in[2]; d[1] = pair_target; d[2] = pair_any; return 1;
   case 0x25: {                                              /* slots [first..first+5]: used, active, id x8 */
     const int first = in[2] < DML_SLOTS ? in[2] : 0;
@@ -2601,12 +2837,50 @@ int link_cmd(const uint8_t *in, uint8_t *d, uint8_t *st)    /* 0x20..0x3F, 0x43,
     return 1;
   }
   case 0x26:                                                /* forget slot (0xFF = all) */
-    if (in[2] == 0xFF) { pairs.used = 0; memset(pairs.name, 0, sizeof pairs.name); memset(pairs.radio, 0, sizeof pairs.radio); }
+    if (in[2] == 0xFF) {                                    /* every pairing, the list's too */
+      for (int i = 0; i < PAIR_LIST_MAX; i++) if (plist.e[i].used == 1) ent_forget(i);
+      pend_ent = -1; pend_slot = 0xFF;
+    }
     else if (in[2] < DML_SLOTS) {
       pairs.used &= ~(1u << in[2]); memset(pairs.name[in[2]], 0, sizeof pairs.name[in[2]]); pairs.radio[in[2]] = 0;
     }
     pairs_save();
     return 1;
+  /* The pairing list (fw 0x003B+): every device paired here, DML_SLOTS of them with a slot. */
+  case 0x46: {                                              /* an entry: [index] -> [max][count][used][slot or 0xFF] */
+    view_push();                                            /* [on][id x8][radio u32][name len][UTF-8] */
+    if (in[2] >= PAIR_LIST_MAX) { *st = 2; return 1; }
+    const pair_entry_t *x = &plist.e[in[2]];
+    int count = 0;
+    for (int i = 0; i < PAIR_LIST_MAX; i++) count += plist.e[i].used == 1;
+    d[0] = PAIR_LIST_MAX; d[1] = (uint8_t)count;
+    if (x->used != 1) { d[2] = 0; d[3] = 0xFF; return 1; }
+    d[2] = 1; d[3] = x->slot; d[4] = x->slot < DML_SLOTS && slot_ent[x->slot] == in[2] && sl[x->slot].active;
+    memcpy(d + 5, x->id, 8); put32(d + 13, x->radio);
+    uint8_t n = 0;
+    while (n < DML_NAME_MAX && x->name[n]) n++;
+    d[17] = n; memcpy(d + 18, x->name, n); return 1;
+  }
+  case 0x48:                                                /* forget an entry (and free its slot): [index] */
+    view_push();
+    if (in[2] >= PAIR_LIST_MAX || plist.e[in[2]].used != 1) { *st = 2; return 1; }
+    if (pend_ent == in[2]) { pend_ent = -1; pend_slot = 0xFF; }
+    ent_forget(in[2]); pairs_save();
+    d[0] = in[2]; return 1;
+  case 0x49: {                                              /* set an entry's name: [index][len][UTF-8] (0 clears) */
+    view_push();
+    const uint8_t n = in[3];
+    if (in[2] >= PAIR_LIST_MAX || plist.e[in[2]].used != 1 || n > DML_NAME_MAX) { *st = 2; return 1; }
+    char name[PNAME_LEN] = {0};
+    memcpy(name, in + 4, n);
+    pair_entry_t *x = &plist.e[in[2]];
+    if (memcmp(name, x->name, sizeof name)) {
+      memcpy(x->name, name, sizeof name);
+      if (x->slot < DML_SLOTS && slot_ent[x->slot] == in[2]) view_slot(x->slot);
+      pairs_save();
+    }
+    d[0] = in[2]; return 1;
+  }
   case 0x34: {                                              /* set a slot's name: [slot][len][UTF-8] (len 0 clears) */
     const uint8_t n = in[3];
     if (in[2] >= DML_SLOTS || !((pairs.used >> in[2]) & 1) || n > DML_NAME_MAX) { *st = 2; return 1; }

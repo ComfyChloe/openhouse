@@ -72,6 +72,16 @@ struct Identity {
   std::string source;  // "firmware" ('H'), "driver", "config", "remembered"
 };
 
+// One device on the dongle's pairing list (firmware 0x003B+): up to 64 paired, 10 of them with a slot.
+struct PairedDevice {
+  int index = 0;        // its place on the list (cmd 0x46/0x48/0x49)
+  int slot = -1;        // the slot it keeps (-1: none, a spare: it takes one when it's turned on)
+  bool on = false;
+  std::string pairId;   // the radio's 8-byte id, hex (as SlotState::pairId)
+  std::string name;     // the name kept on the dongle
+  uint32_t radio = 0;   // its radio firmware as last seen, 0 unknown
+};
+
 struct SlotState {
   bool used = false, active = false;
   std::string pairId;  // the radio's 8-byte id, hex
@@ -125,6 +135,10 @@ struct DongleState {
   uint32_t crashCount = 0, crashType = 0, crashPc = 0;
   bool linkOn = true;
   bool names = false;    // keeps the devices' names (firmware 0x0025+, cmd 0x34/0x35)
+  // the pairing list (firmware 0x003B+): every device paired, spares too
+  bool pairList = false;
+  int pairMax = 0;
+  std::vector<PairedDevice> pairedList;
   // pairing
   bool pairing = false;
   int pairTarget = -1;   // slot the pairing goes to (-1: first free)
@@ -227,7 +241,9 @@ class Dongle {
 
   // Actions (queued; the result comes back through the callback, on the worker thread).
   using Done = std::function<void(bool ok, const std::string& message)>;
-  void Pair(int seconds, int slot, Done done);  // slot -1: the first free one
+  // replace (firmware 0x003C+): with every slot's device on, the device being paired replaces the one connected last
+  // (the dongle turns it off once the new one is there) instead of being paired as a spare.
+  void Pair(int seconds, int slot, Done done, bool replace = false);  // slot -1: the first free one
   void StopPairing(Done done);
   void Forget(int slot, Done done);             // -1: every slot
   void PowerOff(int slot, Done done);           // host command 0x9f "off!" through the radio
@@ -258,6 +274,11 @@ class Dongle {
   void SetNickname(int slot, const std::string& name);
   // Stores the name on the dongle (firmware with names): it goes wherever the dongle goes.
   void SetName(int slot, std::string name, Done done);
+  // The pairing list (firmware 0x003B+): read every 15 s, every 2 s while the page showing it calls WantPairedList
+  // each frame. Forgetting one frees its slot; a name set here follows the device to whatever slot it takes.
+  void WantPairedList() { wantList_ = true; }
+  void ForgetPaired(int index, Done done);
+  void RenamePaired(int index, std::string name, Done done);
   // Names learned elsewhere (the driver's telemetry, the remembered list), by pairing id.
   void SetKnown(const std::string& pairId, const Identity& id);
   // Timing mode (0x2D): sets it; the mode in effect is confirmed from byte 30 at the next reads.
@@ -356,7 +377,9 @@ class Dongle {
                                   std::function<bool(const std::vector<uint8_t>&)> want = nullptr, int tries = 4);
   std::array<double, kSlots> radioAskT_{};
   std::array<int, kSlots> radioTries_{};
-  double nextLive_ = 0, nextSlow_ = 0, nextStats_ = 0;
+  double nextLive_ = 0, nextSlow_ = 0, nextStats_ = 0, nextList_ = 0;
+  std::atomic<bool> wantList_{false};
+  void PollPairedList(double now);
   // timing mode
   std::atomic<int> keepMode_{-2};             // -2: the UI hasn't said yet
   double nextTiming_ = 0, confirmUntil_ = 0;

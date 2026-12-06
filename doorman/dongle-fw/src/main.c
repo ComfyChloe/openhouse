@@ -258,7 +258,7 @@ static void handle(const uint8_t *in, uint16_t len) {
         d[57] = BOARD_ID;    /* 0 UF2 (Pro Micro style), 1 Holyiot 21017, 2 PCA10059, 3 Kuroshin (Nordic DFU) */
         d[58] = safe_mode;
         d[59] = BOARD_IDX ? 0 : (running_bank() == BANK_A ? 1 : 2);   /* which bank runs (banks.h) */
-        d[60] = DML_SLOTS;   /* slots it has (0 from firmware before 0x002A: 8) */
+        d[60] = SLOTS_ON;    /* slots it has (0 from firmware before 0x002A: 8) */
         break;
     case CMD_STATS: put32(d, usb_rx); put32(d + 4, usb_tx); put32(d + 8, ms_ticks); break;
 #if !BOARD_IDX

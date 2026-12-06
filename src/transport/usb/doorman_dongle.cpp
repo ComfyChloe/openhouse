@@ -32,7 +32,8 @@ constexpr double kExtraLatency = 0.0015;
 constexpr double kFeatureTimeout = 0.15;
 
 constexpr uint8_t kCmdChannels = 0x27, kCmdHopTuning = 0x30, kCmdHome = 0x36, kCmdRadios = 0x38, kCmdRejoin = 0x33, kCmdSetName = 0x34, kCmdGetName = 0x35, kCmdPacked = 0x37, kCmdInfo = 0x01;
-constexpr size_t kNameMax = 59;   // what the dongle keeps (link.c DML_NAME_MAX)
+constexpr size_t kNameMax = 59;   // what the dongle keeps (link.c DML_NAME_MAX): 43 from 0x003B (its pairing list)
+size_t NameMax(int firmware) { return firmware >= 0x003B ? 43 : kNameMax; }
 constexpr uint8_t kCmdRole = 0x3F, kCmdRepStatus = 0x3D, kCmdRelay = 0x3E, kCmdSync = 0x44;   // repeaters (ai/doorman/protocol.md)
 constexpr uint8_t kCmdDown = 0x21, kCmdStats = 0x23, kCmdPair = 0x24, kCmdSlots = 0x25, kCmdLive = 0x29, kCmdIdent = 0x2A;
 
@@ -65,7 +66,7 @@ void AddSensorType(std::string* json, int type) {
 
 int DoormanInterfaceCount(unsigned short firmware) { return firmware >= 0x002B ? 5 : 4; }
 
-bool DongleOutdated(int firmware) { return firmware > 0 && firmware < DONGLE_FW_VERSION; }
+bool DongleOutdated(int firmware) { return firmware > 0 && firmware != DONGLE_FW_VERSION; }   // older or newer
 // Only radios running openhouse's firmware (0x6A Index family, 0x0A HTC): a stock radio is the
 // installer's to replace by cable, not an update.
 bool RadioOutdated(uint32_t radio) { return radio::Outdated(radio); }
@@ -651,9 +652,10 @@ void DoormanDongle::Pump(double now) {
       }
   }
   if (pair) {
-    // [secs][slot + 1] (0: the first free slot; older dongle firmware ignores it)
-    const uint8_t args[2] = {uint8_t(std::clamp((*pair + 999) / 1000, 0, 255)), uint8_t(pairSlot + 1)};
-    Send(kCmdPair, args, 2);
+    // [secs][slot + 1] (0: the first free slot; older dongle firmware ignores it)[any: 0][replace: 1]. SteamVR's
+    // pairing always replaces: with every slot's device on, the one connected last gives its slot up (0x003C+).
+    const uint8_t args[4] = {uint8_t(std::clamp((*pair + 999) / 1000, 0, 255)), uint8_t(pairSlot + 1), 0, 1};
+    Send(kCmdPair, args, sizeof args);
   }
   for (auto& [slot, frame] : downs) {
     Downlink(slot, frame.data(), frame.size());
@@ -889,7 +891,7 @@ void DoormanDongle::OnReport(double t, const uint8_t* r, int n, bool last) {
       haveSentTuning_ = false;
       char b[160];
       std::snprintf(b, sizeof b, ": firmware 0x%04X%s", firmware,
-                    DongleOutdated(firmware) ? " (older than this driver's; update it in the Doorman Firmware Updater)" : "");
+                    DongleOutdated(firmware) ? " (not this openhouse's; the Doorman Firmware Updater installs it)" : "");
       log_(DongleOutdated(firmware) ? LogLevel::Warn : LogLevel::Info, "Doorman Dongle " + serial_ + b);
       if (firmware >= 0x002C) Send(kCmdRadios, nullptr, 0);   // the radios it remembers, devices off too
     }
@@ -919,7 +921,7 @@ void DoormanDongle::OnReport(double t, const uint8_t* r, int n, bool last) {
       slots_[size_t(i)].storedRadio = v;
       if (v && !slots_[size_t(i)].active) {
         char b[160];
-        std::snprintf(b, sizeof b, " slot %d: radio 0x%08X (remembered)%s", i, unsigned(v), RadioOutdated(v) ? ", older than this driver's" : "");
+        std::snprintf(b, sizeof b, " slot %d: radio 0x%08X (remembered)%s", i, unsigned(v), RadioOutdated(v) ? ", not this openhouse's" : "");
         log_(RadioOutdated(v) ? LogLevel::Warn : LogLevel::Info, "Doorman Dongle " + serial_ + b);
       }
     }
@@ -1568,7 +1570,7 @@ void DoormanDongle::OnRadioStatus(int slot, const uint8_t* f, int n) {
       rs.radio = ver;
       char v[160];
       std::snprintf(v, sizeof v, ": radio 0x%08X%s", unsigned(ver),
-                    RadioOutdated(ver) ? " (older than this driver's; update it in the Doorman Firmware Updater)" : "");
+                    RadioOutdated(ver) ? " (not this openhouse's; the Doorman Firmware Updater installs it)" : "");
       log_(RadioOutdated(ver) ? LogLevel::Warn : LogLevel::Info,
            (rs.serial.empty() ? "Doorman Dongle " + serial_ + " slot " + std::to_string(slot) : std::string(rs.serial)) + v);
     }
@@ -1673,8 +1675,8 @@ bool DoormanDongle::Command(const DeviceId& serial, const std::array<uint8_t, 64
 bool DoormanDongle::SetName(int slot, const std::string& nameIn) {
   if (slot < 0 || slot >= slotCount_) return false;
   std::string name = nameIn;
-  if (name.size() > kNameMax) {   // cut on a character boundary (UTF-8)
-    size_t n = kNameMax;
+  if (name.size() > NameMax(firmware_)) {   // cut on a character boundary (UTF-8)
+    size_t n = NameMax(firmware_);
     while (n > 0 && (uint8_t(name[n]) & 0xC0) == 0x80) --n;
     name.resize(n);
   }
@@ -1819,8 +1821,8 @@ void DoormanDongle::RunRadioUpdate(int slot, double now) {
   }
   const bool idle = job.state == RadioUpdateState::None || job.state == RadioUpdateState::Done ||
                     job.state == RadioUpdateState::Failed;
-  // On its own: a radio too old to track with, once a minute at most after a failed try.
-  if (!want && idle && autoRadioUpdate_ && s.active && radio::Incompatible(s.radio) &&
+  // On its own: a radio that isn't this openhouse's (older or newer), once a minute at most after a failed try.
+  if (!want && idle && autoRadioUpdate_ && s.active && RadioOutdated(s.radio) &&
       (job.state != RadioUpdateState::Failed || now - job.endT > 60)) {
     want = true;
     job.automatic = true;

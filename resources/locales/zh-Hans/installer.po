@@ -761,10 +761,6 @@ msgstr "无法读取其配置：%s"
 msgid "Waiting for devices..."
 msgstr "正在等待设备..."
 
-#: apps/openhouse-installer/ui.cpp:1682
-msgid "Reading..."
-msgstr "正在读取..."
-
 #: apps/openhouse-installer/ui.cpp:1688
 msgid "Make it a tracker"
 msgstr "转换为追踪器"

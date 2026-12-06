@@ -193,7 +193,7 @@ class DoormanDongle {
   // Updates a slot's device radio over the air to the image for its family (SetRadioImageDirectory).
   // A device that's off is updated once it's turned on. Any thread; false: no such slot.
   bool StartRadioUpdate(int slot);
-  // Devices on radios too old to be tracked (radio::Incompatible) get their update started on their own.
+  // Devices whose radio isn't this openhouse's (radio::Outdated: older or newer) get their update started on their own.
   void SetAutoRadioUpdate(bool on) { autoRadioUpdate_ = on; }
 
  private:

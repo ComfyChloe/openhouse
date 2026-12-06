@@ -1869,13 +1869,15 @@ class Provider : public IServerTrackedDeviceProvider {
             dongles[r.connected] = r.serial;
             if (r.firmwareOld || r.radioOld) old.insert(r.connected);
           }
-          if (r.radioIncompatible && r.update != "none" && !updaterFor_.count(r.serial)) autoUpdating = r.serial;
-          // A dongle older than the radios' codec: it loses step with them on channel 15/16 bases. Updated on its
-          // own, once per dongle.
+          // A radio being updated on its own (not this openhouse's): its window, once per device on a slot (a spare
+          // that takes the slot later is another device).
+          const std::string radioKey = r.serial + "/" + r.connected;
+          if (r.radioOld && r.update != "none" && !updaterFor_.count(radioKey)) autoUpdating = radioKey;
+          // A dongle not on this openhouse's firmware (older or newer): it always matches its radios. Once per dongle.
           const std::string dongle = r.serial.substr(0, r.serial.find('/'));
-          if (r.firmware > 0 && r.firmware < DML_DONGLE_MIN && dongle.rfind("OHDG-", 0) == 0 && !updaterFor_.count(dongle)) {
+          if (r.firmware > 0 && r.firmware != int(DONGLE_FW_VERSION) && dongle.rfind("OHDG-", 0) == 0 && !updaterFor_.count(dongle)) {
             char b[160];
-            std::snprintf(b, sizeof b, "Doorman Dongle %s: firmware 0x%04X is too old for this openhouse's radios; updating it",
+            std::snprintf(b, sizeof b, "Doorman Dongle %s: firmware 0x%04X isn't this openhouse's; updating it",
                           dongle.c_str(), unsigned(r.firmware));
             Log(lh::LogLevel::Warn, b);
             updaterFor_.insert(dongle);   // (logged once, with the window off too)
@@ -1890,7 +1892,7 @@ class Provider : public IServerTrackedDeviceProvider {
           for (const auto& r : session_->Receivers())
             if (r.serial.rfind(d.serial, 0) == 0 && r.firmware) mainFw = r.firmware;
           for (const auto& rep : d.repeaters) {
-            if (rep.serial.empty() || !rep.firmware || rep.firmware >= int(DONGLE_FW_VERSION) || rep.firmware < 0x0035 ||
+            if (rep.serial.empty() || !rep.firmware || rep.firmware == int(DONGLE_FW_VERSION) || rep.firmware < 0x0035 ||
                 mainFw < 0x0035 || updaterFor_.count("repeater " + rep.serial))
               continue;
             updaterFor_.insert("repeater " + rep.serial);

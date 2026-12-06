@@ -758,10 +758,6 @@ msgstr ""
 msgid "Waiting for devices..."
 msgstr ""
 
-#: apps/openhouse-installer/ui.cpp:1682
-msgid "Reading..."
-msgstr ""
-
 #: apps/openhouse-installer/ui.cpp:1688
 msgid "Make it a tracker"
 msgstr ""

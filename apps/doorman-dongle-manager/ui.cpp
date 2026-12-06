@@ -46,7 +46,6 @@ fs::path SettingsPath() { return lh::platform::FsPath(lh::platform::ConfigDirect
 
 // Timing modes (0x2D): one word each; any mode the app doesn't offer is "Custom".
 const char* ModeWord(int m) { return m == 1 ? TR("Classic") : m == 3 ? TR("Adaptive") : m >= 0 ? TR("Custom") : "?"; }
-const char* ModeUse(int m) { return m == 3 ? TR("Everyday use") : TR("Troubleshooting"); }   // the line on a mode card
 const char* ModeLabel(int m) { return m == 1 ? TR("1 Classic") : m == 3 ? TR("3 Adaptive") : ModeWord(m); }
 
 ImU32 U32(const ImVec4& c, float alpha = 1) { return ImGui::ColorConvertFloat4ToU32(ImVec4(c.x, c.y, c.z, c.w * alpha)); }
@@ -241,7 +240,7 @@ Ui::Ui() : driver_(lh::telemetry::kDefaultPort) {
       if (v.is_number_integer() && TimingModeOffered(v.get<int>())) keepModes_[serial] = v.get<int>();
   if (const char* page = std::getenv("OPENHOUSE_DONGLE_PAGE")) {   // testing, with the snapshot
     const std::string p = page;
-    page_ = p == "slots" ? Page::Slots : p == "radio" ? Page::Radio : p == "channels" ? Page::Channels
+    page_ = p == "slots" ? Page::Slots : p == "paired" ? Page::Paired : p == "radio" ? Page::Radio : p == "channels" ? Page::Channels
           : p == "timing" ? Page::Timing : p == "repeater" ? Page::Repeater : p == "firmware" ? Page::Firmware
           : p == "about" ? Page::About : Page::Overview;
   }
@@ -406,6 +405,7 @@ void Ui::Draw(float width, float height) {
       switch (page_) {
         case Page::Overview: Overview(d); break;
         case Page::Slots: Slots(d); break;
+        case Page::Paired: Paired(d); break;
         case Page::Radio: Radio(d); break;
         case Page::Channels: Channels(d); break;
         case Page::Timing: Timing(d); break;
@@ -530,6 +530,7 @@ void Ui::Sidebar(float height) {
   using lh::ui::Icon;
   struct Item { Page page; const char* label; Icon icon; };
   const Item items[] = {{Page::Overview, TR("Overview"), Icon::Overview}, {Page::Slots, TR("Slots"), Icon::Slots},
+                               {Page::Paired, TR("Paired devices"), Icon::Tracker},
                                {Page::Radio, TR("Radio"), Icon::Wireless},       {Page::Channels, TR("Channels"), Icon::Channels},
                                {Page::Timing, TR("Timing"), Icon::Timing},       {Page::Repeater, TR("Repeater"), Icon::Repeater},
                                {Page::Firmware, TR("Firmware"), Icon::Chip},     {Page::About, TR("About"), Icon::About}};
@@ -548,6 +549,7 @@ void Ui::Sidebar(float height) {
   }
   for (const auto& item : items) {
     if ((item.page == Page::Timing || item.page == Page::Repeater) && !extras && page_ != item.page) continue;
+    if (item.page == Page::Paired && !(cur && s.pairList) && page_ != item.page) continue;   // firmware 0x003B+
     if (lh::ui::NavItem(item.label, item.icon, page_ == item.page, rowHeight)) page_ = item.page;
     if (item.page == Page::Repeater && repeaterDot.w > 0) {
       const ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
@@ -596,11 +598,13 @@ void Ui::NoDongle() {
 // The pairing banner: a countdown while the dongle is pairing, else the button.
 void Ui::PairBar(const DongleState& d) {
   const auto dongle = Current();
+  if (!d.pairing && pairSpareFor_ == d.serial) pairSpareFor_.clear();
   if (d.pairing) {
     const double left = d.pairUntil > 0 ? std::max(0.0, d.pairUntil - Now()) : -1;
     char text[128];
     std::snprintf(text, sizeof text, "%s%s",
-                  d.pairTarget >= 0 ? lh::i18n::Fmt(TR("Pairing into slot %d"), d.pairTarget).c_str() : TR("Pairing into the first free slot"),
+                  pairSpareFor_ == d.serial ? TR("Pairing as a spare")
+                  : d.pairTarget >= 0 ? lh::i18n::Fmt(TR("Pairing into slot %d"), d.pairTarget).c_str() : TR("Pairing into the first free slot"),
                   left >= 0 ? ("  -  " + lh::i18n::Fmt(TR("%d s left"), int(left))).c_str() : "");
     ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.12f, 0.18f, 0.28f, 1));
     // One row: the title and the button, centred on each other; the height fits it at any scale.
@@ -623,6 +627,38 @@ void Ui::PairBar(const DongleState& d) {
     if (ImGui::Button(TR("Stop pairing"), ImVec2(bw, 0))) dongle->StopPairing(Report(TR("Stop pairing")));
     ImGui::EndChild();
     ImGui::PopStyleColor();
+    return;
+  }
+  if (d.firmware >= 0x003B) {
+    // The pairing list (0x003B+): pairing is always there (read or not yet). A free slot, or one whose device is off, takes the
+    // device; with every slot's device on, it's asked how.
+    bool room = false;
+    for (int i = 0; i < d.slotCount; ++i) room |= !d.slots[i].used || !d.slots[i].active;
+    const bool full = d.pairList && d.pairMax > 0 && int(d.pairedList.size()) >= d.pairMax;
+    ImGui::BeginDisabled(full);
+    if (TintButton(full ? TR("Pairing list full") : TR("Pair a device"), kInfo, ImGui::GetFontSize() * 12)) {
+      if (room) dongle->Pair(60, -1, Report(TR("Pairing")));
+      else ImGui::OpenPopup(TR("How do you want to pair your device?"));
+    }
+    ImGui::EndDisabled();
+    ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+    if (ImGui::BeginPopupModal(TR("How do you want to pair your device?"), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+      const float w = ImGui::GetFontSize() * 11;
+      if (ImGui::Button(TR("Replace a slot"), ImVec2(w, 0))) {
+        // the device connected last gives its slot up, once a new device is there to take it: the dongle turns it
+        // off then (it stays paired as a spare)
+        dongle->Pair(60, -1, Report(TR("Pairing")), true);
+        ImGui::CloseCurrentPopup();
+      }
+      ImGui::SameLine();
+      if (ImGui::Button(TR("Pair as a spare"), ImVec2(w, 0))) {
+        pairSpareFor_ = d.serial;
+        dongle->Pair(60, -1, Report(TR("Pairing")));   // no slot free: the dongle pairs it as a spare and it turns off
+        ImGui::CloseCurrentPopup();
+      }
+      if (ImGui::Button(TR("Cancel"), ImVec2(w * 2 + ImGui::GetStyle().ItemSpacing.x, 0))) ImGui::CloseCurrentPopup();
+      ImGui::EndPopup();
+    }
     return;
   }
   int firstFree = -1;
@@ -841,7 +877,9 @@ void Ui::SlotCard(const DongleState& d, int i, float width) {
     ImGui::TextDisabled(TR("Enter to save"));
     ImGui::EndPopup();
   }
-  const auto replaceText = lh::i18n::Fmt(TR("Pair a new device into slot %d? %s will be forgotten."), i, DeviceLabel(s).c_str());
+  const auto replaceText = d.pairList
+      ? lh::i18n::Fmt(TR("Pair a new device into slot %d? %s stays paired as a spare."), i, DeviceLabel(s).c_str())
+      : lh::i18n::Fmt(TR("Pair a new device into slot %d? %s will be forgotten."), i, DeviceLabel(s).c_str());
   if (Confirm(TR("Replace?"), replaceText.c_str()) && pendingSlot_ == i) dongle->Pair(60, i, Report(TR("Pairing")));
   const auto unpairText = lh::i18n::Fmt(TR("Unpair %s from slot %d? It can't connect until it's paired again."), DeviceLabel(s).c_str(), i);
   if (Confirm(TR("Unpair?"), unpairText.c_str()) && pendingSlot_ == i) dongle->Forget(i, Report(TR("Unpair")));
@@ -881,6 +919,90 @@ void Ui::Slots(const DongleState& d) {
     if (i % columns) ImGui::SameLine();
     SlotCard(d, i, w);
   }
+}
+
+// Every device paired to the dongle (firmware 0x003B+): the ones with a slot, and spares that take a slot when
+// they're turned on (the slot of whichever device has been off the longest).
+void Ui::Paired(const DongleState& d) {
+  Title(TR("Paired devices"), lh::ui::Icon::Tracker);
+  auto dongle = Current();
+  if (!dongle) return;
+  dongle->WantPairedList();
+  PairBar(d);
+  if (!d.pairing) {
+    const char* label = TR("Unpair all");
+    const float width = FitWidth(ImGui::GetFontSize() * 10, {label});
+    ImGui::SameLine();
+    ImGui::SetCursorPosX(ImGui::GetContentRegionMax().x - width);
+    ImGui::BeginDisabled(d.pairedList.empty());
+    if (TintButton(label, kBad, width)) ImGui::OpenPopup(TR("Unpair all?"));
+    ImGui::EndDisabled();
+  }
+  if (Confirm(TR("Unpair all?"), TR("Every device will need to be paired again"))) dongle->Forget(-1, Report(TR("Unpair all")));
+  if (!d.pairList) { ImGui::TextDisabled(TR("Reading...")); return; }
+  ImGui::TextDisabled(TR("%d of %d paired"), int(d.pairedList.size()), d.pairMax);
+  ImGui::Spacing();
+  if (ImGui::BeginTable("paired", 5, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp)) {
+    const float fs = ImGui::GetFontSize();
+    ImGui::TableSetupColumn(TR("Device"));
+    const char* slot = TR("Slot");
+    ImGui::TableSetupColumn(slot, ImGuiTableColumnFlags_WidthFixed, std::max(fs * 3, ImGui::CalcTextSize(slot).x));
+    const char* state = TR("State");
+    ImGui::TableSetupColumn(state, ImGuiTableColumnFlags_WidthFixed, std::max(fs * 5, ImGui::CalcTextSize(state).x));
+    const char* radio = TR("Radio");
+    ImGui::TableSetupColumn(radio, ImGuiTableColumnFlags_WidthFixed, std::max(fs * 7, ImGui::CalcTextSize(radio).x));
+    const float bw = std::max(ImGui::CalcTextSize(TR("Rename")).x, ImGui::CalcTextSize(TR("Unpair")).x) + ImGui::GetStyle().FramePadding.x * 2;
+    ImGui::TableSetupColumn("##actions", ImGuiTableColumnFlags_WidthFixed, bw * 2 + ImGui::GetStyle().ItemSpacing.x);
+    ImGui::TableHeadersRow();
+    for (const auto& p : d.pairedList) {
+      ImGui::PushID(p.index);
+      ImGui::TableNextRow();
+      ImGui::TableNextColumn();
+      std::string label = p.name;
+      if (const auto k = known_.find(p.pairId); k != known_.end()) {
+        if (label.empty()) label = !k->second.nickname.empty() ? k->second.nickname : k->second.model;
+        if (!k->second.serial.empty()) label += (label.empty() ? "" : "  ") + k->second.serial;
+      }
+      if (label.empty()) label = std::string(TR("Unknown device")) + "  " + p.pairId.substr(0, 8);
+      ImGui::TextColored(p.on ? ImGui::GetStyleColorVec4(ImGuiCol_Text) : kOff, "%s", label.c_str());
+      ImGui::TableNextColumn();
+      if (p.slot >= 0) ImGui::Text("%d", p.slot); else ImGui::TextDisabled("-");
+      ImGui::TableNextColumn();
+      if (p.on) ImGui::TextColored(kGood, TR("Connected"));
+      else if (p.slot >= 0) ImGui::TextDisabled(TR("Off"));
+      else ImGui::TextDisabled(TR("Spare"));
+      ImGui::TableNextColumn();
+      if (p.radio) ImGui::Text("0x%08X", unsigned(p.radio)); else ImGui::TextDisabled("-");
+      ImGui::TableNextColumn();
+      if (ImGui::SmallButton(TR("Rename"))) {
+        pendingEntry_ = p.index;
+        std::snprintf(rename_, sizeof rename_, "%s", p.name.c_str());
+        ImGui::OpenPopup(NOTR("rename entry"));
+      }
+      ImGui::SameLine();
+      if (ImGui::SmallButton(TR("Unpair"))) { pendingEntry_ = p.index; ImGui::OpenPopup(TR("Unpair?")); }
+      if (ImGui::BeginPopup(NOTR("rename entry"))) {
+        ImGui::TextDisabled(TR("Name"));
+        ImGui::SetNextItemWidth(fs * 14);
+        if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
+        if (ImGui::InputText("##name", rename_, sizeof rename_, ImGuiInputTextFlags_EnterReturnsTrue)) {
+          if (pendingEntry_ == p.index) {
+            known_[p.pairId].nickname = rename_;
+            knownDirty_ = true;
+            dongle->RenamePaired(p.index, rename_, Report(TR("Rename")));
+          }
+          ImGui::CloseCurrentPopup();
+        }
+        ImGui::TextDisabled(TR("Enter to save"));
+        ImGui::EndPopup();
+      }
+      const auto text = lh::i18n::Fmt(TR("Unpair %s? It can't connect until it's paired again."), label.c_str());
+      if (Confirm(TR("Unpair?"), text.c_str()) && pendingEntry_ == p.index) dongle->ForgetPaired(p.index, Report(TR("Unpair")));
+      ImGui::PopID();
+    }
+    ImGui::EndTable();
+  }
+  if (d.pairedList.empty()) ImGui::TextDisabled(TR("Nothing paired"));
 }
 
 void Ui::Radio(const DongleState& d) {
@@ -3092,7 +3214,7 @@ void Ui::Loadout(const DongleState& d, bool oldFw) {
   const float W = ImGui::GetContentRegionAvail().x, pad = fs * 0.6f, gap = fs * 0.8f;
   constexpr int modes[] = {3, 1};
   const float cw = std::min(fs * 20, (W - gap) / 2);
-  const float glyphH = lh * 1.6f, ch = pad * 2 + tlh + lh * 2 + fs * 0.5f + glyphH + fs * 0.4f + fh;
+  const float glyphH = lh * 1.6f, ch = pad * 2 + tlh + lh + fs * 0.5f + glyphH + fs * 0.4f + fh;
   const ImVec2 p = ImGui::GetCursorScreenPos();
   const auto keepIt = keepModes_.find(d.serial);
   // a saved pin on a mode this page doesn't offer is ignored (treated as no pin)
@@ -3144,8 +3266,7 @@ void Ui::Loadout(const DongleState& d, bool oldFw) {
     y += tlh;
     TextAt(dl, ImVec2(a.x + pad, y), kText, ModeWord(m), 0.f, alpha);
     y += lh;
-    TextAt(dl, ImVec2(a.x + pad, y), kMuted, ModeUse(m), 0.f, alpha);
-    y += lh + fs * 0.5f;
+    y += fs * 0.5f;
     CycleGlyph(dl, ImVec2(a.x + pad, y), ImVec2(b.x - pad, y + glyphH), m, st == CardState::Running ? float(std::fmod(now_, 1.0)) : -1.f, alpha);
     // footer: the state at the left, the pin at the right
     const float cy = b.y - pad - fh / 2;

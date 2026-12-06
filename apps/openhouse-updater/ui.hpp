@@ -34,6 +34,7 @@ struct Options {
 // One paired slot as the window shows it.
 struct DeviceRow {
   int slot = 0;
+  std::string pairId;          // the radio's id: a spare taking the slot is another device
   bool on = false;
   std::string name;
   std::string serial;          // the device's (LHR-...), when the driver knows it
@@ -86,6 +87,7 @@ class Ui {
     double sentT = 0;
     bool left = false;
     double backT = -1;   // when it came back after going away (-1: not back yet)
+    std::string pairId;  // the device it's for: another one on the slot (a spare) drops it
   };
   // The Update button's run over one dongle: radios first, then the dongle.
   struct Run {

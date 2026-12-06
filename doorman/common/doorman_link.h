@@ -67,6 +67,7 @@
 #define DML_SLOT_PREFIX    0xA0u
 #define DML_MAXLEN         250
 #define DML_SLOTS          10                 /* radios before 0x6A000026 / 0x0A000017 take slots 0-7 only */
+#define DML_SPARE          0xFE               /* JOIN slot: paired as a spare (no slot free): pairing over, device off */
 #define DML_NHOP           16
 static const uint8_t dml_hop_ch[DML_NHOP] = { 4, 9, 14, 19, 24, 29, 34, 39, 44, 49, 54, 59, 64, 69, 74, 79 };
 

@@ -2084,20 +2084,33 @@ TEST_F(DoormanRadioUpdate, AnIncompatibleRadioIsUpdatedOnItsOwnAndRestarts) {
   EXPECT_FALSE(radio.poweredOff);
 }
 
-TEST_F(DoormanRadioUpdate, AnOldButCompatibleRadioWaitsToBeAsked) {
-  radio.version = DML_RADIO_MIN_HTC;   // older than the driver's own only if MIN < current
+// Any radio that isn't this openhouse's gets this one on its own, older or newer: a dongle and its radios always
+// match the package. One that can still talk to the dongles is tracked meanwhile.
+TEST_F(DoormanRadioUpdate, AnOldButCompatibleRadioIsUpdatedOnItsOwnAndTrackedMeanwhile) {
+  radio.version = DML_RADIO_MIN_HTC;   // compatible; differs from the driver's own only if MIN != current
+  ASSERT_NE(radio.version, DML_VERSION_HTC);
   Restart(true);
   Plug("A", L"TESTA");
   Step();
   Connect("A", 1, kA1, 0b10);
   StepUntil([&] { return Slot1().radio != 0; });
-  for (int i = 0; i < 20; ++i) Step();
-  EXPECT_FALSE(radio.open);   // not on its own
+  EXPECT_FALSE(Slot1().radioIncompatible);
   for (int k = 0; k < 5; ++k) { Queue("A1", Imu(1, uint8_t(k))); Step(); }
   EXPECT_GT(sink.imuSamples, 0);   // a compatible radio's data is taken
-  ASSERT_TRUE(transport->StartRadioUpdate("OHDG-TESTA/1"));
   StepUntil([&] { return radio.committed; });
   EXPECT_TRUE(radio.committed);
+  EXPECT_EQ(radio.staged.substr(0, 0x480), TestRadioImage(DML_VERSION_HTC));
+}
+
+TEST_F(DoormanRadioUpdate, ANewerRadioIsPutBackToThisOpenhousesOwn) {
+  radio.version = DML_VERSION_HTC + 1;   // a test build newer than the package
+  Restart(true);
+  Plug("A", L"TESTA");
+  Step();
+  Connect("A", 1, kA1, 0b10);
+  StepUntil([&] { return radio.committed; });
+  EXPECT_TRUE(radio.committed);
+  EXPECT_EQ(radio.staged.substr(0, 0x480), TestRadioImage(DML_VERSION_HTC));
 }
 
 TEST_F(DoormanRadioUpdate, ARadioWithoutRestartIsTurnedOffToInstall) {

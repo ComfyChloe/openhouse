@@ -760,10 +760,6 @@ msgstr "config'i okunamadı: %s"
 msgid "Waiting for devices..."
 msgstr "Cihazlar bekleniyor..."
 
-#: apps/openhouse-installer/ui.cpp:1682
-msgid "Reading..."
-msgstr "Okunuyor..."
-
 #: apps/openhouse-installer/ui.cpp:1688
 msgid "Make it a tracker"
 msgstr "Tracker yap"

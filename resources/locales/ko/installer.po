@@ -769,10 +769,6 @@ msgstr "설정을 읽을 수 없습니다: %s"
 msgid "Waiting for devices..."
 msgstr "기기를 기다리는 중..."
 
-#: apps/openhouse-installer/ui.cpp:1682
-msgid "Reading..."
-msgstr "읽는 중..."
-
 #: apps/openhouse-installer/ui.cpp:1688
 msgid "Make it a tracker"
 msgstr "트래커로 만들기"

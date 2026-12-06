@@ -631,8 +631,8 @@ RadioState DescribeRadio(uint32_t version, RadioFamily family) {
     std::snprintf(text, sizeof text, "Radio: stock %u", version);
     return {nullptr, text};
   }
-  const bool current = ours[family] && version >= ours[family];
-  std::snprintf(text, sizeof text, current ? "Radio: doorman %08X" : "Radio: doorman %08X (older)", version);
+  const bool current = ours[family] && version == ours[family];
+  std::snprintf(text, sizeof text, current ? "Radio: doorman %08X" : "Radio: doorman %08X (update)", version);
   return {current ? &kGood : &kWarn, text};
 }
 

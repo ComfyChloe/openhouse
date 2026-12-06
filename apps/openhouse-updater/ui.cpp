@@ -166,11 +166,11 @@ void Ui::Poll(double now) {
       const auto& run = runs_[serial];
       std::vector<int> slots;
       for (const auto& d : v.devices)
-        if (d.outdated && d.on && !run.radios.count(d.slot) && autoTried_.insert(serial + "/" + std::to_string(d.slot)).second)
+        if (d.outdated && d.on && !run.radios.count(d.slot) && autoTried_.insert(serial + "/" + std::to_string(d.slot) + "/" + d.pairId).second)
           slots.push_back(d.slot);
       const bool dongle = v.firmwareOld && v.canUpdateHere && autoTried_.insert(serial).second;
       if (first && (dongle || !slots.empty())) {
-        for (const auto& d : v.devices) if (d.outdated) autoTried_.insert(serial + "/" + std::to_string(d.slot));
+        for (const auto& d : v.devices) if (d.outdated) autoTried_.insert(serial + "/" + std::to_string(d.slot) + "/" + d.pairId);
         StartRun(v, false);
         for (const auto& d : v.devices) devices += d.outdated;
         continue;
@@ -207,17 +207,25 @@ void Ui::Refresh(double now) {
     v.label = (board ? std::string(board->indexRadio ? TR("Valve Index Radio") : board->display) : std::string(TR("Doorman Dongle"))) + "  " +
               dongle::ShortSerial(st.serial);
     v.canUpdateHere = st.Banked() && board && !dongleDir.empty() && lh::dongle_firmware::Has(dongleDir, *board);
-    v.firmwareOld = packaged && st.firmware && st.firmware < packaged;
+    v.firmwareOld = packaged && st.firmware && st.firmware != packaged;   // older or newer: the package's goes on
     std::array<LocalRadioJob, dongle::kSlots> local;
     {
       std::lock_guard lock(*jobMutex_);
-      local = radioJobs_[st.serial];
+      auto& jobs = radioJobs_[st.serial];
+      // Another device on a slot (a spare took it): the job and the run's place were for the one before.
+      for (int i = 0; i < st.slotCount && i < dongle::kSlots; ++i)
+        if (!jobs[size_t(i)].pairId.empty() && jobs[size_t(i)].pairId != st.slots[size_t(i)].pairId) {
+          jobs[size_t(i)] = {};
+          if (auto run = runs_.find(st.serial); run != runs_.end()) run->second.radios.erase(i);
+        }
+      local = jobs;
     }
     for (int i = 0; i < st.slotCount; ++i) {
       const auto& s = st.slots[size_t(i)];
       if (!s.used) continue;
       DeviceRow d;
       d.slot = i;
+      d.pairId = s.pairId;
       d.on = s.active;
       d.radio = s.active && s.radio ? s.radio : s.storedRadio;
       d.name = !s.nickname.empty() ? s.nickname : !s.id.model.empty() ? s.id.model : !s.id.serial.empty() ? s.id.serial : "";
@@ -287,9 +295,10 @@ void Ui::StartRadio(DongleView& v, int slot) {
   }
   const auto& s = v.state.slots[size_t(slot)];
   const uint32_t radio = s.active && s.radio ? s.radio : s.storedRadio;
-  auto set = [mutex = jobMutex_, this, serial, slot](const std::string& state, float progress, const std::string& error) {
+  auto set = [mutex = jobMutex_, this, serial, slot, pairId = s.pairId](const std::string& state, float progress, const std::string& error) {
     std::lock_guard lock(*mutex);
     auto& j = radioJobs_[serial][size_t(slot)];
+    j.pairId = pairId;
     j.state = state;
     j.progress = progress;
     j.error = error;

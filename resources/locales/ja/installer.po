@@ -761,10 +761,6 @@ msgstr "設定を読み取れませんでした：%s"
 msgid "Waiting for devices..."
 msgstr "デバイスの接続待ち…"
 
-#: apps/openhouse-installer/ui.cpp:1682
-msgid "Reading..."
-msgstr "読み取り中…"
-
 #: apps/openhouse-installer/ui.cpp:1688
 msgid "Make it a tracker"
 msgstr "トラッカーに変更"

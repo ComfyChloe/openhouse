@@ -761,10 +761,6 @@ msgstr "не удалось прочитать конфигурацию: %s"
 msgid "Waiting for devices..."
 msgstr "Ожидание устройств…"
 
-#: apps/openhouse-installer/ui.cpp:1682
-msgid "Reading..."
-msgstr "Чтение…"
-
 #: apps/openhouse-installer/ui.cpp:1688
 msgid "Make it a tracker"
 msgstr "Сделать трекером"
