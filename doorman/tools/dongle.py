@@ -40,7 +40,7 @@ def open_dev(want=None, prefix="Doorman "):
     if prefix == "Doorman Dongle":   # a radio build (Index, NekoVR) only updates through Valve's bootloader
         for d in dongles():
             name, serial = d["product_string"], d.get("serial_number") or ""
-            if not name.startswith("Doorman Dongle") and (want in name or want in serial):
+            if want in name or want in serial:
                 sys.exit(f"{name} {serial} is a radio: dongle.py doesn't do this on radios (updates: openhouse-installer)")
     sys.exit(f"dongle app not found (6767:0727 '{prefix}…'{' ' + want if want else ''})")
 

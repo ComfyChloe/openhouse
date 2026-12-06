@@ -2921,6 +2921,7 @@ void Ui::StartDongleUpdate(const std::vector<DongleSlot>& slots) {
     if (dongle.SingleImageRadio()) {   // Index or NekoVR: through Valve's bootloader, with SteamVR's package as the reference
       set(-1, 1, TR("Updating"));
       std::string error;
+      const std::string package = IndexRadioPackage(Utf8(steamvr_.root));
       // Asked first: a radio that fails is gone from USB. Behind a WCH hub it's flashed by its hub port
       // (DoormanBootloader); its failure points to the NekoVR page only for a radio the page lists.
       const auto nekoRadios = FindNekoVrRadios();
@@ -2928,7 +2929,6 @@ void Ui::StartDongleUpdate(const std::vector<DongleSlot>& slots) {
       const bool neko = it != nekoRadios.end();
       // A receiver's radio still on the Index build moves to the NekoVR one
       const fs::path image = dongle.NekoRadio() || neko ? NekoImage() : IndexImage();
-      const std::string package = IndexRadioPackage(Utf8(steamvr_.root));
       const auto enter = [&](std::string& serial, std::string* why) {
         return neko ? DoormanBootloader(dongle, serial, why, it->hub, it->port) : DoormanBootloader(dongle, serial, why);
       };

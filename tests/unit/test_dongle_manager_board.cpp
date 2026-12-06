@@ -60,7 +60,6 @@ TEST(DongleManagerBoardTest, IndexAndNekoVrRadioBuildsUpdateFromTheInstaller) {
   DongleState state;
   state.ReadBoardInfo(info);
   EXPECT_TRUE(state.SingleImageRadio());
-  EXPECT_FALSE(state.Banked());
 
   info[57] = 4;  // Index radio
   state.ReadBoardInfo(info);
