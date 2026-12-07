@@ -67,6 +67,7 @@ typedef struct {
   uint32_t main_base;                  /* repeater: the network base of the main it serves */
 } role_store_t;
 #define ROLE_F_NO_AUTO 0x01u                 /* repeater mode disabled (cmd 0x31): never a repeater on its own */
+#define ROLE_F_DEFAULTED 0x02u               /* a NekoVR radio's default (repeater mode off) was applied once */
 typedef struct {
   uint32_t magic, used; uint8_t id[DML_SLOTS][8]; uint32_t names_magic; char name[DML_SLOTS][64];
   uint32_t radios_magic; uint32_t radio[DML_SLOTS];
@@ -112,6 +113,16 @@ static void nvmc_wait(void) { while (!NRF_NVMC->READY) {} }
 typedef struct { uint32_t magic, used; uint8_t id[8][8]; uint32_t names_magic; char name[8][64]; role_store_t r; } pair_store8_t;
 static void pairs_save(void);
 static void view_slot(int k);
+/* A NekoVR receiver's radios sit centimetres apart: one as another's repeater hears nothing the other doesn't, costs
+   it airtime and takes it out of step. So they start with repeater mode off, once (the user can turn it back on). */
+static void role_defaults(int neko_radio)
+{
+  if (!neko_radio || (pairs.r.flags & ROLE_F_DEFAULTED)) return;
+  pairs.r.flags |= ROLE_F_NO_AUTO | ROLE_F_DEFAULTED;
+  pairs.r.role = 0;                                         /* (set up as a repeater before: a dongle again) */
+  pairs_dirty = 1;
+}
+
 static void pairs_load(void)
 {
   const pair_store8_t *old = (const pair_store8_t *)PAIR_PAGE;
@@ -140,7 +151,8 @@ static void pairs_load(void)
     r->rmagic = ROLE_MAGIC; r->role = 0; r->sat_id = 0; r->sat_mask = 0; r->flags = 0; r->main_base = 0;
   }
   r->sat_mask &= (1u << DML_SAT_MAX) - 1;
-  r->flags &= ROLE_F_NO_AUTO;
+  r->flags &= ROLE_F_NO_AUTO | ROLE_F_DEFAULTED;
+  role_defaults(BOARD_NEKO_RADIO);
   /* a repeater without a main (main_base 0) picks one itself */
   for (int k = 0; k < DML_SLOTS; k++) slot_ent[k] = -1;
   if (listed) {

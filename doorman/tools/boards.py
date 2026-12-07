@@ -107,6 +107,7 @@ def header(b):
         f'#define BOARD_NORDIC_DFU {int(b["bootloader"] != "uf2")}',
         f'#define BOARD_PAIR_PAGE {b["pair_page"]}u',
         f'#define BOARD_NEKO_SYNC {int(bool(b.get("sync")))}',
+        f'#define BOARD_NEKO_RADIO {int(b["kind"] == "nekovr_radio")}',
         f'#define GPREGRET_UF2_DFU 0x{uf2:02X}',
         f'#define GPREGRET_SERIAL_DFU 0x{serial:02X}',
         f'#define BOARD_HAS_LED {int(has_plain_led)}',

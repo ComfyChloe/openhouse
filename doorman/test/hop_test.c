@@ -948,6 +948,29 @@ static void test_sync_eight(void)
   CHECK((DML_SYNC_F_LEAD | DML_SYNC_F_FOLLOW) & 0x03u ? 0 : 1, "the flags don't overlap the old ones");
 }
 
+/* A NekoVR radio starts with repeater mode off, once: turned back on, it stays on through restarts. Other boards
+   keep it on. */
+static void test_neko_repeater_default(void)
+{
+  const role_store_t saved = pairs.r;
+  const int dirty = pairs_dirty;
+  uint8_t d[61], st;
+  memset(&pairs.r, 0, sizeof pairs.r);
+  role_defaults(0);
+  CHECK(!(pairs.r.flags & ROLE_F_NO_AUTO), "other boards keep repeater mode on");
+  pairs.r.role = 1;                                          /* a repeater it became before this build */
+  role_defaults(1);
+  CHECK((pairs.r.flags & ROLE_F_NO_AUTO) && !pairs.r.role && pairs_dirty, "a NekoVR radio starts with repeater mode off");
+  CHECK(!auto_may_listen(0), "a NekoVR radio with nothing on doesn't look for a main to repeat");
+  uint8_t on[64] = { 0x31, 0, 1 };
+  memset(d, 0, sizeof d); st = 0;
+  CHECK(link_cmd(on, d, &st) == 1 && !st && d[0] == 1, "repeater mode can be turned back on");
+  role_defaults(1);                                          /* restarted */
+  CHECK(!(pairs.r.flags & ROLE_F_NO_AUTO) && (pairs.r.flags & ROLE_F_DEFAULTED), "turned back on, it stays on");
+  pairs.r = saved;
+  pairs_dirty = dirty;
+}
+
 /* The lower-base follower also arrives at rank 1, with a fresh probe schedule. */
 static void rank_contest(uint32_t lower)
 {
@@ -1968,6 +1991,7 @@ int main(void)
   test_sync_missed_period();
   test_sync_follower_rank();
   test_sync_eight();
+  test_neko_repeater_default();
   test_repeater_controls(0);
   test_repeater_controls(1);
   test_repeater_controls(3);
