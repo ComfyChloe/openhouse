@@ -1020,6 +1020,9 @@ static void air_need(const uint8_t *p, int len, uint32_t start, uint32_t end)
 }
 
 static int (*air_tracker_poll)(uint32_t, uint8_t, const uint8_t *);
+static void (*observe_air_join)(uint32_t, const uint8_t *);
+static unsigned air_join_compares;
+
 static void repeater_air(void)
 {
   const uint32_t now = stub_timer3.CC[0];
@@ -1027,10 +1030,24 @@ static void repeater_air(void)
     stub_radio.TASKS_DISABLE = 0;
     stub_radio.EVENTS_DISABLED = 1;
   }
+  /* Model the JOIN's TIMER3 -> PPI -> TXEN path, at the same tick as the compare. */
+  if (stub_ppi.CHENCLR & (1u << PPI_LAUNCH)) {
+    stub_ppi.CHENCLR &= ~(1u << PPI_LAUNCH);
+    stub_ppi.CHENSET &= ~(1u << PPI_LAUNCH);
+  }
+  if (stub_radio.PACKETPTR == (uint32_t)(uintptr_t)pkt_tx &&
+      (stub_ppi.CHENSET & (1u << PPI_LAUNCH)) && now == stub_timer3.CC[CC_LAUNCH]) {
+    stub_ppi.CHENSET &= ~(1u << PPI_LAUNCH);
+    stub_timer3.EVENTS_COMPARE[CC_LAUNCH] = 1;
+    stub_radio.TASKS_TXEN = 1;
+    air_join_compares++;
+  }
   if (stub_radio.TASKS_TXEN) {
     stub_radio.TASKS_TXEN = 0;
-    if (stub_radio.PACKETPTR == (uint32_t)(uintptr_t)pkt_tx) air_join = now;
-    else stub_timer3.CC[CC_LAUNCH] = now;
+    if (stub_radio.PACKETPTR == (uint32_t)(uintptr_t)pkt_tx) {
+      air_join = now;
+      if (observe_air_join) observe_air_join(now, pkt_tx);
+    } else stub_timer3.CC[CC_LAUNCH] = now;
   }
   if (air_join) {
     if (now == air_join + TX_ADDR_US) {
@@ -1827,6 +1844,44 @@ static void test_coast_steady(void)
   air_tracker_poll = NULL;
 }
 
+static uint32_t timed_join_launch;
+static uint8_t timed_join_frame[1 + DML_JOIN_LEN_S];
+
+static void capture_timed_join(uint32_t now, const uint8_t *frame)
+{
+  timed_join_launch = now;
+  memcpy(timed_join_frame, frame, sizeof timed_join_frame);
+}
+
+static void test_current_join_lag(void)
+{
+  repeater_main(0, 0, 3);
+  sy_mode = SY_LEAD;
+  sy_next_slot8 = 140; sy_next_n = 3; sy_next_r8 = 0;
+  sy_d = 77;                                                /* must not leak into the first JOIN */
+  period_us = 4060; slot_us = 1120;
+  observe_air_join = capture_timed_join;
+  const uint32_t tails[] = { UINT32_MAX - 16u, 3000000u, 3100000u, 3200000u };
+  const int delays[] = { 32, 220, -120, 650 };
+  const uint32_t expected[] = { 54, 242, 0, 672 };
+  const unsigned previous = air_join_compares;
+  for (unsigned i = 0; i < sizeof tails / sizeof tails[0]; i++) {
+    t_c = tails[i] + 700u - period_us;
+    stub_timer3.CC[0] = tails[i] + delays[i];
+    assign_left = 1; assign_slot = 0;
+    sy_window(1, SY_RX_NONE);
+    const uint32_t actual = timed_join_launch - tails[i];
+    const uint8_t lag = timed_join_frame[1 + 33];
+    const uint32_t since = timed_join_frame[1 + 19] | (uint32_t)timed_join_frame[1 + 20] << 8;
+    CHECK(timed_join_frame[0] == DML_JOIN_LEN_S && air_join_compares == previous + i + 1 &&
+          (delays[i] < 0 ? actual == 0 : actual >= (uint32_t)delays[i] + 20 && actual <= expected[i] + 5) &&
+          lag == (actual > UINT8_MAX ? UINT8_MAX : actual) && since == timed_join_launch - t_c,
+          "timed JOIN %u: lag %u, actual %u, assignment age %u", i, lag, actual, since);
+  }
+  observe_air_join = NULL;
+  radio_step = NULL; run_radio_clock = 0;
+}
+
 int main(void)
 {
   test_master_equal(0, 20000);
@@ -1879,6 +1934,7 @@ int main(void)
   test_coast_lost_resp();
   test_coast_steady();
   radio_step = NULL; run_radio_clock = 0;
+  test_current_join_lag();
   printf("hop_test: %d checks, %d failed\n", checks, fails);
   return fails != 0;
 }

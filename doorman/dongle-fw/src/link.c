@@ -604,7 +604,30 @@ static void radio_off(void)
 }
 /* send pkt_tx, then listen for one answer into pkt_rx. Returns answer length (payload) or -1/-2. */
 static uint32_t txrx_ta;
-static int txrx(uint8_t ch, uint32_t base, uint8_t prefix, uint32_t wait_us)
+struct join_timing { uint32_t tail, slot_start; };
+
+/* The packet and radio are ready before choosing the compare. Keep the timer capture,
+   packet updates and PPI arm together so an interrupt cannot use up the lead time. */
+static void join_launch(const struct join_timing *timing)
+{
+  uint8_t *p = pkt_tx + 1;
+  __disable_irq();
+  NRF_TIMER3->EVENTS_COMPARE[CC_LAUNCH] = 0;
+  const uint32_t soon = us_now() + 20u;
+  const uint32_t target = (int32_t)(timing->tail - soon) < 0 ? soon : timing->tail;
+  const uint32_t lag = target - timing->tail;
+  p[33] = (uint8_t)(lag > UINT8_MAX ? UINT8_MAX : lag);       /* one-byte on-air field */
+  if (p[14] < DML_SLOTS) {
+    const uint32_t since = target - timing->slot_start;
+    const uint32_t age = since > UINT16_MAX ? UINT16_MAX : since;
+    p[19] = (uint8_t)age; p[20] = (uint8_t)(age >> 8);
+  }
+  NRF_TIMER3->CC[CC_LAUNCH] = target;
+  NRF_PPI->CHENSET = 1u << PPI_LAUNCH;                       /* also starts the Holyiot TX amplifier */
+  __enable_irq();
+}
+
+static int txrx(uint8_t ch, uint32_t base, uint8_t prefix, uint32_t wait_us, const struct join_timing *timing)
 {
   NRF_RADIO->FREQUENCY = ch;
   NRF_RADIO->BASE0 = base; NRF_RADIO->PREFIX0 = prefix;
@@ -612,10 +635,16 @@ static int txrx(uint8_t ch, uint32_t base, uint8_t prefix, uint32_t wait_us)
   NRF_RADIO->PACKETPTR = (uint32_t)pkt_tx;
   NRF_RADIO->SHORTS = RADIO_SHORTS_READY_START_Msk | RADIO_SHORTS_END_DISABLE_Msk | RADIO_SHORTS_DISABLED_RXEN_Msk;
   NRF_RADIO->EVENTS_DISABLED = 0; NRF_RADIO->EVENTS_ADDRESS = 0;
-  fem_tx(); fem_turnaround_arm();                           /* PPI flips to RX on the turnaround */
-  NRF_RADIO->TASKS_TXEN = 1;
+  if (timing) {
+    fem_turnaround_arm();
+    join_launch(timing);
+  } else {
+    fem_tx(); fem_turnaround_arm();                         /* PPI flips to RX on the turnaround */
+    NRF_RADIO->TASKS_TXEN = 1;
+  }
   uint32_t t0 = us_now();
   while (!NRF_RADIO->EVENTS_ADDRESS) if (us_now() - t0 > 1500) { radio_off(); return -2; }
+  if (timing) NRF_PPI->CHENCLR = 1u << PPI_LAUNCH;
   NRF_RADIO->EVENTS_ADDRESS = 0;
   txrx_ta = NRF_TIMER3->CC[CC_ADDR];                        /* when its own packet's address went out */
   NRF_RADIO->PACKETPTR = (uint32_t)pkt_rx;                  /* latched at the RX START */
@@ -700,7 +729,7 @@ static int poll_slot(slot_t *s, uint8_t i, uint8_t ch, uint32_t t_tx)   /* 1: it
   while (decode_step(s)) {}                                 /* its last answer first: the ack is for it */
   const int hop = poll_build(s, pkt_tx, i, ch, 255);
   s->poll_t = t_tx;
-  int n = txrx(ch, net_base, (uint8_t)(DML_SLOT_PREFIX + i), 400);
+  int n = txrx(ch, net_base, (uint8_t)(DML_SLOT_PREFIX + i), 400, NULL);
   if (test_drop_pct && n > 0) {                             /* test: lost as if in the air (the device resends) */
     test_rng = test_rng * 1664525u + 1013904223u;
     if ((test_rng >> 16) % 100u < test_drop_pct) n = -2;
@@ -1168,11 +1197,16 @@ static void sy_listen(uint32_t until, int service, int stop_on_root)
 /* The end of a cycle in step: the join window, the same for all of them (period_us: this cycle's length). */
 static uint8_t sy_in;                          /* this cycle runs in step */
 static GRP_M uint32_t sy_win, sy_win_ok, sy_behind;   /* windows listened in, the leader heard in them; restarts */
-static void join_beacon(void);
+static void join_beacon(int timed);
 static void sy_window(int beacon, int listen)
 {
   sy_tail = t_c + period_us - 700u;                         /* (SAT_JOIN_US) */
-  if (beacon) { wait_until(sy_tail); sy_my_beacon = 1; last_join_ms = ms_ticks; join_beacon(); }
+  if (beacon) {
+    const int timed = sy_mode == SY_LEAD;
+    wait_until(timed ? sy_tail - 40u : sy_tail);             /* leave time to prepare and arm the radio */
+    sy_my_beacon = 1; last_join_ms = ms_ticks;
+    join_beacon(timed);
+  }
   else if (listen) {
     /* Only the late recovery listens open early: the retry scan after them blocks POLLs.
        A sibling turn is one of them while the leader's JOINs are missed (sy_heard). */
@@ -1260,7 +1294,7 @@ static void sy_decide(int n, int sat)
 }
 
 static void join_request(const uint8_t *r, int n);
-static void join_beacon(void)
+static void join_beacon(int timed)
 {
   uint8_t *p = pkt_tx + 1;
   p[0] = DML_JOIN; memcpy(p + 1, &net_base, 4);
@@ -1276,13 +1310,16 @@ static void join_beacon(void)
   }
   else { memset(p + 6, 0, 8); p[14] = 0xFF; }
   p[15] = (uint8_t)next_mask; p[16] = (uint8_t)(next_mask >> 8); p[17] = cycle; p[18] = (uint8_t)(period_us >= PERIOD_MAX_US ? 255 : period_us / 50);
-  uint32_t since = 0;
+  uint32_t since = 0, slot_start = 0;
   if (p[14] < DML_SLOTS) {                                  /* the assigned slot's place in this cycle */
     int k = 0;
     const uint32_t in = plan | 1u << p[14];               /* it's in the next cycle's plan */
     for (int i = 0; i < p[14]; i++) k += (in >> i) & 1;
-    since = us_now() - (t_c + (uint32_t)k * slot_us);
-    if (since > 0xFFFF) since = 0xFFFF;
+    slot_start = t_c + (uint32_t)k * slot_us;
+    if (!timed) {
+      since = us_now() - slot_start;
+      if (since > UINT16_MAX) since = UINT16_MAX;
+    }
   }
   p[19] = (uint8_t)since; p[20] = (uint8_t)(since >> 8);
   p[21] = (uint8_t)(ru_worst_pm >= 1000 ? 100 : ru_worst_pm / 10);
@@ -1297,8 +1334,9 @@ static void join_beacon(void)
   p[31] = sy_mode == SY_LEAD ? sy_next_slot8 : 0; p[32] = sy_mode == SY_LEAD ? sy_next_n : 0; p[33] = sy_d;
   p[34] = sy_need_r8; p[35] = sy_mode == SY_LEAD ? sy_next_r8 : 0;
   pkt_tx[0] = DML_JOIN_LEN_S;
-  int n = txrx(DML_JOIN_CHANNEL, DML_JOIN_BASE, DML_JOIN_PREFIX, 400);
-  if (sy_my_beacon) {                                       /* how late its own start was: the next beacon says it */
+  const struct join_timing timing = { sy_tail, slot_start };
+  int n = txrx(DML_JOIN_CHANNEL, DML_JOIN_BASE, DML_JOIN_PREFIX, 400, timed ? &timing : NULL);
+  if (sy_my_beacon) {                                       /* measured lateness, also the byte for legacy JOINs */
     const int32_t d = (int32_t)(txrx_ta - TX_ADDR_US - sy_tail);
     sy_d = (uint8_t)(d < 0 ? 0 : d > 255 ? 255 : d);
     sy_my_beacon = 0;
@@ -1836,7 +1874,7 @@ static int need_round(uint16_t want, uint16_t listen, uint32_t target, uint32_t 
   if (join_cyc || join_force) {
     if ((int32_t)(t_next - us_time()) >= (int32_t)SAT_JOIN_US) {
       wait_until(t_next - SAT_JOIN_US);
-      last_join_ms = ms_ticks; join_beacon();
+      last_join_ms = ms_ticks; join_beacon(0);
       return 1;
     }
   }
@@ -2354,7 +2392,7 @@ static int own_join(void)
 {
   NRF_RADIO->INTENCLR = 0xFFFFFFFF;
   radio_off();
-  join_beacon();
+  join_beacon(0);
   radio_off();
   NVIC_ClearPendingIRQ(RADIO_IRQn);
   for (int i = 0; i < DML_SLOTS; i++) if ((pairs.used >> i) & 1 && sl[i].active) return 1;
@@ -2602,7 +2640,7 @@ void link_poll(void)
   if (sync) { sy_window(join, sy_rx); return; }
   if (join) {
     wait_until(t_c + (uint32_t)k * slot_us);
-    last_join_ms = ms_ticks; join_beacon();
+    last_join_ms = ms_ticks; join_beacon(0);
   }
 }
 
