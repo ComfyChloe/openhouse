@@ -1108,7 +1108,10 @@ static void sy_heard(const uint8_t *p, int n, uint32_t ta)
   uint32_t nb; memcpy(&nb, p + 1, 4);
   if (nb != net_base && n >= 15 && p[14] < DML_SLOTS) other_assign(p + 6);
   if (nb == net_base || n < DML_JOIN_LEN_S) return;       /* (an older dongle: not in step) */
-  if (sy_sibling_rx && (!(p[30] & DML_SYNC_F_FOLLOW) || nb <= sy_root || nb >= net_base)) return;
+  /* A sibling turn takes only the followers below it. With the leader's JOINs missed it takes the leader's
+     too: after a missed change of period its beacon can sit on a turn that never listened for it. */
+  if (sy_sibling_rx && (!(p[30] & DML_SYNC_F_FOLLOW) || nb <= sy_root || nb >= net_base) &&
+      (nb != sy_root || sy_root_misses < SYNC_RECOVER_MISSES)) return;
   int k = -1, old = 0;
   for (int i = 0; i < SYNC_PEERS; i++) if (sy_peer[i].base == nb) k = i;
   if (k < 0) for (int i = 0; i < SYNC_PEERS; i++)
@@ -1167,8 +1170,10 @@ static void sy_window(int beacon, int listen)
   sy_tail = t_c + period_us - 700u;                         /* (SAT_JOIN_US) */
   if (beacon) { wait_until(sy_tail); sy_my_beacon = 1; last_join_ms = ms_ticks; join_beacon(); }
   else if (listen) {
-    /* Only the late recovery listens open early: the retry scan after them blocks POLLs. */
-    const int wide = listen == SY_RX_RECOVER && ms_ticks - sy_root_ms >= SYNC_RECOVER_LATE_MS;
+    /* Only the late recovery listens open early: the retry scan after them blocks POLLs.
+       A sibling turn is one of them while the leader's JOINs are missed (sy_heard). */
+    const int recover = listen == SY_RX_RECOVER || (listen == SY_RX_SIBLING && sy_root_misses == SYNC_RECOVER_MISSES);
+    const int wide = recover && ms_ticks - sy_root_ms >= SYNC_RECOVER_LATE_MS;
     const uint32_t h = sy_hits0();
     sy_sibling_rx = listen == SY_RX_SIBLING;
     wait_until(sy_tail - (wide ? SYNC_RECOVER_EARLY_US : 200u));
