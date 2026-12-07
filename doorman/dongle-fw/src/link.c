@@ -423,6 +423,9 @@ static uint32_t repolls, repolls_ok;
    Ghost polls stay out of the per-channel loss statistics. */
 static uint8_t ghost = 1;
 static uint32_t ghost_polls, ghost_ok;
+/* A rebase can leave a slot empty this cycle. Mark its first actual attempt, even if later. */
+static uint16_t rebase_slots;
+#define RECOVERY_GAP_CYCLES 4u
 static uint32_t ex_budget, ex_cycles, ex_sum, ex_n, ex_max;
 void link_set_idle_hook(void (*f)(void)) { idle_hook = f; }
 static int decode_some(void);
@@ -995,6 +998,7 @@ static void slot_reset(uint8_t i)
   s->held = 0;
   s->late_state = 0xFF; s->ver_asked = 0; s->late_ask_ms = 0;   /* told again: a radio that rebooted has them on */
   s->g_have = 0; s->g_miss = 0; s->g_per[1] = 0;           /* joined afresh from a beacon: no old hop state */
+  rebase_slots &= (uint16_t)~(1u << i);
   s->active = 1; s->last_resp_ms = ms_ticks;               /* poll it right away */
 }
 static uint32_t t_c;                                       /* current cycle start */
@@ -2485,6 +2489,7 @@ void link_poll(void)
   if ((int32_t)(us_now() - t_c) > (int32_t)period_us || (int32_t)(t_c - us_now()) > (int32_t)period_us)
   {                                                         /* fell behind / first run: restart the plan */
     t_c = us_now();
+    rebase_slots = pairs.used;
     /* In step: back on the leader's grid at once (it's fixed; the last beacon still places it), not a random
        start that missed its beacons until it counted as lost and was found again seconds later. */
     if (sync) { sy_behind++; if (sy_mode == SY_FOLLOW) sy_anchor_new = 1; }
@@ -2529,14 +2534,25 @@ void link_poll(void)
     uint32_t t0 = hw ? target : us_now();
     uint8_t ch = cur_ch;
     const slot_t *g = &sl[i];
-    if (ghost && g->g_have && g->g_miss % 3 != 0 && t0 - g->g_t[0] < 1000000u) {
-      const int e = g->g_miss % 3 == 2 && g->g_per[1] ? 1 : 0;   /* misses 1, 4, ..: last record; 2, 5, ..: the one before */
-      uint32_t j = (t0 - g->g_t[e] + g->g_per[e] / 2u) / g->g_per[e];   /* the device's own rule */
-      if (j < 1) j = 1;                                    /* it went to the next cycle's channel on that POLL */
-      ch = dml_channel((uint8_t)(g->g_cyc[e] + j), g->g_mask[e]);
+    if (ghost && g->g_have && t0 - g->g_t[0] < 1000000u) {
+      const unsigned misses = g->g_miss % 3u;
+      /* No failed exchange drove the usual ghost rotation while this slot was off air.
+         Use its latest anchor once, leaving the POLL's cycle, next mask and period intact. */
+      const int recover = !g->g_miss &&
+        ((rebase_slots & (1u << i)) || t0 - g->g_t[0] >= RECOVERY_GAP_CYCLES * g->g_per[0]);
+      if (misses || recover) {
+        const int e = misses == 2 && g->g_per[1] ? 1 : 0;
+        uint32_t j = (t0 - g->g_t[e] + g->g_per[e] / 2u) / g->g_per[e];   /* the device's own rule */
+        if (j < 1) j = 1;                                  /* it went to the next channel on that POLL */
+        const uint8_t predicted = dml_channel((uint8_t)(g->g_cyc[e] + j), g->g_mask[e]);
+        /* Extra recovery may use an old mask, but cannot transmit outside our current home. */
+        if (!recover || (home & (1u << hop_of(predicted)))) ch = predicted;
+      }
     }
     if (!poll_one(i, ch, t0, 1, target + slot_us)) missed |= 1u << i;   /* (mode 3: t0 is target) */
     if (hw) t0 = ex_t_tx - HX_RAMP_US;                      /* measured from its actual start */
+    if ((rebase_slots & (1u << i)) && (!hw || NRF_RADIO->EVENTS_TXREADY))
+      rebase_slots &= (uint16_t)~(1u << i);
     const uint32_t dur = us_now() - t0;
     ex_hist[dur / 50 < EX_BUCKETS ? dur / 50 : EX_BUCKETS - 1]++; ex_hn++;
     ex_sum += dur; ex_n++;
@@ -2580,6 +2596,8 @@ void link_poll(void)
       if ((int32_t)(t_c + period_us - (tr + slot_us)) < 0) break;
       repolls++;
       if (poll_one(i, cur_ch, tr, 0, 0)) repolls_ok++;
+      if ((rebase_slots & (1u << i)) && (!hw || NRF_RADIO->EVENTS_TXREADY))
+        rebase_slots &= (uint16_t)~(1u << i);
     }
   if (sync) { sy_window(join, sy_rx); return; }
   if (join) {

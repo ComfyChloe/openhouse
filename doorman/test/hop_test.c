@@ -1019,6 +1019,7 @@ static void air_need(const uint8_t *p, int len, uint32_t start, uint32_t end)
   stub_ppi = ppi;
 }
 
+static int (*air_tracker_poll)(uint32_t, uint8_t, const uint8_t *);
 static void repeater_air(void)
 {
   const uint32_t now = stub_timer3.CC[0];
@@ -1073,7 +1074,8 @@ static void repeater_air(void)
       air_need(p, hx_buf[0], start, end);
       radio_step = step;
     }
-    else if (p[1] != air_slots - 1 || (p[3] & 1u)) {
+    else if (air_tracker_poll ? air_tracker_poll(start, stub_radio.FREQUENCY, p) :
+             p[1] != air_slots - 1 || (p[3] & 1u)) {
       const uint8_t seq = (uint8_t)(((p[2] + 1u) & DML_F_SEQ_MASK) | (p[2] & DML_F_DSEQ));
       const uint8_t reply[] = { DML_RESP_HDR, DML_RESP, p[1], seq, 0, 0, 0 };
       memcpy(air_reply, reply, sizeof reply);
@@ -1649,6 +1651,182 @@ static void test_repeater_restart(void)
          healthy * 8u, sy_r8 * 8u);
 }
 
+/* Tracker receive clock: anchor at POLL ADDRESS, then round elapsed time using the
+ * quantized advertised period. Advance even when the POLL is on a different channel. */
+static struct coast_rx {
+  uint64_t anchor;
+  uint16_t mask, period;
+  uint8_t tag, have;
+} coast[DML_SLOTS];
+static struct coast_poll {
+  uint32_t time;
+  uint8_t tag, tx, rx, normal, heard, direct;
+} coast_log[DML_SLOTS][32];
+static unsigned coast_n[DML_SLOTS];
+static uint32_t coast_epoch;
+static int coast_ppm, coast_drop;
+static int coast_air_poll(uint32_t start, uint8_t ch, const uint8_t *p)
+{
+  const unsigned slot = p[1];
+  struct coast_rx *rx = &coast[slot];
+  const uint32_t elapsed = start + TX_ADDR_US - coast_epoch;
+  const uint64_t now = (uint64_t)((int64_t)elapsed + (int64_t)elapsed * coast_ppm / 1000000);
+  uint8_t listen = ch;                                      /* the first POLL starts a joined fixture */
+  if (rx->have) {
+    const uint32_t dt = (uint32_t)(now - rx->anchor);
+    uint32_t hops = (dt + rx->period / 2u) / rx->period;
+    if (!hops) hops = 1;                                    /* RX goes straight to tag + 1 on a valid POLL */
+    listen = dt > 1000000u ? DML_JOIN_CHANNEL : dml_channel((uint8_t)(rx->tag + hops), rx->mask);
+  }
+  const int heard = ch == listen;
+  if (heard) {
+    rx->anchor = now; rx->tag = p[3]; rx->mask = (uint16_t)(p[4] | p[5] << 8);
+    rx->period = (uint16_t)(50u * p[6]); rx->have = 1;
+  }
+  const int direct = heard && !(coast_drop & (1u << slot));
+  if (coast_n[slot] < 32)
+    coast_log[slot][coast_n[slot]] = (struct coast_poll){ start, p[3], ch, listen, cur_ch, heard, direct };
+  coast_n[slot]++;
+  return direct;
+}
+
+enum { COAST_PERIOD = 3748, COAST_OLD_MASK = 0x0417, COAST_NEW_MASK = 0x0BA8 };
+static void coast_follower(uint8_t tag, int ppm, uint8_t pinned)
+{
+  repeater_main(pinned, pinned, 3);
+  if (pinned) { ru_on = 1; ru_ms = ms_ticks; }
+  ghost = 1;
+  sy_disc_ms = ms_ticks; sy_behind = sy_lost = 0;
+  sy_my_beacon = sy_d = sy_rank = sy_root_misses = 0;
+  net_base = 2;
+  uint8_t beacon[DML_JOIN_LEN_S] = { DML_JOIN, 1 };
+  beacon[30] = DML_SYNC_F_LEAD;
+  beacon[31] = 91;                                          /* 728 us slots */
+  beacon[32] = 3;
+  beacon[35] = 108;                                         /* 864 us reserve */
+  t_c += 1000;
+  sy_heard(beacon, sizeof beacon, t_c - 700u + TX_ADDR_US);
+  CHECK(sy_mode == SY_FOLLOW && sy_period() == COAST_PERIOD, "coast fixture is a follower at 3748 us");
+  t_c -= COAST_PERIOD;
+  cycle_len = COAST_PERIOD;
+  cycle = (uint8_t)(tag - 1);
+  home = 0x0FFF; mask = next_mask = COAST_OLD_MASK; ch_eval_ms = ms_ticks;
+  memset(coast, 0, sizeof coast);
+  memset(coast_n, 0, sizeof coast_n);
+  coast_epoch = stub_timer3.CC[0]; coast_ppm = ppm; coast_drop = 0;
+  air_tracker_poll = coast_air_poll;
+}
+static void coast_cycle(void)
+{
+  ms_ticks = stub_timer3.CC[0] / 1000u;
+  link_poll();
+}
+static void coast_gap(unsigned periods)
+{
+  stub_timer3.CC[0] = coast_log[0][coast_n[0] - 1].time + periods * COAST_PERIOD;
+}
+
+static void test_coast_rebase(uint8_t tag, int ppm, int change_mask)
+{
+  coast_follower(tag, ppm, 0);
+
+  coast_cycle();
+  coast_gap(8);
+  if (change_mask) next_mask = COAST_NEW_MASK;
+  for (int n = 0; n < 4; n++) coast_cycle();
+  CHECK(sy_mode == SY_FOLLOW && sy_behind == 1 && !sy_lost, "one follower rebase in coast fixture");
+  for (unsigned i = 0; i < 3; i++) {
+    const struct coast_poll *p = coast_log[i];
+    CHECK(coast_n[i] == 5 && p[0].direct && p[0].tag == tag, "slot %u acquired its anchor", i);
+    CHECK(p[1].tag == (uint8_t)(tag + 1) && p[1].normal != p[1].rx &&
+          p[1].tx == p[1].rx && p[1].direct,
+          "slot %u first after rebase: tag %u, TX %u, nominal %u, RX %u, direct %u",
+          i, p[1].tag, p[1].tx, p[1].normal, p[1].rx, p[1].direct);
+    CHECK(p[2].tag == (uint8_t)(tag + 2) && p[2].direct &&
+          p[2].tx == p[2].normal && p[3].direct && p[3].tx == p[3].normal &&
+          p[4].direct && p[4].tx == p[4].normal,
+          "slot %u direct on attempts 2 and 3, back to nominal after recovery", i);
+
+  }
+  printf("  coast rebase tag %u: gap %u us, TX/RX %u/%u, next TX/RX %u/%u\n",
+         tag, coast_log[0][1].time - coast_log[0][0].time,
+         coast_log[0][1].tx, coast_log[0][1].rx, coast_log[0][2].tx, coast_log[0][2].rx);
+  air_tracker_poll = NULL;
+}
+
+static void test_coast_skipped_slot(void)
+{
+  coast_follower(100, 0, 0);
+
+  coast_cycle();
+  test_skip = 1u << 2;                                      /* leave slot 2 out of three plans */
+  for (int n = 0; n < 3; n++) coast_cycle();
+  test_skip = 0;
+  next_mask = COAST_NEW_MASK;
+  for (int n = 0; n < 4; n++) coast_cycle();
+  const struct coast_poll *p = coast_log[2];
+  CHECK(!sy_behind && coast_n[2] == 5 && p[1].time - p[0].time >= 4u * 3700u,
+        "slot 2 resumes after four periods, with no main rebase");
+  CHECK(p[1].tx == p[1].rx && p[1].tx != p[1].normal && p[1].direct &&
+        p[2].tx == p[2].normal && p[2].direct && p[3].direct && p[4].direct,
+        "skipped slot uses the old mask once and adopts the next mask");
+
+  air_tracker_poll = NULL;
+}
+
+static void test_coast_home_change(void)
+{
+  coast_follower(100, 0, 0);
+
+  coast_cycle();
+  coast_gap(8);
+  CHECK(!cmd_home(COAST_NEW_MASK, NULL, NULL), "accept a new, disjoint home");
+  coast_cycle();
+  const struct coast_poll *p = &coast_log[0][1];
+  CHECK(sy_behind == 1 && p->tx == p->normal && p->tx != p->rx && !p->direct,
+        "extra recovery respects a new, disjoint home");
+  air_tracker_poll = NULL;
+}
+
+static void test_coast_lost_resp(void)
+{
+  coast_follower(100, 0, 0);
+
+  coast_cycle();
+  coast_drop = 1;
+  /* Both masks use the same channel for tag 101. The tracker hears the POLL and learns the
+     new mask, while the main still holds the old mask because the RESP was lost. */
+  const uint16_t new_mask = 0x0017;
+  next_mask = new_mask;
+  coast_cycle();
+  CHECK(coast_log[0][1].heard && !coast_log[0][1].direct && sl[0].g_miss == 1,
+        "lost RESP does not prevent a valid POLL from re-anchoring the receiver");
+  coast_drop = 0;
+  coast_gap(8);
+  coast_cycle();
+  const struct coast_poll *p = &coast_log[0][2];
+  CHECK(sy_behind == 1 && p->tx == dml_channel(109, COAST_OLD_MASK) &&
+        p->rx == dml_channel(109, new_mask) && !p->direct,
+        "a lost RESP preserves the normal ghost rotation and can leave a stale anchor");
+  air_tracker_poll = NULL;
+}
+
+static void test_coast_steady(void)
+{
+  coast_follower(254, 100, 0);
+
+  for (int n = 0; n < 16; n++) coast_cycle();
+  for (unsigned i = 0; i < 3; i++) {
+    CHECK(coast_n[i] == 16 && !sy_behind && !sy_lost, "steady follower slot %u", i);
+    for (unsigned n = 0; n < coast_n[i]; n++) {
+      const struct coast_poll *p = &coast_log[i][n];
+      CHECK(p->tag == (uint8_t)(254u + n) && p->tx == p->normal && p->direct,
+            "slot %u steady through 8-bit rollover, attempt %u", i, n);
+    }
+  }
+  air_tracker_poll = NULL;
+}
+
 int main(void)
 {
   test_master_equal(0, 20000);
@@ -1694,6 +1872,12 @@ int main(void)
   test_follower_restart_phases();
   test_sibling_turn_recovery();
   test_recovery_listen_room();
+  test_coast_rebase(100, 0, 0);
+  test_coast_rebase(250, -100, 1);
+  test_coast_skipped_slot();
+  test_coast_home_change();
+  test_coast_lost_resp();
+  test_coast_steady();
   radio_step = NULL; run_radio_clock = 0;
   printf("hop_test: %d checks, %d failed\n", checks, fails);
   return fails != 0;
