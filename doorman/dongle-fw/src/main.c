@@ -246,11 +246,6 @@ static void reply_scan(void) {
 static void put32(uint8_t *p, uint32_t v) { memcpy(p, &v, 4); }
 
 /* Self-update (banks.h): this image runs in one bank, updates go into the other. */
-#if BOARD_IDX
-/* No bank layout on the Index radio: one image at 0x26000, updated through the bootloader's
-   serial DFU.  Keep the bank commands out of the protocol so a host can't poke bank addresses. */
-static uint32_t running_bank(void) { return 0; }
-#else
 static uint32_t upd_size, upd_crc;
 static uint8_t upd_open;
 static uint32_t running_bank(void) { return (uint32_t)__isr_vector - BANK_IMAGE_OFS; }
@@ -274,7 +269,6 @@ static void nvmc_write(uint32_t addr, const uint8_t *src, uint32_t n)
     }
     NRF_NVMC->CONFIG = NVMC_CONFIG_WEN_Ren; nvmc_ready();
 }
-#endif
 
 static int handle(const uint8_t *in, uint16_t len, uint8_t *out, uint8_t *action) {
     usb_rx++;
@@ -299,7 +293,7 @@ static int handle(const uint8_t *in, uint16_t len, uint8_t *out, uint8_t *action
         put32(d + 53, *(volatile uint32_t *)0x3000 == 0x51B1E5DB);   /* SoftDevice magic still in flash? */
         d[57] = BOARD_ID;    /* 0 UF2 (Pro Micro style), 1 Holyiot 21017, 2 PCA10059, 3 Kuroshin (Nordic DFU) */
         d[58] = safe_mode;
-        d[59] = BOARD_IDX ? 0 : (running_bank() == BANK_A ? 1 : 2);   /* which bank runs (banks.h) */
+        d[59] = running_bank() == BANK_A ? 1 : 2;  /* which bank runs (banks.h) */
         d[60] = SLOTS_ON;    /* slots it has (0 from firmware before 0x002A: 8) */
         break;
     case CMD_STATS:
@@ -307,7 +301,6 @@ static int handle(const uint8_t *in, uint16_t len, uint8_t *out, uint8_t *action
         /* Cumulative enqueues (including replacements), high-water mark, oldest replies dropped. */
         put32(d + 12, replies_queued); put32(d + 16, reply_max_depth); put32(d + 20, reply_overflows);
         break;
-#if !BOARD_IDX
     case CMD_BANK_BEGIN: {
         uint32_t size, crc; memcpy(&size, in + 2, 4); memcpy(&crc, in + 6, 4);
         if (!size || size > BANK_IMAGE_MAX || (size & 3)) { st = ST_BAD_ARG; break; }
@@ -338,7 +331,6 @@ static int handle(const uint8_t *in, uint16_t len, uint8_t *out, uint8_t *action
         put32(d, h.seq);
         break;
     }
-#endif /* !BOARD_IDX */
     case 0x7D: {                                /* read memory: [addr u32][n <= 56]; flash, UICR, FICR, RAM */
         uint32_t a; memcpy(&a, in + 2, 4);
         uint8_t n = in[6] > 56 ? 56 : in[6];
