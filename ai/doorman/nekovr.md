@@ -144,8 +144,11 @@ Safety), so that radio holds 1558748372 for good and reads as Index HMD. 12-04 o
 type 255, 14:24 Restore "accepted the lower version"); which event hit the 2/2 receiver isn't recorded.
 - **Rule** (`lh::valve_radio::NekoSyncReceiver`, `NekoSignVersion`): a receiver is synced when any radio on its
 hub runs board 24 (only installed on a radio that held 1619830293) or its bootloader holds 1619830293. The
-installer reads each reachable radio's bootloader once before Flash/Restore (an image of `"-"`: nothing written)
-and stops at the first synced one. A synced receiver's radios are signed at `max(held, 1619830293)`, so a radio
+installer reads each reachable radio's bootloader once before Flash/Restore (an image of `"-"`: nothing written),
+one already in its bootloader too (an interrupted install leaves exactly that), and stops at the first synced one. A
+busy radio (SteamVR, the dongle manager) counts as board 24 by its product string "Doorman NekoVR Sync Radio". With
+no synced answer, a busy radio or a failed read fails the job before anything is written: deciding on part of the
+receiver could mix builds again. A synced receiver's radios are signed at `max(held, 1619830293)`, so a radio
 that lost its label gets it back. Index HMD radios keep their held version.
 - **Restore with no radio saying synced refuses** ("Nothing was written"): names, hub PID, radio count and
 serials don't tell the two kinds apart, so Index firmware there would be a guess. Flash with no signal gets

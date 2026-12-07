@@ -691,9 +691,11 @@ std::string NekoImageFor(bool sync, bool restore) {
   return Utf8(NekoImage(sync));
 }
 // A radio on the hub runs the synced receiver's Doorman build, which only goes on a radio that held kNekoSyncVersion.
+// A busy one (no board read) says so by its product string.
 bool HubRunsSyncBuild(const std::vector<NekoVrRadio>& radios, const std::string& hub) {
   return std::any_of(radios.begin(), radios.end(), [&](const NekoVrRadio& r) {
-    return r.hub == hub && (r.state == NekoVrRadio::State::Doorman || r.state == NekoVrRadio::State::Busy) && r.dongle.NekoSync();
+    return r.hub == hub && ((r.state == NekoVrRadio::State::Doorman && r.dongle.NekoSync()) ||
+                            (r.state == NekoVrRadio::State::Busy && r.dongle.product == "Doorman NekoVR Sync Radio"));
   });
 }
 
@@ -865,27 +867,39 @@ lh::valve_radio::EnterDfu NekoVrEnter(const NekoVrRadio& r) {
 }
 
 // Whether the receiver on hub is a synced one (lh::valve_radio::NekoSyncReceiver): a radio on the synced build says so,
-// else what each reachable radio's bootloader holds, read without writing anything (an image of "-" fails first).
-bool NekoVrReceiverSynced(Job& j, const std::string& hub, const std::string& package) {
+// else what each reachable radio's bootloader holds (one left in its bootloader too), read without writing anything (an
+// image of "-" fails first). Not synced with error set: a busy radio or a failed read left it unknown.
+bool NekoVrReceiverSynced(Job& j, const std::string& hub, const std::string& package, std::string* error) {
   using S = NekoVrRadio::State;
   const auto receiver = FindNekoVrRadios();
   if (HubRunsSyncBuild(receiver, hub)) return true;
   std::vector<uint32_t> held;
   for (const auto& r : receiver) {
-    if (r.hub != hub || r.state == S::Busy || r.state == S::Bootloader) continue;
+    if (r.hub != hub) continue;
+    if (r.state == S::Busy) {
+      if (error->empty()) *error = lh::i18n::Fmt(TR("Radio %d is on Doorman but isn't answering: close SteamVR and the dongle manager"), r.port);
+      continue;
+    }
     j.Status(0, lh::i18n::Fmt(TR("Radio %d: reading which firmware it came with"), r.port));
-    std::string error;
+    std::string why;
     bool read = false;
     FlashIndexRadio(r.state == S::Doorman ? "" : r.serial, NekoVrEnter(r), false, "", package, [](float, const std::string&) {},
-                    &error, [&](uint32_t& version) { held.push_back(version); read = true; return std::string("-"); });
-    j.Log("Radio " + std::to_string(r.port) + ": " + (read ? "holds " + std::to_string(held.back()) : "not read (" + error + ")"));
-    // Back out of its bootloader on its hub port before the next one goes in.
+                    &why, [&](uint32_t& version) { held.push_back(version); read = true; return std::string("-"); });
+    j.Log("Radio " + std::to_string(r.port) + ": " + (read ? "holds " + std::to_string(held.back()) : "not read (" + why + ")"));
+    if (!read && error->empty()) *error = lh::i18n::Fmt(TR("Radio %d"), r.port) + ": " + why;
+    // Back out of its bootloader before the next one goes in: one that left an app until it's back in one; one that was
+    // already in its bootloader (it may have no app to go to) until its hub port shows again once its reset has taken.
+    const bool wasBootloader = r.state == S::Bootloader;
+    if (read && wasBootloader) std::this_thread::sleep_for(std::chrono::seconds(2));
     for (const auto start = std::chrono::steady_clock::now(); read && std::chrono::steady_clock::now() - start < std::chrono::seconds(20);) {
       std::this_thread::sleep_for(std::chrono::milliseconds(200));
       const auto now = FindNekoVrRadios();
-      if (std::any_of(now.begin(), now.end(), [&](const NekoVrRadio& n) { return n.hub == hub && n.port == r.port && n.state != S::Bootloader; })) break;
+      if (std::any_of(now.begin(), now.end(), [&](const NekoVrRadio& n) {
+            return n.hub == hub && n.port == r.port && (wasBootloader || n.state != S::Bootloader);
+          }))
+        break;
     }
-    if (lh::valve_radio::NekoSyncReceiver(held)) return true;
+    if (lh::valve_radio::NekoSyncReceiver(held)) { error->clear(); return true; }
   }
   return false;
 }
@@ -902,7 +916,9 @@ bool FlashNekoVrRadios(Job& j, const std::vector<NekoVrRadio>& radios, bool rest
   std::error_code ec;
   if (restore && !fs::exists(NekoSyncStockImage(), ec)) { j.Fail(TR("firmware not found in the firmwares folder")); return false; }
   if (radios.empty()) return true;
-  bool sync = NekoVrReceiverSynced(j, radios.front().hub, package);   // the callers pass one receiver's radios
+  std::string unknown;   // decided on less than the whole receiver: nothing is written (it could still turn out synced)
+  bool sync = NekoVrReceiverSynced(j, radios.front().hub, package, &unknown);   // the callers pass one receiver's radios
+  if (!unknown.empty()) { j.Fail(unknown); return false; }
   const float n = float(radios.size());
   for (size_t i = 0; i < radios.size(); ++i) {
     const NekoVrRadio& r = radios[i];
