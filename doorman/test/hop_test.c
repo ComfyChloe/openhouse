@@ -887,6 +887,67 @@ static void rank_hear(uint32_t base, uint8_t flags)
   sy_heard(beacon, sizeof beacon, 10000);
 }
 
+/* Eight in step: every count is one dongle's turn, each follower listens in the turns of those below it, and a
+   ninth runs on its own. Dongles from before 0x0040 (flags 0x01 / 0x02) are neither followed nor counted as in step. */
+static void test_sync_eight(void)
+{
+  const uint32_t root = 0x01000000u;
+  unsigned taken = 0;
+  for (int me = 1; me <= 8; me++) {
+    memset(sy_peer, 0, sizeof sy_peer);
+    ms_ticks = 1000; link_on = 1; sy_off = 0; sy_mode = SY_ALONE; sy_root_misses = 0;
+    net_base = root + (uint32_t)me;
+    rank_hear(root, DML_SYNC_F_LEAD);
+    for (int k = 1; k < me; k++) {                          /* the followers below it */
+      sy_sibling_rx = 1; rank_hear(root + (uint32_t)k, DML_SYNC_F_FOLLOW); sy_sibling_rx = 0;
+    }
+    sy_decide(3, 0);
+    if (me == 8) { CHECK(sy_mode == SY_ALONE, "a ninth dongle runs on its own"); continue; }
+    CHECK(sy_mode == SY_FOLLOW && sy_rank == me, "follower %d of 7 takes rank %d (got %d)", me, me, sy_rank);
+    unsigned own = 0, heard = 0;
+    for (sy_cnt = 0; sy_cnt < SYNC_EVERY; sy_cnt++) {
+      sy_probe_left = 2;                                    /* (no probe this turn) */
+      int tx, rx;
+      sy_schedule(&tx, &rx);
+      if (tx) own |= 1u << sy_cnt;
+      if (rx == SY_RX_SIBLING) heard |= 1u << sy_cnt;
+      if (sy_cnt == 0) CHECK(!tx && rx == SY_RX_SYNC, "rank %d listens for the leader on count 0", me);
+    }
+    CHECK(own == (1u << sy_turn((unsigned)me)) && !(taken & own), "rank %d beacons on a count of its own", me);
+    unsigned below = 0;
+    for (int k = 1; k < me; k++) below |= 1u << sy_turn((unsigned)k);
+    CHECK(heard == below, "rank %d listens in every lower follower's turn and nowhere else", me);
+    if (me <= 3) CHECK(!(own & 0xAAu) && !(heard & 0xAAu), "up to 4 in step the odd counts stay quiet");
+    taken |= own;
+  }
+  CHECK(taken == 0xFEu, "seven followers fill counts 1-7");
+
+  /* the leader of eight listens in all seven turns */
+  memset(sy_peer, 0, sizeof sy_peer);
+  net_base = root; sy_mode = SY_ALONE;
+  for (int k = 1; k <= 7; k++) rank_hear(root + (uint32_t)k, DML_SYNC_F_FOLLOW);
+  sy_decide(3, 0);
+  CHECK(sy_mode == SY_LEAD, "the lowest base leads seven");
+  unsigned lead_rx = 0;
+  for (sy_cnt = 0; sy_cnt < SYNC_EVERY; sy_cnt++) {
+    int tx, rx; sy_schedule(&tx, &rx);
+    if (rx == SY_RX_SYNC) lead_rx |= 1u << sy_cnt;
+    if (sy_cnt == 0) CHECK(tx, "the leader beacons on count 0");
+  }
+  CHECK(lead_rx == 0xFEu, "the leader listens on counts 1-7");
+
+  /* an older dongle's flags: never followed */
+  memset(sy_peer, 0, sizeof sy_peer);
+  net_base = root + 5u; sy_mode = SY_ALONE;
+  uint8_t old_lead[DML_JOIN_LEN_S] = { DML_JOIN };
+  memcpy(old_lead + 1, &root, sizeof root);
+  old_lead[30] = 0x02; old_lead[31] = 103; old_lead[32] = 3;
+  sy_heard(old_lead, sizeof old_lead, 10000);
+  sy_decide(3, 0);
+  CHECK(sy_mode == SY_ALONE, "a dongle from before 0x0040 isn't followed");
+  CHECK((DML_SYNC_F_LEAD | DML_SYNC_F_FOLLOW) & 0x03u ? 0 : 1, "the flags don't overlap the old ones");
+}
+
 /* The lower-base follower also arrives at rank 1, with a fresh probe schedule. */
 static void rank_contest(uint32_t lower)
 {
@@ -1906,6 +1967,7 @@ int main(void)
   test_sync_cycle();
   test_sync_missed_period();
   test_sync_follower_rank();
+  test_sync_eight();
   test_repeater_controls(0);
   test_repeater_controls(1);
   test_repeater_controls(3);

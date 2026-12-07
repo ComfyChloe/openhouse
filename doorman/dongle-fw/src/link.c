@@ -1069,7 +1069,7 @@ static int auto_may_listen(int n)
      Leader: a fixed cycle (count x slot + the 700 us join window, every cycle), its beacon every SYNC_EVERY
        cycles at the window's start, listening for the others' beacons in the window of the cycles between.
      Follower: takes count and slot from the leader's beacon, and its cycle start from the beacon's time
-       (address capture), corrected every SYNC_EVERY cycles; its own beacon 2 x rank cycles after the leader's.
+       (address capture), corrected every SYNC_EVERY cycles; its own beacon on its rank's turn (sy_turn: up to SYNC_EVERY in step).
    Dongles find each other with a 22 ms listen every SYNC_DISCOVER_MS while on their own. While a dongle uses
    repeaters it runs on its own (their NEEDs move its cycle). */
 #define TX_ADDR_US     64u             /* TXEN to the packet's ADDRESS: 40 ramp-up + 24 */
@@ -1090,7 +1090,7 @@ static int auto_may_listen(int n)
 #define SYNC_RECOVER_MAX_US (SYNC_EVERY * PERIOD_MAX_US + SYNC_RX_GUARD_US)
 #define SYNC_PEER_MS     6000u                 /* a dongle not heard this long is gone */
 #define SYNC_LOST_MS     2000u                 /* a follower without its leader's beacon this long: on its own */
-#define SYNC_PEERS       4
+#define SYNC_PEERS       (SYNC_EVERY - 1)
 enum { SY_ALONE, SY_LEAD, SY_FOLLOW };
 static GRP_M struct { uint32_t base, ms; uint8_t slot8, n, flags, r8; } sy_peer[SYNC_PEERS];
 static GRP_M uint8_t sy_mode, sy_cnt, sy_rank, sy_slot8, sy_n, sy_anchor_new, sy_d, sy_my_beacon;
@@ -1122,14 +1122,17 @@ static int sy_probe(void)
 }
 
 enum { SY_RX_NONE, SY_RX_SYNC, SY_RX_SIBLING, SY_RX_RECOVER };
+/* Beacon turns: the leader on count 0, followers 1-3 on the even counts (2 4 6) and 4-7 on the odd ones (1 3 5 7).
+   Up to 4 in step the odd counts stay quiet (the tails a follower's recovery listens use); the 5th to 8th take them. */
+static unsigned sy_turn(unsigned rank) { return rank < 4u ? 2u * rank : 2u * (rank - 4u) + 1u; }
+static unsigned sy_turn_rank(unsigned cnt) { return cnt & 1u ? 4u + cnt / 2u : cnt / 2u; }
 static void sy_schedule(int *beacon, int *listen)
 {
-  const unsigned own = 2u * sy_rank;
-  *beacon = sy_cnt == own && (sy_mode != SY_FOLLOW || !sy_probe());
+  *beacon = sy_cnt == sy_turn(sy_rank) && (sy_mode != SY_FOLLOW || !sy_probe());
   *listen = SY_RX_NONE;
-  if (*beacon || (sy_cnt & 1u)) return;
+  if (*beacon) return;
   if (sy_mode == SY_LEAD || sy_cnt == 0) *listen = SY_RX_SYNC;
-  else if (sy_cnt <= own) *listen = SY_RX_SIBLING;
+  else if (sy_turn_rank(sy_cnt) <= sy_rank) *listen = SY_RX_SIBLING;   /* a lower follower's turn (its own: a probe) */
 }
 
 /* A JOIN heard from another dongle (p: its frame, n its length, ta: its address time). */
@@ -1287,7 +1290,7 @@ static void sy_decide(int n, int sat)
   } else if (sy_mode == SY_FOLLOW) {                        /* its place for a beacon: after the ones below it */
     int r = 1;
     for (int i = 0; i < SYNC_PEERS; i++) if (sy_peer[i].base && sy_peer[i].base > sy_root && sy_peer[i].base < net_base) r++;
-    if (r > (int)(SYNC_EVERY / 2 - 1)) { sy_mode = SY_ALONE; return; }   /* more than 4 in step: this one on its own */
+    if (r > (int)(SYNC_EVERY - 1)) { sy_mode = SY_ALONE; return; }   /* more than SYNC_EVERY in step: this one on its own */
     sy_rank = (uint8_t)r;
   }
   (void)n;
