@@ -1118,6 +1118,8 @@ static void repeater_main(uint8_t pinned, uint8_t present, int slots)
 }
 
 static uint32_t follower_beacon, follower_beacon_interval;
+static uint32_t follower_revert_at, follower_steady_interval;
+static uint8_t follower_steady_slot;
 
 static void follower_recovery_air(void)
 {
@@ -1125,13 +1127,17 @@ static void follower_recovery_air(void)
   ms_ticks = now / 1000u;
   if (stub_radio.TASKS_DISABLE) air_sibling_rx = 0;
   if (now == follower_beacon + TX_ADDR_US + 4u * (3u + DML_JOIN_LEN_S) + 1u) {
+    if (follower_beacon == follower_revert_at)
+      follower_beacon_interval = follower_steady_interval;
     follower_beacon += follower_beacon_interval;
+    if (follower_beacon == follower_revert_at)
+      air_sibling[1 + 31] = follower_steady_slot;
     air_sibling_tx = follower_beacon;
   }
   repeater_air();
 }
 
-static void test_follower_restart_resume(uint8_t from, uint8_t to)
+static void test_follower_restart_resume(uint8_t from, uint8_t to, unsigned shift_beacons)
 {
   repeater_main(0, 0, 3);
   const uint32_t root = 1, reserve = 864u;
@@ -1151,29 +1157,33 @@ static void test_follower_restart_resume(uint8_t from, uint8_t to)
   t_c -= old_period; cycle_len = old_period;
   join[31] = to;
   /* Drop the announcing JOIN on the old grid. Subsequent JOINs use the new grid. */
+  follower_steady_slot = from;
+  follower_steady_interval = SYNC_EVERY * old_period;
   follower_beacon_interval = SYNC_EVERY * new_period;
-  follower_beacon = last_beacon + SYNC_EVERY * old_period + follower_beacon_interval;
+  follower_beacon = last_beacon + follower_steady_interval + follower_beacon_interval;
+  /* The reverting JOIN is still sent on the changed grid. Later JOINs keep that phase. */
+  follower_revert_at = shift_beacons ? follower_beacon + (shift_beacons - 1) * follower_beacon_interval : 0;
   air_sibling_tx = follower_beacon;
   radio_step = follower_recovery_air;
-  const uint32_t start_ms = ms_ticks;
+  const uint32_t start_ms = ms_ticks, heard_before = sy_hits0();
   uint32_t previous_poll = 0, max_gap = 0;
   for (unsigned i = 0; ms_ticks - start_ms < 700u; i++) {
     link_poll();
     uint32_t gap = air_launch - previous_poll;
     if (previous_poll && gap > max_gap) max_gap = gap;
     previous_poll = air_launch;
-    if (sl[0].polls != i + 1u || sl[2].polls != i + 1u) {
+    if (sl[0].polls != i + 1u || sl[1].polls != i + 1u || sl[2].polls != i + 1u) {
       CHECK(0, "follower stops polling during cycle %u", i);
       break;
     }
   }
-  CHECK(sy_mode == SY_FOLLOW && !sy_lost && sy_period() == new_period,
-        "follower keeps sync and adopts the changed tuple");
-  CHECK(!sy_behind && sy_disc_ms == start_ms && max_gap < 2u * new_period,
-        "changed slot %u -> %u us: no discovery or grid restart, longest POLL gap %u us, restarts %u",
-        from * 8u, to * 8u, max_gap, sy_behind);
-  printf("  changed slot %u -> %u us: longest POLL gap %u us, restarts %u, sync losses %u\n",
-         from * 8u, to * 8u, max_gap, sy_behind, sy_lost);
+  CHECK(sy_mode == SY_FOLLOW && !sy_lost && sy_period() == (shift_beacons ? old_period : new_period) &&
+        sy_hits0() > heard_before, "follower reacquires the leader and adopts its current tuple");
+  CHECK(!sy_behind && sy_disc_ms == start_ms && max_gap < 2u * (shift_beacons ? old_period : new_period),
+        "changed slot %u -> %u us (revert after %u JOINs): no discovery or grid restart, longest POLL gap %u us, restarts %u",
+        from * 8u, to * 8u, shift_beacons, max_gap, sy_behind);
+  printf("  changed slot %u -> %u us (revert after %u JOINs): longest POLL gap %u us, restarts %u, sync losses %u\n",
+         from * 8u, to * 8u, shift_beacons, max_gap, sy_behind, sy_lost);
 }
 
 /* A follower's JOIN gives the group six-slot test a 5.788 ms zero-reserve grid. */
@@ -1524,8 +1534,11 @@ int main(void)
   test_repeater_late_command();
   test_repeater_cold_command();
   test_repeater_restart();
-  test_follower_restart_resume(91, 97);
-  test_follower_restart_resume(97, 91);
+  test_follower_restart_resume(91, 97, 0);
+  test_follower_restart_resume(97, 91, 0);
+  /* After three shifted JOIN intervals, the root stays 292/436 us ahead of a spare tail. */
+  test_follower_restart_resume(91, 97, 3);
+  test_follower_restart_resume(97, 103, 3);
   radio_step = NULL; run_radio_clock = 0;
   printf("hop_test: %d checks, %d failed\n", checks, fails);
   return fails != 0;

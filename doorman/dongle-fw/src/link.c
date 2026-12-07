@@ -1047,6 +1047,7 @@ static int auto_may_listen(int n)
 #define SYNC_EVERY       8u
 #define SYNC_DISCOVER_MS 5000u
 #define SYNC_RECOVER_MISSES 2u
+#define SYNC_RECOVER_EARLY_US 700u             /* look one JOIN window early in a spare tail */
 #define SYNC_RETRY_MS     500u
 #define SYNC_LISTEN_US   22000u
 #define SYNC_RX_GUARD_US   1000u                 /* radio ramp, JOIN airtime and transmit lag */
@@ -1164,9 +1165,11 @@ static void sy_window(int beacon, int listen)
   sy_tail = t_c + period_us - 700u;                         /* (SAT_JOIN_US) */
   if (beacon) { wait_until(sy_tail); sy_my_beacon = 1; last_join_ms = ms_ticks; join_beacon(); }
   else if (listen) {
+    /* Widen only the late recovery attempts, before discovery would block POLLs. */
+    const int wide = listen == SY_RX_RECOVER && ms_ticks - sy_root_ms >= SYNC_RETRY_MS * 3u / 4u;
     const uint32_t h = sy_hits0();
     sy_sibling_rx = listen == SY_RX_SIBLING;
-    wait_until(sy_tail - 200u);
+    wait_until(sy_tail - (wide ? SYNC_RECOVER_EARLY_US : 200u));
     const uint32_t end = sy_tail + 600u;
     /* Leave room to receive a full JOIN when a POLL or NEED ran late. */
     if (listen != SY_RX_RECOVER || (int32_t)(end - us_now()) >= 300)
