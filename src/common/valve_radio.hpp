@@ -28,7 +28,8 @@ using EnterDfu = std::function<bool(std::string& serial, std::string* why)>;
 // radio is touched. serial: its USB serial, "" to take the bootloader that appears; receiverHubs: the NekoVR
 // receivers' hubs, whose bootloaders such a one never takes (a headset image there would erase NekoVR's firmware).
 // imageFor: the image picked by the application version the bootloader holds (read before anything is written):
-// a file, or "" for SteamVR's stock firmware out of the package. It replaces image and restore. It may raise version
+// a file, "" for SteamVR's stock firmware out of the package, or "-" for none (fails as a missing file, nothing written,
+// the bootloader exited). It replaces image and restore. It may raise version
 // (the held one going in) to sign at a newer one (NekoSignVersion).
 using ImageFor = std::function<std::string(uint32_t& version)>;
 bool FlashIndexRadio(const std::string& serial, const EnterDfu& enterDfu, bool restore, const std::string& image,
