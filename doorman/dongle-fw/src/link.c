@@ -1046,8 +1046,10 @@ static int auto_may_listen(int n)
 #define SAT_PROBE_US  1152u
 #define SYNC_EVERY       8u
 #define SYNC_DISCOVER_MS 5000u
-#define SYNC_RECOVER_MISSES 2u
-#define SYNC_RECOVER_EARLY_US 700u             /* look one JOIN window early in a spare tail */
+#define SYNC_RECOVER_MISSES 2u                 /* leader JOINs missed in a row before the spare tails listen too */
+#define SYNC_RECOVER_LATE_MS (SYNC_RETRY_MS * 3u / 4u)   /* 375 ms without one: the retry scan is near */
+#define SYNC_RECOVER_EARLY_US 700u             /* a late recovery listen opens this long before the tail, not 200 us */
+#define SYNC_RECOVER_MIN_US 300u               /* a JOIN needs this: 40 us ramp, 180 us on the air, and margin */
 #define SYNC_RETRY_MS     500u
 #define SYNC_LISTEN_US   22000u
 #define SYNC_RX_GUARD_US   1000u                 /* radio ramp, JOIN airtime and transmit lag */
@@ -1165,14 +1167,14 @@ static void sy_window(int beacon, int listen)
   sy_tail = t_c + period_us - 700u;                         /* (SAT_JOIN_US) */
   if (beacon) { wait_until(sy_tail); sy_my_beacon = 1; last_join_ms = ms_ticks; join_beacon(); }
   else if (listen) {
-    /* Widen only the late recovery attempts, before discovery would block POLLs. */
-    const int wide = listen == SY_RX_RECOVER && ms_ticks - sy_root_ms >= SYNC_RETRY_MS * 3u / 4u;
+    /* Only the late recovery listens open early: the retry scan after them blocks POLLs. */
+    const int wide = listen == SY_RX_RECOVER && ms_ticks - sy_root_ms >= SYNC_RECOVER_LATE_MS;
     const uint32_t h = sy_hits0();
     sy_sibling_rx = listen == SY_RX_SIBLING;
     wait_until(sy_tail - (wide ? SYNC_RECOVER_EARLY_US : 200u));
     const uint32_t end = sy_tail + 600u;
-    /* Leave room to receive a full JOIN when a POLL or NEED ran late. */
-    if (listen != SY_RX_RECOVER || (int32_t)(end - us_now()) >= 300)
+    /* A POLL or NEED that ran late can leave no room for a whole JOIN. */
+    if (listen != SY_RX_RECOVER || (int32_t)(end - us_now()) >= (int32_t)SYNC_RECOVER_MIN_US)
       sy_listen(end, 0, listen == SY_RX_RECOVER);
     sy_sibling_rx = 0;
     if (listen == SY_RX_SYNC) {
@@ -2503,9 +2505,8 @@ void link_poll(void)
   int sy_rx = SY_RX_NONE;
   if (sync) {
     sy_schedule(&join, &sy_rx);
-    /* After two missed leader JOINs, listen in spare tails on the current grid.
-       A changed period can move the beacon past the normal count-0 window.
-       Keep our own JOIN and sibling turns, and the timed discovery fallback. */
+    /* The leader's JOINs missed: a changed period may have moved them out of the count-0 window,
+       so the spare tails listen too. Its own JOIN and the sibling turns stay. */
     if (n && !join && sy_rx == SY_RX_NONE && sy_mode == SY_FOLLOW && sy_root_misses == SYNC_RECOVER_MISSES)
       sy_rx = SY_RX_RECOVER;
   }
