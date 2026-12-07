@@ -424,6 +424,7 @@ static void test_pair_import(void)
   stub_nvmc.READY = 0;
   test_pair_page = 0;
   free(page);
+  list_reset();                                             /* leave no imported list or repeater role behind */
 }
 
 static void test_pair_list(void)
