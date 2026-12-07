@@ -16,6 +16,8 @@
  *   7. Follower rank: keep hearing lower siblings, split a contested turn, and recover after a sibling leaves.
  *   8. An in-step group recovers when all its previously absent repeaters return.
  *   9. Boot import from both legacy pairing pages keeps the slot data and repeater settings.
+ *  10. A follower that missed a change of period, with the leader back on the old one: which phases its tail
+ *      listens find without the retry scan (spare tails, sibling turns, probe turns), also while relaying.
  *   hop_test            exit status 0 when every check passed */
 #include <stdio.h>
 #include <stdlib.h>
@@ -1142,10 +1144,16 @@ static void follower_recovery_air(void)
   repeater_air();
 }
 
-static void test_follower_restart_resume(uint8_t from, uint8_t to, unsigned shift_beacons)
+/* A follower misses the leader's JOIN that announces slot `to`. After shift_beacons JOINs on the changed grid
+   the leader announces `from` again and keeps that phase (0: it stays on `to`). Rank 2 has a lower follower in
+   its table, so its count 2 is a sibling turn. probe: its first probe turn (0: from its base). A pinned
+   repeater relays before the JOIN is missed. Returns 1 when the follower found the leader again without the
+   retry scan or a grid restart. */
+static int follower_restart_resume(uint8_t from, uint8_t to, unsigned shift_beacons, int rank, unsigned probe,
+                                   uint8_t pinned, uint32_t *longest)
 {
-  repeater_main(0, 0, 3);
-  const uint32_t root = 1, reserve = 864u;
+  repeater_main(pinned, pinned, 3);
+  const uint32_t root = 1, lower = 2, reserve = 864u;
   const uint32_t old_period = 3u * 8u * from + reserve + 700u;
   const uint32_t new_period = 3u * 8u * to + reserve + 700u;
   const uint32_t last_beacon = t_c - 700u;
@@ -1157,21 +1165,33 @@ static void test_follower_restart_resume(uint8_t from, uint8_t to, unsigned shif
   join[30] = DML_SYNC_F_LEAD;
   join[31] = from; join[32] = 3; join[35] = reserve / 8u;
 
-  net_base = 2; sy_disc_ms = ms_ticks; sy_behind = sy_lost = 0;
+  net_base = rank == 2 ? lower + 1u : lower;
   sy_heard(join, DML_JOIN_LEN_S, last_beacon + TX_ADDR_US);
+  if (rank == 2) rank_hear(lower, DML_SYNC_F_FOLLOW);
+  sy_probe_left = (uint8_t)probe;
   t_c -= old_period; cycle_len = old_period;
-  join[31] = to;
-  /* Drop the announcing JOIN on the old grid. Subsequent JOINs use the new grid. */
   follower_steady_slot = from;
-  follower_steady_interval = SYNC_EVERY * old_period;
-  follower_beacon_interval = SYNC_EVERY * new_period;
-  follower_beacon = last_beacon + follower_steady_interval + follower_beacon_interval;
-  /* The reverting JOIN is still sent on the changed grid. Later JOINs keep that phase. */
-  follower_revert_at = shift_beacons ? follower_beacon + (shift_beacons - 1) * follower_beacon_interval : 0;
-  if (shift_beacons == 1) join[31] = from;
+  follower_steady_interval = follower_beacon_interval = SYNC_EVERY * old_period;
+  follower_beacon = last_beacon + follower_steady_interval;
+  follower_revert_at = 0;
   air_sibling_tx = follower_beacon;
   radio_step = follower_recovery_air;
-  const uint32_t start_ms = ms_ticks, heard_before = sy_hits0();
+  if (pinned) {                                             /* on the old grid until its repeater relays */
+    const uint32_t warm = ms_ticks;
+    while (ms_ticks - warm < 3000u && !(ru_on && sats[0].sreps >= 8u)) link_poll();
+    CHECK(ru_on && sats[0].sreps >= 8u && sy_mode == SY_FOLLOW && !sy_behind,
+          "the follower's repeater relays before the missed JOIN (%u SREPs)", sats[0].sreps);
+  }
+  /* The JOIN that announces the change is lost. The next ones come on the new grid. */
+  join[31] = shift_beacons == 1 ? from : to;
+  follower_beacon_interval = SYNC_EVERY * new_period;
+  follower_beacon += follower_beacon_interval;
+  /* The JOIN that goes back is still sent on the changed grid. Later JOINs keep that phase. */
+  follower_revert_at = shift_beacons ? follower_beacon + (shift_beacons - 1) * follower_beacon_interval : 0;
+  air_sibling_tx = follower_beacon;
+  sy_disc_ms = ms_ticks; sy_behind = sy_lost = 0;
+  const uint32_t start_ms = ms_ticks, heard_before = sy_hits0(), relayed = sats[0].sreps;
+  const uint32_t period = shift_beacons ? old_period : new_period;
   uint32_t previous_poll = 0, max_gap = 0;
   while (ms_ticks - start_ms < 700u) {
     link_poll();
@@ -1179,13 +1199,142 @@ static void test_follower_restart_resume(uint8_t from, uint8_t to, unsigned shif
     if (previous_poll && gap > max_gap) max_gap = gap;
     previous_poll = air_launch;
   }
-  CHECK(sy_mode == SY_FOLLOW && !sy_lost && sy_period() == (shift_beacons ? old_period : new_period) &&
-        sy_hits0() > heard_before, "follower reacquires the leader and adopts its current tuple");
-  CHECK(!sy_behind && sy_disc_ms == start_ms && max_gap < 2u * (shift_beacons ? old_period : new_period),
-        "changed slot %u -> %u us (revert after %u JOINs): no discovery or grid restart, longest POLL gap %u us, restarts %u",
-        from * 8u, to * 8u, shift_beacons, max_gap, sy_behind);
-  printf("  changed slot %u -> %u us (revert after %u JOINs): longest POLL gap %u us, restarts %u, sync losses %u\n",
-         from * 8u, to * 8u, shift_beacons, max_gap, sy_behind, sy_lost);
+  CHECK(sy_mode == SY_FOLLOW && sy_rank == rank && !sy_lost && sy_period() == period && sy_hits0() > heard_before,
+        "changed slot %u -> %u us (revert after %u JOINs, rank %d): follower reacquires the leader and adopts its current tuple",
+        from * 8u, to * 8u, shift_beacons, rank);
+  if (pinned) CHECK(ru_on && sats[0].sreps > relayed, "the repeater keeps relaying while the follower recovers");
+  *longest = max_gap;
+  return !sy_behind && sy_disc_ms == start_ms && max_gap < 2u * period;
+}
+
+static void test_follower_restart_resume(uint8_t from, uint8_t to, unsigned shift_beacons, uint8_t pinned)
+{
+  uint32_t gap;
+  const int found = follower_restart_resume(from, to, shift_beacons, 1, 0, pinned, &gap);
+  CHECK(found, "changed slot %u -> %u us (revert after %u JOINs%s): no discovery or grid restart, longest POLL gap %u us, restarts %u",
+        from * 8u, to * 8u, shift_beacons, pinned ? ", relaying" : "", gap, sy_behind);
+  printf("  changed slot %u -> %u us (revert after %u JOINs%s): longest POLL gap %u us, restarts %u, sync losses %u\n",
+         from * 8u, to * 8u, shift_beacons, pinned ? ", relaying" : "", gap, sy_behind, sy_lost);
+}
+
+/* Once the leader is back on the old slot its JOIN stays at one count and offset of the follower's stale grid.
+   A tail listen takes it from 700 us before a tail until a JOIN no longer ends inside the listen. Every other
+   offset is among the POLL slots, where only the retry scan finds it: those phases are printed, not required.
+   Rank 2 listens at every tail but its own beacon's (count 4). */
+static void test_follower_restart_phases(void)
+{
+  static const struct { uint8_t from, to; uint16_t tails; } sweep[] = {   /* bit k: found after k shifted JOINs */
+    { 91, 97, 1u << 3 | 1u << 6 },                          /* 6: 584 us before count 2's tail, a sibling turn */
+    { 97, 103, 1u << 3 | 1u << 7 | 1u << 8 | 1u << 9 },     /* 7 on: the 7th passes 280 us after count 2's tail */
+    { 97, 91, 1u << 7 },
+    { 103, 97, 1u << 4 | 1u << 7 | 1u << 8 | 1u << 9 },
+  };
+  for (unsigned i = 0; i < sizeof sweep / sizeof *sweep; i++) {
+    char tails[32] = "", scan[32] = "";
+    for (unsigned k = 2; k <= 9; k++) {
+      uint32_t gap;
+      const int found = follower_restart_resume(sweep[i].from, sweep[i].to, k, 2, 0, 0, &gap);
+      if ((sweep[i].tails >> k) & 1)
+        CHECK(found, "rank 2, slot %u -> %u us and back after %u JOINs: no discovery or grid restart, longest POLL gap %u us, restarts %u",
+              sweep[i].from * 8u, sweep[i].to * 8u, k, gap, sy_behind);
+      char *list = found ? tails : scan;
+      sprintf(list + strlen(list), " %u", k);
+    }
+    printf("  rank 2, slot %u -> %u us and back after k JOINs: tail listens find k =%s; the retry scan k =%s\n",
+           sweep[i].from * 8u, sweep[i].to * 8u, tails, scan);
+  }
+
+  /* Rank 1 beacons at count 2 itself. Its probe turns listen there instead, every 5 to 8 beacons, so a JOIN
+     584 us before that tail is found when a probe turn falls in the last 125 ms before the retry scan. */
+  unsigned own = 0;
+  for (unsigned probe = 1; probe <= 8; probe++) {
+    uint32_t gap;
+    own += (unsigned)follower_restart_resume(91, 97, 6, 1, probe, 0, &gap);
+  }
+  printf("  rank 1, leader's JOIN at its own beacon turn: a probe turn finds it for %u of 8 first probe turns\n", own);
+  CHECK(own >= 6, "a probe turn hears the leader at the follower's own beacon turn (%u of 8 probe phases)", own);
+}
+
+/* A sibling turn drops every JOIN but a lower follower's, until the leader's JOINs are missed. */
+static void test_sibling_turn_recovery(void)
+{
+  repeater_main(0, 0, 3);
+  const uint32_t root = 0x01010101u, lower = 0x01010105u;
+  net_base = 0x41010105u;
+  uint8_t lead[DML_JOIN_LEN_S] = { DML_JOIN };
+  memcpy(lead + 1, &root, sizeof root);
+  lead[30] = DML_SYNC_F_LEAD; lead[31] = 91; lead[32] = 3; lead[33] = 37; lead[35] = 108;
+  sy_heard(lead, sizeof lead, t_c);
+  rank_hear(lower, DML_SYNC_F_FOLLOW);
+  sy_decide(3, 0);
+  const uint32_t anchor = sy_anchor, heard = sy_hits0(), ta = t_c + 123456u;
+  sy_anchor_new = 0;
+  CHECK(sy_mode == SY_FOLLOW && sy_rank == 2 && anchor == t_c - TX_ADDR_US - 37u + 700u, "fixture follows at rank 2");
+
+  sy_sibling_rx = 1;
+  sy_root_misses = SYNC_RECOVER_MISSES - 1u;
+  lead[31] = 97;
+  sy_heard(lead, sizeof lead, ta);
+  CHECK(sy_anchor == anchor && sy_hits0() == heard && sy_slot8 == 91 && sy_root_misses == SYNC_RECOVER_MISSES - 1u,
+        "a sibling turn ignores the leader after one missed JOIN");
+  sy_root_misses = SYNC_RECOVER_MISSES;
+  rank_hear(lower, DML_SYNC_F_LEAD);                       /* a follower that claims to lead */
+  rank_hear(1, DML_SYNC_F_LEAD);                           /* a lower leader: left to the count-0 window */
+  rank_hear(lower, DML_SYNC_F_FOLLOW);
+  CHECK(sy_anchor == anchor && sy_hits0() == heard && sy_root == root && sy_root_misses == SYNC_RECOVER_MISSES,
+        "with the leader's JOINs missed a sibling turn still takes no timing from anyone else");
+  sy_heard(lead, sizeof lead, ta);
+  CHECK(sy_anchor == ta - TX_ADDR_US - 37u + 700u && sy_anchor_new && sy_hits0() == heard + 1u && sy_slot8 == 97 &&
+        !sy_root_misses && sy_root == root,
+        "with the leader's JOINs missed a sibling turn re-anchors from its JOIN (address time, its lag)");
+  sy_sibling_rx = 0;
+
+  /* The sibling listen opens 700 us before the tail only late in a run of missed JOINs. */
+  static const struct { uint8_t misses; uint16_t age, lead_us; } open[] = {
+    { 0, 400, 200 }, { SYNC_RECOVER_MISSES, 374, 200 }, { SYNC_RECOVER_MISSES, 375, 700 },
+  };
+  for (unsigned i = 0; i < sizeof open / sizeof *open; i++) {
+    sy_root_misses = open[i].misses; sy_root_ms = ms_ticks - open[i].age;
+    period_us = sy_period();
+    const uint32_t tail = t_c + period_us - 700u;
+    stub_timer3.CC[0] = tail - 1000u;
+    air_sibling_rx = 0; air_sibling_tx = tail + 5000u;     /* (nothing on the air: only the listen's start) */
+    sy_window(0, SY_RX_SIBLING);
+    const uint32_t lead_us = tail - air_sibling_rx;
+    CHECK(air_sibling_rx && lead_us <= open[i].lead_us && lead_us + 20u > open[i].lead_us,
+          "sibling listen with %u missed JOINs, %u ms after the last: opens %u us before the tail (expected %u)",
+          open[i].misses, open[i].age, lead_us, open[i].lead_us);
+  }
+  air_sibling_tx = 0;
+}
+
+/* A spare listen needs room for a whole JOIN. A JOIN that would still fit is taken with 350 us left. */
+static void test_recovery_listen_room(void)
+{
+  static const uint16_t left[] = { 350, 250 };
+  for (unsigned i = 0; i < 2; i++) {
+    repeater_main(0, 0, 3);
+    const uint32_t root = 1;
+    net_base = 2;
+    uint8_t *join = air_sibling + 1;
+    memset(air_sibling, 0, sizeof air_sibling);
+    air_sibling[0] = DML_JOIN_LEN_S;
+    join[0] = DML_JOIN;
+    memcpy(join + 1, &root, sizeof root);
+    join[30] = DML_SYNC_F_LEAD; join[31] = 91; join[32] = 3; join[35] = 108;
+    sy_heard(join, DML_JOIN_LEN_S, t_c);
+    const uint32_t heard = sy_hits0();
+    sy_root_misses = SYNC_RECOVER_MISSES;
+    period_us = sy_period();
+    const uint32_t end = t_c + period_us - 700u + 600u;
+    stub_timer3.CC[0] = end - left[i];                      /* a POLL or NEED ran this late */
+    air_sibling_rx = 0; air_sibling_tx = end - left[i] + 40u;
+    sy_window(0, SY_RX_RECOVER);
+    CHECK(left[i] >= 300u ? air_sibling_rx && sy_hits0() == heard + 1u && !sy_root_misses
+                                         : !air_sibling_rx && sy_hits0() == heard && sy_root_misses == SYNC_RECOVER_MISSES,
+          "spare listen with %u us left: %s", left[i], left[i] >= 300u ? "takes the JOIN" : "not started");
+    air_sibling_tx = 0;
+  }
 }
 
 /* A follower's JOIN gives the group six-slot test a 5.788 ms zero-reserve grid. */
@@ -1536,11 +1685,15 @@ int main(void)
   test_repeater_late_command();
   test_repeater_cold_command();
   test_repeater_restart();
-  test_follower_restart_resume(91, 97, 0);
-  test_follower_restart_resume(97, 91, 0);
+  test_follower_restart_resume(91, 97, 0, 0);
+  test_follower_restart_resume(97, 91, 0, 0);
   /* After three shifted JOIN intervals, the root stays 292/436 us ahead of a spare tail. */
-  test_follower_restart_resume(91, 97, 3);
-  test_follower_restart_resume(97, 103, 3);
+  test_follower_restart_resume(91, 97, 3, 0);
+  test_follower_restart_resume(97, 103, 3, 0);
+  test_follower_restart_resume(91, 97, 3, 1);
+  test_follower_restart_phases();
+  test_sibling_turn_recovery();
+  test_recovery_listen_room();
   radio_step = NULL; run_radio_clock = 0;
   printf("hop_test: %d checks, %d failed\n", checks, fails);
   return fails != 0;
