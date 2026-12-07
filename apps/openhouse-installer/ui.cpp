@@ -684,12 +684,17 @@ fs::path NekoImage(bool sync) {
 }
 // What a synced NekoVR receiver's radios shipped with (Valve VR Radio, sync build): what Restore puts back on them.
 fs::path NekoSyncStockImage() { return FirmwareFolder() / "radio" / "valve-vr-radio-sync.bin"; }
-// The image for a NekoVR radio by the version its bootloader holds (lh::valve_radio::kNekoSyncVersion: a synced
-// receiver's): restore: its stock firmware ("" SteamVR's Index firmware); else the Doorman build for it.
-std::string NekoImageFor(uint32_t held, bool restore) {
-  const bool sync = held == lh::valve_radio::kNekoSyncVersion;
+// The image for a NekoVR radio of a synced receiver or an Index HMD one: restore: its stock firmware ("" SteamVR's
+// Index firmware); else the Doorman build for it.
+std::string NekoImageFor(bool sync, bool restore) {
   if (restore) return sync ? Utf8(NekoSyncStockImage()) : std::string();
   return Utf8(NekoImage(sync));
+}
+// A radio on the hub runs the synced receiver's Doorman build, which only goes on a radio that held kNekoSyncVersion.
+bool HubRunsSyncBuild(const std::vector<NekoVrRadio>& radios, const std::string& hub) {
+  return std::any_of(radios.begin(), radios.end(), [&](const NekoVrRadio& r) {
+    return r.hub == hub && (r.state == NekoVrRadio::State::Doorman || r.state == NekoVrRadio::State::Busy) && r.dongle.NekoSync();
+  });
 }
 
 // A device's radio is ours but not the packaged one.
@@ -849,9 +854,46 @@ std::string NekoVrBootloader(const NekoVrRadio& r, std::string* error) {
   return serial;
 }
 
-// Flashes Doorman on (restore: their original firmware) NekoVR radios one at a time, each checked by its hub port.
-// Which build (or stock firmware) a radio gets is read from its bootloader: a synced receiver's radios hold the Valve VR
-// Radio sync build's version (kNekoSyncVersion) whatever they run now, an Index HMD receiver's an Index one.
+// A NekoVR radio into Valve's bootloader: a Valve radio by its chip id (FlashIndexRadio finds it); ours on its hub port,
+// named by NekoVrBootloader once FlashIndexRadio has loaded everything.
+lh::valve_radio::EnterDfu NekoVrEnter(const NekoVrRadio& r) {
+  return [r](std::string& serial, std::string* why) {
+    if (r.state != NekoVrRadio::State::Doorman) return TriggerIndexRadioDfu(serial);
+    serial = NekoVrBootloader(r, why);
+    return !serial.empty();
+  };
+}
+
+// Whether the receiver on hub is a synced one (lh::valve_radio::NekoSyncReceiver): a radio on the synced build says so,
+// else what each reachable radio's bootloader holds, read without writing anything (an image of "-" fails first).
+bool NekoVrReceiverSynced(Job& j, const std::string& hub, const std::string& package) {
+  using S = NekoVrRadio::State;
+  const auto receiver = FindNekoVrRadios();
+  if (HubRunsSyncBuild(receiver, hub)) return true;
+  std::vector<uint32_t> held;
+  for (const auto& r : receiver) {
+    if (r.hub != hub || r.state == S::Busy || r.state == S::Bootloader) continue;
+    j.Status(0, lh::i18n::Fmt(TR("Radio %d: reading which firmware it came with"), r.port));
+    std::string error;
+    bool read = false;
+    FlashIndexRadio(r.state == S::Doorman ? "" : r.serial, NekoVrEnter(r), false, "", package, [](float, const std::string&) {},
+                    &error, [&](uint32_t& version) { held.push_back(version); read = true; return std::string("-"); });
+    j.Log("Radio " + std::to_string(r.port) + ": " + (read ? "holds " + std::to_string(held.back()) : "not read (" + error + ")"));
+    // Back out of its bootloader on its hub port before the next one goes in.
+    for (const auto start = std::chrono::steady_clock::now(); read && std::chrono::steady_clock::now() - start < std::chrono::seconds(20);) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(200));
+      const auto now = FindNekoVrRadios();
+      if (std::any_of(now.begin(), now.end(), [&](const NekoVrRadio& n) { return n.hub == hub && n.port == r.port && n.state != S::Bootloader; })) break;
+    }
+    if (lh::valve_radio::NekoSyncReceiver(held)) return true;
+  }
+  return false;
+}
+
+// Flashes Doorman on (restore: their original firmware) one receiver's NekoVR radios one at a time, each checked by its
+// hub port. Which build (or stock firmware) they get is the receiver's (NekoVrReceiverSynced): a synced receiver's
+// radios hold the Valve VR Radio sync build's version (kNekoSyncVersion), and get it back if one lost it; an Index HMD
+// receiver's an Index one. Restore with no radio saying synced refuses: Index firmware there would be a guess.
 // Stops at the first that fails.
 bool FlashNekoVrRadios(Job& j, const std::vector<NekoVrRadio>& radios, bool restore, const std::string& steamvr) {
   const std::string package = IndexRadioPackage(steamvr);   // the signed reference; an Index HMD radio's restore image
@@ -859,30 +901,32 @@ bool FlashNekoVrRadios(Job& j, const std::vector<NekoVrRadio>& radios, bool rest
   if (!restore && !version) { j.Fail(TR("couldn't read the firmware version from the selected board package")); return false; }
   std::error_code ec;
   if (restore && !fs::exists(NekoSyncStockImage(), ec)) { j.Fail(TR("firmware not found in the firmwares folder")); return false; }
+  if (radios.empty()) return true;
+  bool sync = NekoVrReceiverSynced(j, radios.front().hub, package);   // the callers pass one receiver's radios
   const float n = float(radios.size());
   for (size_t i = 0; i < radios.size(); ++i) {
     const NekoVrRadio& r = radios[i];
     const std::string name = lh::i18n::Fmt(TR("Radio %d"), r.port);
     const auto status = [&](float f, const std::string& what) { j.Status((float(i) + f) / n, name + ": " + what); };
-    // A Valve radio: FlashIndexRadio finds its bootloader by its chip id. Ours: the bootloader on its hub port, named by
-    // NekoVrBootloader once FlashIndexRadio has loaded everything.
     const bool ours = r.state == NekoVrRadio::State::Doorman;
     std::string error;
-    const auto enter = [&](std::string& serial, std::string* why) {
-      if (!ours) return TriggerIndexRadioDfu(serial);
-      serial = NekoVrBootloader(r, why);
-      return !serial.empty();
-    };
-    bool sync = false;   // set once its bootloader says
-    const auto imageFor = [&](uint32_t held) {
-      sync = held == lh::valve_radio::kNekoSyncVersion;
-      const std::string image = NekoImageFor(held, restore);
+    bool refused = false;
+    const auto imageFor = [&](uint32_t& version) {
+      const uint32_t held = version;
+      sync |= held == lh::valve_radio::kNekoSyncVersion;   // one the scan couldn't read (in its bootloader)
+      if (restore && !sync) { refused = true; return std::string("-"); }
+      version = lh::valve_radio::NekoSignVersion(sync, held);
+      const std::string image = NekoImageFor(sync, restore);
       j.Log("Radio " + std::to_string(r.port) + ": " + (sync ? "synced" : "Index HMD") + " receiver (held " + std::to_string(held) +
-            "), " + (image.empty() ? "SteamVR's Index firmware" : Utf8(fs::u8path(image).filename())));
+            ", signed at " + std::to_string(version) + "), " + (image.empty() ? "SteamVR's Index firmware" : Utf8(fs::u8path(image).filename())));
       return image;
     };
-    bool ok = FlashIndexRadio(ours ? "" : r.serial, enter, restore, "", package,
+    bool ok = FlashIndexRadio(ours ? "" : r.serial, NekoVrEnter(r), restore, "", package,
                               [&](float f, const std::string& what) { status(f * 0.8f, what); }, &error, imageFor);
+    if (refused) {
+      j.Fail(TR("No radio on this receiver shows which firmware it came with, so Restore can't tell what to put back. Nothing was written."));
+      return false;
+    }
     if (ok) {
       ok = false;
       bool busy = false;   // on our Doorman build but held (SteamVR or the dongle manager grabs it once it's back)
@@ -2499,10 +2543,12 @@ void Ui::DonglePage() {
       // What Flash skips: a radio already on this Doorman (and everything when the package's version can't be read).
       // What Restore takes: Doorman and bootloader radios (Valve's firmware is already on the others, or NekoVR's, which
       // a restore would only take away).
-      const auto wanted = [version](const NekoVrRadio& r, bool restore) {
+      // A radio on the Index HMD build on a hub that runs the synced one is flashed again (it lost what it held).
+      const auto wanted = [version, &radios](const NekoVrRadio& r, bool restore) {
         using S = NekoVrRadio::State;
         return restore ? r.state == S::Doorman || r.state == S::Bootloader
-                       : version && r.state != S::Busy && !(r.state == S::Doorman && r.dongle.firmware == version && r.dongle.NekoRadio() && r.dongle.Banked());
+                       : version && r.state != S::Busy && !(r.state == S::Doorman && r.dongle.firmware == version && r.dongle.NekoRadio() && r.dongle.Banked() &&
+                                                            r.dongle.NekoSync() == HubRunsSyncBuild(radios, r.hub));
       };
       if (!version && !indexRestoreOnly_) ImGui::TextColored(kBad, "%s", TR("couldn't read the firmware version from the selected board package"));
       bool openPopup = false;
@@ -2948,10 +2994,17 @@ void Ui::StartDongleUpdate(const std::vector<DongleSlot>& slots) {
       const auto nekoRadios = FindNekoVrRadios();
       const auto it = std::find_if(nekoRadios.begin(), nekoRadios.end(), [&](const NekoVrRadio& r) { return r.serial == dongle.serial; });
       const bool neko = it != nekoRadios.end();
-      // A receiver's radio gets the build for its receiver, read in its bootloader (one still on the Index build moves over)
+      // A receiver's radio gets the build for its receiver: synced if it holds kNekoSyncVersion or a radio on its hub runs
+      // the synced build (one still on the Index build moves over).
       const fs::path image = IndexImage();
-      const lh::valve_radio::ImageFor imageFor = dongle.NekoRadio() || neko ? lh::valve_radio::ImageFor([](uint32_t held) { return NekoImageFor(held, false); })
-                                                                            : lh::valve_radio::ImageFor();
+      const bool hubSync = neko && HubRunsSyncBuild(nekoRadios, it->hub);
+      const lh::valve_radio::ImageFor imageFor =
+          dongle.NekoRadio() || neko ? lh::valve_radio::ImageFor([hubSync](uint32_t& version) {
+                                         const bool sync = hubSync || version == lh::valve_radio::kNekoSyncVersion;
+                                         version = lh::valve_radio::NekoSignVersion(sync, version);
+                                         return NekoImageFor(sync, false);
+                                       })
+                                     : lh::valve_radio::ImageFor();
       const auto enter = [&](std::string& serial, std::string* why) {
         return neko ? DoormanBootloader(dongle, serial, why, it->hub, it->port) : DoormanBootloader(dongle, serial, why);
       };

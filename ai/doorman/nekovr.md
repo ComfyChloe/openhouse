@@ -132,6 +132,30 @@ fight the sync lines, and they ignore them.
 1, 3, 5, 7 on the 7-radio board. Restore reaches every Doorman radio; bootloader radios only through their own
 button (Restore all skips them).
 
+## Synced is per receiver, not per radio (12-07)
+
+- **Seen:** a flash left one receiver 2/2: 2 radios on board 24 (synced), 2 on board 23 (Index HMD). Restore picked per
+radio too, so those 2 would have got SteamVR's Index firmware.
+- **Root cause:** a complete install keeps the held version (signed at it, since e9df848). The one path that
+changes it is an interrupted transfer: Valve's update is single-bank, so the radio is left without a valid app,
+`ValveBootloaderInfo` then reads version 0, and `ValveInitPacket` signs at the reference's (`if (!version)
+version = refVersion`, SteamVR's 1558748372). With no valid app the bootloader skips its version check (see
+Safety), so that radio holds 1558748372 for good and reads as Index HMD. 12-04 on `03A54FC33C` shows it (14:22
+type 255, 14:24 Restore "accepted the lower version"); which event hit the 2/2 receiver isn't recorded.
+- **Rule** (`lh::valve_radio::NekoSyncReceiver`, `NekoSignVersion`): a receiver is synced when any radio on its
+hub runs board 24 (only installed on a radio that held 1619830293) or its bootloader holds 1619830293. The
+installer reads each reachable radio's bootloader once before Flash/Restore (an image of `"-"`: nothing written)
+and stops at the first synced one. A synced receiver's radios are signed at `max(held, 1619830293)`, so a radio
+that lost its label gets it back. Index HMD radios keep their held version.
+- **Restore with no radio saying synced refuses** ("Nothing was written"): names, hub PID, radio count and
+serials don't tell the two kinds apart, so Index firmware there would be a guess. Flash with no signal gets
+board 23; the two Doorman builds differ only in board id and product string.
+- The NekoVR page offers Flash again to a board-23 radio on a hub with a board-24 one. The updater (which can't read
+the driver's radios' bootloaders) and the installer's dongle update take board 24 on the hub as synced too.
+The dongle manager's receiver title uses board 24's name if any radio runs it.
+- **Not checked on hardware:** that the bootloader takes 1619830293 over a stored 1558748372 while the app is
+valid (the version rule says it does).
+
 ## Test log
 
 Raw logs: 12-04/05 in `~/nekoprobe/logs` (Linux, some UTF-16), 12-06 in `%TEMP%\nekoprobe\logs` (`xpc`).
