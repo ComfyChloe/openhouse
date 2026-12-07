@@ -626,11 +626,11 @@ msgstr "オン"
 #: apps/openhouse-overlay/ui.cpp:974
 #: apps/openhouse-overlay/ui.cpp:975
 msgid "looking for it..."
-msgstr "検索中…"
+msgstr "スキャン中…"
 
 #: apps/openhouse-overlay/ui.cpp:975
 msgid "not found"
-msgstr "見つかりません"
+msgstr "未検出"
 
 #: apps/openhouse-overlay/ui.cpp:976
 msgid "failed"
@@ -735,7 +735,7 @@ msgstr "Bluetooth で見つかりません"
 
 #: apps/openhouse-overlay/ui.cpp:1062
 msgid "Looking for it over Bluetooth..."
-msgstr "Bluetooth で検索中…"
+msgstr "Bluetooth でスキャン中…"
 
 #: apps/openhouse-overlay/ui.cpp:1063
 #, c-format
