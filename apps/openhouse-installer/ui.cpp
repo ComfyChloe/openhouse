@@ -915,7 +915,8 @@ bool NekoVrReceiverSynced(Job& j, const std::vector<NekoVrRadio>& picked, const 
 // radios hold the Valve VR Radio sync build's version (kNekoSyncVersion), and get it back if one lost it; an Index HMD
 // receiver's an Index one, decided once before any is written so a receiver never ends up half one build. With no radio
 // saying synced it writes nothing and sets *ask: the user says which it came with (chosen, NekoVR's order lists it), as an
-// older restore signed every radio at SteamVR's version. Stops at the first that fails.
+// older restore signed every radio at SteamVR's version. A synced Flash also takes the hub's board-23 Doorman radios. Stops at
+// the first that fails.
 bool FlashNekoVrRadios(Job& j, const std::vector<NekoVrRadio>& radios, bool restore, const std::string& steamvr,
                        std::optional<bool> chosen, std::atomic<bool>* ask) {
   const std::string package = IndexRadioPackage(steamvr);   // the signed reference; an Index HMD radio's restore image
@@ -935,11 +936,19 @@ bool FlashNekoVrRadios(Job& j, const std::vector<NekoVrRadio>& radios, bool rest
       return false;
     }
   }
-  const float n = float(radios.size());
-  for (size_t i = 0; i < radios.size(); ++i) {
+  std::vector<NekoVrRadio> list = radios;
+  if (!restore && sync) {   // the pick leaves out board-23 radios already on this version: synced, they need board 24 too
+    for (const auto& now : FindNekoVrRadios())
+      if (now.hub == radios[0].hub && now.state == NekoVrRadio::State::Doorman && now.dongle.NekoRadio() && !now.dongle.NekoSync() &&
+          std::none_of(list.begin(), list.end(), [&](const NekoVrRadio& r) { return r.port == now.port; }))
+        list.push_back(now);
+    std::sort(list.begin(), list.end(), [](const NekoVrRadio& a, const NekoVrRadio& b) { return a.port < b.port; });
+  }
+  const float n = float(list.size());
+  for (size_t i = 0; i < list.size(); ++i) {
     // As it is now: the probe takes every radio it read out of its bootloader, into its app if it has one (a new serial).
     // Not found or busy: as the page saw it.
-    NekoVrRadio r = radios[i];
+    NekoVrRadio r = list[i];
     for (const auto& now : FindNekoVrRadios())
       if (now.hub == r.hub && now.port == r.port && now.state != NekoVrRadio::State::Busy) r = now;
     const std::string name = lh::i18n::Fmt(TR("Radio %d"), r.port);
@@ -980,7 +989,7 @@ bool FlashNekoVrRadios(Job& j, const std::vector<NekoVrRadio>& radios, bool rest
       if (!ok && busy && !restore) {   // stop: a build that boots but never answers mustn't go on every radio
         j.Log("Radio " + std::to_string(r.port) + ": flashed, firmware not confirmed (busy)");
         std::string text = lh::i18n::Fmt(TR("Radio %d is on Doorman but isn't answering: close SteamVR and the dongle manager"), r.port);
-        if (i + 1 < radios.size()) text += ". " + std::string(TR("Then press Flash all again to do the rest."));
+        if (i + 1 < list.size()) text += ". " + std::string(TR("Then press Flash all again to do the rest."));
         j.Fail(text);
         return false;
       }
@@ -988,7 +997,7 @@ bool FlashNekoVrRadios(Job& j, const std::vector<NekoVrRadio>& radios, bool rest
     }
     if (!ok) {
       std::string text = name + ": " + error;
-      if (i + 1 < radios.size()) text += ". " + std::string(TR("The radios after it weren't touched."));
+      if (i + 1 < list.size()) text += ". " + std::string(TR("The radios after it weren't touched."));
       j.Fail(text);
       return false;
     }

@@ -155,7 +155,8 @@ that lost its label gets it back. Index HMD radios keep their held version.
 (synced) or Index HMD, as NekoVR's order lists it. Names, hub PID, radio count and serials don't tell the two
 apart, and the 12-05 Restore all (1.0.5-fafb6c4) signed all 4 of the 4-radio board's radios at 1558748372, so its
 label is gone. Valve VR Radio signs them at 1619830293 again, so the next flash reads it.
-- The NekoVR page offers Flash again to a board-23 radio on a hub with a board-24 one. The updater (which can't read
+- The NekoVR page offers Flash again to a board-23 radio on a hub with a board-24 one. With none, a Flash the job decides
+synced (bootloader or the user's answer) also takes the hub's board-23 Doorman radios the page left out. The updater (which can't read
 the driver's radios' bootloaders) and the installer's dongle update take board 24 on the hub as synced too.
 The dongle manager's receiver title uses board 24's name if any radio runs it.
 - **Not checked on hardware:** that the bootloader takes 1619830293 over a stored 1558748372 while the app is
