@@ -263,7 +263,7 @@ typedef struct {
      counter au_ctr, the batch in flight's au_bctr (0: not yet tagged) */
   uint8_t au_id[8], au_nonce[8], au_have, au_on, au_dev_keyed, au_bad, au_key[16], au_pkey[16];
   uint32_t au_pend;                     /* an exchange's epoch (au_pkey its key), until the device shows it has it */
-  uint8_t au_kx, au_kx_due, au_n_due, au_n[OHAUTH_N_LEN + 8], au_n_len, au_dpub[32];
+  uint8_t au_kx, au_n_due, au_n[OHAUTH_N_LEN + 8], au_n_len;
   uint8_t au_proved;                    /* this session: a tagged 'k' went out (a keyed device stays only after one) */
   uint32_t au_ctr, au_bctr, au_kx_ms, au_pair_ms, au_ask_ms;
   int16_t au_w_end;                     /* the 'w' frame's end in down_buf while it isn't acked (0: none) */   /* raw -dBm; min/max reset on read (0x29) */
@@ -446,6 +446,7 @@ static uint8_t usb_in_radio = 2;
 #define EX_BUCKETS 50                         /* 50 us each, up to 2.5 ms */
 static uint16_t ex_hist[EX_BUCKETS]; static uint32_t ex_hn;
 #define SLOT_GUARD_US 120u
+#define SLOW_RADIO_US 1700u                                  /* the shortest cycle with a radio without batches */
 #define JOIN_TAIL_US 100u                                    /* a cycle without a join window: after its last slot */
 /* Test switches (cmd 0x3B), off at power-on: the join window in every cycle (as before 0x002E), slots left
    out of the cycle (their devices drop out and rejoin when let back in), and answers dropped as if lost. */
@@ -523,7 +524,6 @@ static void deliver(slot_t *s, const uint8_t *f, int gl)
   if (f[0] == 0xF0 && f[1] == 'N' && (gl == OHAUTH_N_LEN || gl == OHAUTH_N_LEN + 8)) {   /* link keys: handled in au_tick */
     memcpy(s->au_n, f, (size_t)gl); s->au_n_len = (uint8_t)gl; s->au_n_due = 1; return;
   }
-  if (f[0] == 0xF0 && f[1] == 'd' && gl == 34) { if (s->au_kx == 1) { memcpy(s->au_dpub, f + 2, 32); s->au_kx_due = 1; } return; }
   if (f[0] == 'D' && gl >= 5) { s->dev_drops = (uint16_t)(f[1] | f[2] << 8); s->dev_reply_drops = (uint16_t)(f[3] | f[4] << 8); }
   else {
     s->frames_up++; s->bytes_up += (uint32_t)gl;
@@ -732,12 +732,21 @@ static int hop_of(uint8_t ch) { for (int k = 0; k < DML_NHOP; k++) if (dml_hop_c
 
 /* ---------------- link keys (ohauth.h, ai/doorman/link-keys.md) ---------------- */
 #define AU_HOLD_MS  600u                /* after a join, downlink waits this long for the device's 'N' */
+/* Each entry's last exchange epoch until its device confirms it (RAM): it outlives the slot's session, so a device
+   that rejoined right after taking the key (saving it stalls the radio) still gets it confirmed. */
+static uint32_t au_pe[PAIR_LIST_MAX];
 #define AU_KX_MS    5000u               /* an exchange step not answered by then: over (a new one may start) */
 #define AU_KX_GAP_MS 3000u              /* exchanges with one device at least this far apart */
 #define AU_KX_GAP_KEYED_MS 30000u       /* ... once it has shown a key (it lost it, or someone says so for it) */
 /* How long ago a stamp was (stamps are ms_ticks | 1, 0 meaning none: one may be 1 ms "ahead", and reads -1). */
 static int32_t au_age(uint32_t t) { return (int32_t)(ms_ticks - t); }
-static int au_kx_frame(const uint8_t *f) { return f[0] >= 2 && f[1] == DML_AIR_UPD && (f[2] == 'e' || f[2] == 'w' || f[2] == 'n'); }
+/* Frames a keyed device takes only in a tagged POLL: the ones that change it for good (opening, writing and committing
+   a radio update, the bootloader) and 'k' (the tag is its point). Everything else goes untagged: no tag to check on
+   the device (SipHash on the nRF51 took long enough to miss the next POLL when it was alone on the dongle). */
+static int au_prot_frame(const uint8_t *f)
+{
+  return f[0] >= 2 && f[1] == DML_AIR_UPD && (f[2] == 'Y' || f[2] == 'Z' || f[2] == '[' || f[2] == 'U' || f[2] == 'k');
+}
 
 /* Builds slot i's POLL in b (b[0]: length). Its downlink is picked only when nothing is in flight: whole
    frames from down_buf, at most down_max bytes. Until the device acks them, every POLL resends the same bytes,
@@ -755,11 +764,13 @@ static int poll_build(slot_t *s, uint8_t *b, uint8_t i, uint8_t ch, int down_max
   const int hold = !s->au_have && ms_ticks - s->join_ms < AU_HOLD_MS;
   if (!s->down_sent && !hold)
     while (s->down_sent < s->down_len && s->down_sent + 1 + s->down_buf[s->down_sent] <= down_max &&
-           (s->au_on || !s->au_dev_keyed || au_kx_frame(s->down_buf + s->down_sent)))
+           (s->au_on || !s->au_dev_keyed || !au_prot_frame(s->down_buf + s->down_sent)))
       s->down_sent = (uint8_t)(s->down_sent + 1 + s->down_buf[s->down_sent]);
   if (s->down_sent) {
     p[2] |= DML_F_DOWN;
-    if (s->au_on) {                                         /* [13][DML_AUTH][ctr][tag] first */
+    int prot = 0;
+    for (int k = 0; k < s->down_sent; k += 1 + s->down_buf[k]) prot |= au_prot_frame(s->down_buf + k);
+    if (s->au_on && prot) {                                 /* [13][DML_AUTH][ctr][tag] first */
       if (!s->au_bctr) s->au_bctr = ++s->au_ctr;
       p[len] = OHAUTH_FRAME_LEN; p[len + 1] = DML_AUTH; memcpy(p + len + 2, &s->au_bctr, 4);
       ohauth_poll_tag(s->au_key, s->au_nonce, s->au_bctr, i, s->down_buf, s->down_sent, p + len + 6);
@@ -1099,7 +1110,7 @@ static void slot_reset(uint8_t i)
   s->held = 0;
   s->late_state = 0xFF; s->ver_asked = 0; s->late_ask_ms = 0;   /* told again: a radio that rebooted has them on */
   s->g_have = 0; s->g_miss = 0; s->g_per[1] = 0;           /* joined afresh from a beacon: no old hop state */
-  s->au_have = 0; s->au_on = 0; s->au_dev_keyed = 0; s->au_kx = 0; s->au_kx_due = 0; s->au_n_due = 0;   /* a new session */
+  s->au_have = 0; s->au_on = 0; s->au_dev_keyed = 0; s->au_kx = 0; s->au_n_due = 0;   /* a new session */
   s->au_ctr = 0; s->au_bctr = 0; s->au_w_end = 0; s->au_pend = 0; s->au_proved = 0;
   rebase_slots &= (uint16_t)~(1u << i);
   s->active = 1; s->last_resp_ms = ms_ticks;               /* poll it right away */
@@ -2481,16 +2492,7 @@ static int own_join(void)
   __enable_irq();
   return 0;
 }
-/* The dongle's exchange key and each device's link key, both from the secret (BLAKE2s keyed with it). */
-static uint8_t au_kx_sec[32], au_kx_pub[32], au_kx_ready;
-static void au_kx_keys(void)
-{
-  if (au_kx_ready) return;
-  ohauth_b2s_t c;
-  ohauth_b2s_init(&c, 32, plist.master, 32); ohauth_b2s_update(&c, (const uint8_t *)"ohkx", 4); ohauth_b2s_final(&c, au_kx_sec);
-  ohauth_x25519_pub(au_kx_pub, au_kx_sec);
-  au_kx_ready = 1;
-}
+/* Each device's link key, from the secret (BLAKE2s keyed with it). */
 static void au_dev_key(const uint8_t id[8], uint32_t epoch, uint8_t key[16])
 {
   ohauth_b2s_t c;
@@ -2521,14 +2523,22 @@ static uint8_t au_state(const slot_t *s)
   if (s->au_on && s->au_dev_keyed) return 3;
   return s->au_dev_keyed ? 5 : 1;
 }
-static void au_offer(slot_t *s)                            /* starts an exchange: the dongle's public key */
+/* Hands the device a new key (a new epoch's), plainly: pending until its tagged 'N' shows it has it. */
+static void au_offer(slot_t *s, int e)
 {
-  au_kx_keys();
-  uint8_t e[34] = { DML_AIR_UPD, 'e' }; memcpy(e + 2, au_kx_pub, 32);
+#ifdef AU_NO_KX
+  return;                                                  /* rescue build: no keys handed out */
+#endif
+  s->au_pend = au_next_epoch(); au_pe[e] = s->au_pend;
+  au_dev_key(s->au_id, s->au_pend, s->au_pkey);
+  uint8_t f[18] = { DML_AIR_UPD, 'w' }; memcpy(f + 2, s->au_pkey, 16);
+  s->au_on = 0;
   if (s->au_dev_keyed) au_purge(s, 0);
-  if (down_push(s, e, sizeof e)) { s->au_kx = 1; s->au_kx_ms = ms_ticks | 1u; }
+  if (down_push(s, f, sizeof f)) { s->au_w_end = s->down_len; s->au_kx = 2; s->au_kx_ms = ms_ticks | 1u; }
+  else s->au_pend = 0;
+  crypto_wipe(f, sizeof f);
 }
-/* From link_poll: each slot's 'N' and exchange steps (the slow parts: key derivation, X25519). An exchange gives a
+/* From link_poll: each slot's 'N' and key handouts (the slow part: key derivation). A handout gives a
    pending key; the device's key only changes here once its 'N' shows it has the new one, so an 'N' anyone sends for it
    ("no key") never cuts the real device off. */
 static void au_tick(void)
@@ -2543,23 +2553,6 @@ static void au_tick(void)
       s->au_kx = 0; s->au_pend = 0; s->au_on = 0;
       static const uint8_t n[2] = { DML_AIR_UPD, 'n' };     /* its 'N' says where it stands */
       down_push(s, n, 2);
-    }
-    if (s->au_kx_due) {                                     /* its exchange key came: a new epoch's key, wrapped */
-      s->au_kx_due = 0;
-      if (s->au_kx != 1) continue;
-      au_kx_keys();
-      uint8_t w[16];
-      if (!ohauth_wrap(au_kx_sec, s->au_dpub, au_kx_pub, s->au_dpub, s->au_id, w)) { s->au_kx = 0; continue; }
-      s->au_pend = au_next_epoch();
-      au_dev_key(s->au_id, s->au_pend, s->au_pkey);
-      uint8_t f[18] = { DML_AIR_UPD, 'w' };
-      for (int i = 0; i < 16; i++) f[2 + i] = (uint8_t)(s->au_pkey[i] ^ w[i]);
-      crypto_wipe(w, sizeof w);
-      s->au_on = 0;
-      if (s->au_dev_keyed) au_purge(s, 0);
-      if (down_push(s, f, sizeof f)) { s->au_w_end = s->down_len; s->au_kx = 2; s->au_kx_ms = ms_ticks | 1u; }
-      else { s->au_kx = 0; s->au_pend = 0; }
-      continue;
     }
     if (s->au_kx == 3) {                                    /* the key went over: a tagged 'n' asks for its 'N' */
       static const uint8_t n[2] = { DML_AIR_UPD, 'n' };
@@ -2576,9 +2569,17 @@ static void au_tick(void)
     s->au_dev_keyed = (flags & OHAUTH_F_KEYED) ? 1 : 0;
     uint8_t t[8], key[16];
     const int tagged = s->au_dev_keyed && s->au_n_len == OHAUTH_N_LEN + 8;
+    if (tagged && !s->au_pend && au_pe[e]) {                /* an exchange from an earlier session of it */
+      s->au_pend = au_pe[e]; au_dev_key(s->au_id, s->au_pend, s->au_pkey);
+    }
     if (tagged && s->au_pend) {                             /* the exchange's key: it's the device's now */
       ohauth_n_tag(s->au_pkey, s->au_nonce, flags, t);
       if (ohauth_eq8(t, f + 11)) {
+        au_pe[e] = 0;
+        if (!s->au_proved) {                                /* (a new session: it waits for a tag) */
+          static const uint8_t kf[2] = { DML_AIR_UPD, 'k' };
+          down_push(s, kf, 2);
+        }
         plist.e[e].key = (uint16_t)s->au_pend; plist.ep_hi[e] = (uint16_t)(s->au_pend >> 16); pairs_dirty = 1;
         memcpy(s->au_key, s->au_pkey, 16); s->au_pend = 0; s->au_proved = 1;   /* (its tagged 'n' showed it) */
         s->au_on = 1; s->au_bad = 0; s->au_kx = 0; s->au_pair_ms = 0;
@@ -2596,12 +2597,17 @@ static void au_tick(void)
           if (down_push(s, kf, 2)) s->au_proved = 1;
         }
         if (s->au_kx >= 2) { s->au_kx = 0; s->au_pend = 0; }
+        au_pe[e] = 0;                                       /* (it kept the key it had) */
         if (flags & OHAUTH_F_REJECTED) au_purge(s, 1);
         continue;
       }
     }
     s->au_on = 0;
-    if (s->au_dev_keyed) au_purge(s, 1);                    /* untagged it refuses everything: nothing to wait for */
+    if (s->au_dev_keyed) {                                  /* untagged it refuses an update: that can't wait */
+      int prot = 0;
+      for (int k = 0; k < s->down_len; k += 1 + s->down_buf[k]) prot |= au_prot_frame(s->down_buf + k);
+      if (prot) au_purge(s, 1);
+    }
     if (s->au_kx) continue;                                 /* an exchange under way */
     /* No key of ours: an exchange if it takes one (no key, or it just paired). Otherwise it has another dongle's key:
        it must pair again (au_bad, for the host). */
@@ -2614,7 +2620,7 @@ static void au_tick(void)
       if (!s->au_ask_ms || au_age(s->au_ask_ms) >= 1000) { down_push(s, n, 2); s->au_ask_ms = ms_ticks | 1u; }
       continue;
     }
-    au_offer(s);
+    au_offer(s, e);
   }
 }
 void link_poll(void)
@@ -2721,6 +2727,10 @@ void link_poll(void)
      repeaters every cycle keeps it: their SREPs use it, and the cycle has to stay steady (sat_reserve). */
   int join = ms_ticks - last_join_ms >= 20;
   period_us = n * slot_us + (sat || join || test_join_always ? 700u : JOIN_TAIL_US);
+  /* A radio without batches (the Tracker 1.0's nRF51) can't turn around in a short cycle: alone on the dongle
+     (~0.8 ms) it heard only every other POLL. The cycle stays at least SLOW_RADIO_US while one is on. */
+  for (int k = 0; k < DML_SLOTS; k++)
+    if (sl[k].active && !sl[k].batch && period_us < SLOW_RADIO_US) { period_us = SLOW_RADIO_US; break; }
   if (sync) period_us = sy_period();                        /* fixed: the window every cycle */
   /* no device connected: safe to save */
   if (!plan) sat_save();

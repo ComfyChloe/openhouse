@@ -2038,11 +2038,18 @@ static void test_link_keys(void)
   ohauth_poll_tag(key, nonce, ctr, 0, b + fs, (uint32_t)(b[0] + 1 - fs), tag);
   CHECK(b[1 + DML_POLL_HDR + 1] == DML_AUTH && ctr == 1 && !memcmp(tag, b + 1 + DML_POLL_HDR + 6, 8), "link keys: the POLL carries a valid tag");
   au_ack(s, 0);
+  /* it took the key and rejoined before its 'N' (saving the key stalls its radio): the slot starts over, the exchange
+     is still confirmed by its 'N' in the new session, and a 'k' tells it so */
+  slot_reset(0); s->active = 1; s->down_len = s->down_sent = 0;
+  CHECK(!s->au_pend && au_pe[slot_ent[0]] == 1, "link keys: rejoined mid-exchange: the entry keeps epoch 1 pending");
   au_n(s, nonce, OHAUTH_F_KEYED, key);
+  CHECK(s->au_on && !s->au_pend && ent_epoch(slot_ent[0]) == 1 && !au_pe[slot_ent[0]] && au_find(s, 'k'),
+        "link keys: ... its 'N' in the new session confirms it, and a 'k' goes out");
+  s->down_len = s->down_sent = 0;
   CHECK(s->au_on && !s->au_kx && !s->au_pend && ent_epoch(slot_ent[0]) == 1, "link keys: keyed 'N' -> epoch 1 kept");
   CHECK(au_state(s) == 3, "link keys: the host sees 'ok' (%u)", au_state(s));
   down_push(s, feat, 3); poll_build(s, b, 0, cur_ch, 255); memcpy(&ctr, b + 1 + DML_POLL_HDR + 2, 4);
-  CHECK(ctr == 2, "link keys: the next batch counts on (%u)", (unsigned)ctr);
+  CHECK(ctr == 1, "link keys: the next batch counts on, from the new session (%u)", (unsigned)ctr);
   au_ack(s, 0);
 
   /* an impostor's keyed 'N' with a bad tag, not taking an exchange: nothing changes but tagging stops for now */

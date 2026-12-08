@@ -31,6 +31,13 @@ changes once the device proves it has the new one, so a fake "no key" changes no
 secret (pairing page). A dongle downgraded to firmware without link keys and back loses it: its devices then pair
 again.
 
+## Confirmation
+A device's new key is locked (no more exchanges, outside pairing) only once its dongle confirms it: the dongle saves
+the key when the device's tagged `N` checks out and then sends a tagged `k`; the device marks its flash copies
+confirmed (one word to 0, no erase). Until then it still takes an exchange, so a dongle that lost the exchange (the
+device rejoined while saving the key, which stalls its radio) just runs another. The dongle also keeps each entry's
+pending epoch across sessions (RAM), so a rejoin right after the exchange still confirms it.
+
 ## Exchange (X25519, ~0.3 s on the nRF51, on its own stack above the firmware's RAM)
 A device takes one while it has no key or for 60 s after it paired. The dongle offers one to any device that says it
 has no key (at most every 30 s once it had one; every exchange uses an epoch never used before, reserved 16 at a

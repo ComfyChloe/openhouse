@@ -10,6 +10,8 @@ CFLAGS = -mcpu=cortex-m4 -mthumb -mfloat-abi=hard -mfpu=fpv4-sp-d16 -Os -flto -g
   -Wall -Wextra -Wno-unused-parameter -std=gnu11 -DCFG_TUSB_MCU=OPT_MCU_NRF5X \
   -Isrc -I../common -I$(TUSB)/src -I$(NRFX) -I$(NRFX)/mdk -I$(NRFX)/hal -I$(NRFX)/drivers/include -I$(NRFX)/drivers/src -I$(NRFX)/templates \
   -I../third_party/CMSIS_5/CMSIS/Core/Include -I../third_party/monocypher -Ibuild -D__STACK_SIZE=4096 -D__HEAP_SIZE=0
+# AU_NO_KX=1: a rescue build that never starts a link-key exchange (devices without a key update as before keys)
+CFLAGS += $(if $(AU_NO_KX),-DAU_NO_KX)
 # The signature check (../common/ohsign.c) only links in when build/ohsign_key.h has a key; a test build drops it.
 sources = src/main.c src/link.c src/usb_descriptors.c $(NRFX)/mdk/system_$(1).c ../common/ohsign.c \
   ../third_party/monocypher/monocypher.c ../third_party/monocypher/monocypher-ed25519.c \
@@ -30,6 +32,11 @@ build/boards.mk: $(BOARD_FILES) ../tools/boards.py
 	@mkdir -p build
 	python3 ../tools/boards.py mk $@
 -include build/boards.mk
+# DONGLES="holyiot idx": only those boards (quicker test builds; scripts/stage-firmwares.py passes OPENHOUSE_DONGLES).
+ifneq ($(strip $(DONGLES)),)
+VARIANTS := $(filter $(DONGLES),$(VARIANTS))
+VALVE_RADIOS := $(filter $(DONGLES),$(VALVE_RADIOS))
+endif
 # The signing key (scripts/ohsign.py): checked on every make, rewritten only when it changed. Without one it's a
 # test build and says so.
 build/ohsign_key.h: FORCE
