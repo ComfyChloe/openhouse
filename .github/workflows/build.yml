@@ -20,7 +20,7 @@ env:
   RELEASE_FLAG: ${{ (github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner) && '--release' || '' }}
   # OpenVR's public headers (MIT), fetched at build time, never stored in the repo.
   OPENVR_TAG: v2.15.6
-  LIGHTHOUSE_TAG: 2.1.0
+  LIGHTHOUSE_TAG: 2.2.0
   LIGHTHOUSE_HEADER_SHA256: 4ba763d111f90af32fa0203aa2a0ffbcc9f530155d0b9d8709ab60a0b011c023
   VCPKG_MAX_CONCURRENCY: 4
   # vcpkg's built packages (Ceres takes most of a cold build), reused between runs: see
