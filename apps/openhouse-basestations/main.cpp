@@ -6,10 +6,12 @@
 // helper, never vrserver or monado-service; the driver starts it again.
 //
 // driver -> helper
-//   {"cmd":"config","manage":B,"bases":[{"serial":"LHB-...","lh2":B}],"autoOn":B}
+//   {"cmd":"config","manage":B,"bases":[{"serial":"LHB-...","lh2":B,"autoOn":B}],"autoOn":B,"autoPower":B,
+//    "noAutoOn":["LHB-..."]}
 //       manage off: only the adapter is watched (the overlay offers the toggle when there is one).
 //       autoOn: once the first scan is done, the room's stations are turned on (all found ones when the
-//       room has none yet).
+//       room has none yet), but those in noAutoOn ("Turn on automatically" unchecked). The ones not turned on
+//       are looked for again for a minute (auto_on_chase.hpp); autoPower or manage off stops that.
 //   {"cmd":"power","serial":S,"state":"on"|"off"|"standby"}     (S: a room serial, or a station's BLE id)
 //   {"cmd":"channel","serial":S,"channel":N}                     (2.0 only)
 //   {"cmd":"scan"}
@@ -18,7 +20,8 @@
 // helper -> driver
 //   {"type":"status","library":B,"adapter":B,"adapterInfo":S,"error":S,"scanning":B,"scanned":B,
 //    "stations":[{"name","id","version":1|2,"serial":linked room serial or "","busy":B,
-//                 "action":S,"ok":B,"error":S}]}
+//                 "action":S,"ok":B,"error":S}],
+//    "chase":{"active":B,"pending":[room serial, or a station's id]}}
 //   {"type":"log","level":"info"|"warn"|"error","text":S}
 // Without a stdin (EOF, the driver gone without "exit"): it exits as it is.
 // Once "exit" came or stdin closed, it ends within kExitDeadline whatever it's doing (a Bluetooth call that
@@ -46,6 +49,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include "auto_on_chase.hpp"
 #include "platform/platform.hpp"
 
 #ifdef _WIN32
@@ -457,6 +461,7 @@ struct RoomBase {
   std::string serial;
   bool lh2 = false;
   std::string bluetooth;   // the Bluetooth name it was linked to before (the room map keeps it), "" none
+  bool autoOn = true;      // "Turn on automatically"
 };
 
 struct Station {
@@ -493,9 +498,17 @@ class Manager {
     if (const auto b = j.find("bases"); b != j.end() && b->is_array())
       for (const auto& x : *b)
         if (x.is_object() && x.value("serial", std::string()).rfind("LHB-", 0) == 0)
-          bases_.push_back({x.value("serial", std::string()), x.value("lh2", false), x.value("bluetooth", std::string())});
+          bases_.push_back({x.value("serial", std::string()), x.value("lh2", false), x.value("bluetooth", std::string()),
+                            x.value("autoOn", true)});
+    autoPower_ = j.value("autoPower", true);
+    noAutoOn_.clear();
+    if (const auto n = j.find("noAutoOn"); n != j.end() && n->is_array())
+      for (const auto& x : *n)
+        if (x.is_string()) noAutoOn_.insert(x.get<std::string>());
     if (j.value("autoOn", false)) autoOn_ = true;
+    if (!manage_ || !autoPower_) autoOn_ = false;
     for (auto& s : stations_) s.serial = LinkOf(s, bases_);
+    chase_.Config(manage_, autoPower_, Unchecked());
     if (manage_ && !scanned_) scanDue_ = Clock::now();
 #ifndef _WIN32
     KeepLinks();
@@ -557,12 +570,36 @@ class Manager {
         (bases_.empty() || std::any_of(stations_.begin(), stations_.end(), [](const Station& s) { return !s.serial.empty(); }))) {
       autoOn_ = false;
       waking_ = true;   // the whole turn-on at start (one notification, however fast each command is)
-      std::vector<std::string> ids;
-      for (auto& s : stations_)
-        if (!s.serial.empty() || (bases_.empty() && s.version)) ids.push_back(s.id);
-      PowerAll(ids, "on");
+      std::vector<std::pair<std::string, bool>> room;
+      for (const auto& b : bases_) room.push_back({b.serial, b.autoOn});
+      std::vector<openhouse::basestations::FoundStation> found;
+      for (const auto& s : stations_) found.push_back({s.id, UncheckedOf(s), s.version});
+      chase_.Begin(openhouse::basestations::AutoOnTargets(room, found, noAutoOn_));
+      PreviewCommands();   // what came in while scanning goes first: nothing is sent to what it cancels
+      SendAutoOn(false);
       waking_ = false;
+      if (chase_.StartChase(Clock::now()))
+        Log("info", std::to_string(chase_.Pending().size()) + " base station(s) not turned on yet (" + Joined(chase_.Pending()) +
+                        "), looking for them for a minute");
       dirty_ = true;
+    }
+    // The ones the turn-on missed (not heard, or the command failed): a 5 s scan, 5 s rest, for a minute.
+    if (chase_.Active()) {
+      if (chase_.Expired(now)) {
+        Log("info", "gave up looking for base station(s) " + Joined(chase_.Pending()) + " after a minute; not turned on");
+        chase_.Finish();
+        dirty_ = true;
+      } else if (manage_ && adapter_ && chase_.ScanDue(now)) {
+        const auto due = scanDue_;
+        Scan(now, true);
+        scanDue_ = due;   // the regular scans keep their own time
+        chase_.Scanned(Clock::now());
+        PreviewCommands();
+        const bool was = chase_.Active();
+        SendAutoOn(true);
+        if (was && chase_.Done()) Log("info", "the base stations looked for again are all turned on");
+        dirty_ = true;
+      }
     }
     json cmd;
     {
@@ -588,6 +625,7 @@ class Manager {
       PowerMany(batch);
     } else if (c == "channel") Act(cmd);
     else if (c == "exit") {
+      chase_.CancelAll();
       // The driver stops reading now (it's unloading): our stdout closed first, the stations after.
       CloseOutput();
       const std::string state = cmd.value("state", std::string());
@@ -651,7 +689,8 @@ class Manager {
                     {"action", s.action}, {"ok", s.ok}, {"error", s.error}});
     }
     Emit({{"type", "status"}, {"library", true}, {"adapter", adapter_ != 0}, {"adapterInfo", adapterInfo_}, {"error", error_},
-          {"scanning", scanning_}, {"scanned", scanned_}, {"waking", waking_}, {"stations", st}});
+          {"scanning", scanning_}, {"scanned", scanned_}, {"waking", waking_}, {"stations", st},
+          {"chase", {{"active", chase_.Active()}, {"pending", chase_.Pending()}}}});
   }
 
   // --once (testing)
@@ -711,7 +750,8 @@ class Manager {
     dirty_ = true;
   }
 
-  void Scan(Clock::time_point now) {
+  // quiet: the chase's scans (auto_on_chase.hpp), which don't log what they found.
+  void Scan(Clock::time_point now, bool quiet = false) {
     scanning_ = true;
     Status();
     Handle found[128]{};
@@ -772,7 +812,7 @@ class Manager {
     const size_t before = stations_.size();
     stations_ = std::move(next);
     std::sort(stations_.begin(), stations_.end(), [](const Station& a, const Station& b) { return a.name < b.name; });
-    if (!scanned_ || stations_.size() != before) {
+    if (!quiet && (!scanned_ || stations_.size() != before)) {
       int linked = 0;
       for (const auto& s : stations_) linked += !s.serial.empty();
       Log("info", "found " + std::to_string(stations_.size()) + " base station(s) over Bluetooth, " + std::to_string(linked) +
@@ -819,25 +859,43 @@ class Manager {
     PowerJobs(jobs);
   }
   void PowerMany(const std::vector<json>& cmds) {
+    // Turned off / to standby by hand: no longer turned on by the chase. Stations not heard yet: one scan for
+    // all of them.
+    bool missing = false;
+    for (const auto& cmd : cmds) {
+      const std::string who = cmd.value("serial", std::string());
+      CancelFor(who, cmd.value("state", std::string("on")));
+      missing |= adapter_ && !Find(who);
+    }
+    if (missing) Scan(Clock::now());
     std::vector<std::pair<std::string, std::string>> jobs;
     for (const auto& cmd : cmds) {
       const std::string who = cmd.value("serial", std::string());
       if (!adapter_) { Log("warn", who + ": no Bluetooth adapter"); continue; }
       Station* s = Find(who);
-      if (!s) { Scan(Clock::now()); s = Find(who); }
       if (!s) { Log("warn", who + ": not found over Bluetooth"); continue; }
       jobs.push_back({s->id, cmd.value("state", std::string("on"))});
     }
     PowerJobs(jobs);
+    // Turned on by hand: no longer looked for.
+    for (const auto& [id, state] : jobs)
+      if (const Station* s = Find(id); s && state == "on" && s->ok) {
+        chase_.Sent(s->id, true);
+        if (!s->serial.empty()) chase_.Sent(s->serial, true);
+      }
+    dirty_ = true;
   }
-  void PowerJobs(const std::vector<std::pair<std::string, std::string>>& jobs) {
+  // retry: a station that fails gets one rescan (not the turn-on's: the chase looks for those). log: each
+  // command's result logged (not the chase's, which logs what it turned on).
+  void PowerJobs(const std::vector<std::pair<std::string, std::string>>& jobs, bool retry = true, bool log = true) {
     const auto run = [&](const std::vector<std::pair<std::string, std::string>>& list) {
       std::vector<std::thread> threads;
       for (const auto& [id, state] : list)
-        if (Station* s = Find(id)) threads.emplace_back([this, s, state] { SetPower(*s, state); });
+        if (Station* s = Find(id)) threads.emplace_back([this, s, state, log] { SetPower(*s, state, log); });
       for (auto& t : threads) t.join();
     };
     run(jobs);
+    if (!retry) return;
     std::vector<std::pair<std::string, std::string>> again;
     for (const auto& job : jobs)
       if (const Station* s = Find(job.first); s && !s->ok) again.push_back(job);
@@ -854,20 +912,20 @@ class Manager {
     s.error.clear();
     Status();
   }
-  void End(Station& s, int32_t r, const char* what) {
+  void End(Station& s, int32_t r, const char* what, bool log = true) {
     std::lock_guard l(state_);
     s.busy = false;
     s.ok = r == 0;
     s.error = s.ok ? std::string() : lib_.Error(what);
     const std::string who = s.serial.empty() ? s.name : s.serial;
-    if (s.ok) Log("info", who + ": " + s.action);
-    else Log("warn", who + ": " + s.action + " failed: " + s.error);
+    if (log && s.ok) Log("info", who + ": " + s.action);
+    else if (log) Log("warn", who + ": " + s.action + " failed: " + s.error);
     dirty_ = true;
   }
 
-  void SetPower(Station& s, const std::string& state) {
+  void SetPower(Station& s, const std::string& state, bool log = true) {
     const int32_t v = state == "on" ? 1 : state == "standby" ? 2 : 0;
-    if (s.version == 1 && v == 2) return SetPower(s, "off");   // 1.0: no standby
+    if (s.version == 1 && v == 2) return SetPower(s, "off", log);   // 1.0: no standby
     // 1.0 takes its full ID with the command: the linked room serial's 8 digits
     std::string bsid;
     if (s.version == 1) {
@@ -885,10 +943,10 @@ class Manager {
       } else {
         cmd = {uint8_t(v)};
       }
-      if (link->Write(s.version == 1 ? kV1Power : kV2Power, cmd)) { End(s, 0, ""); return; }
+      if (link->Write(s.version == 1 ? kV1Power : kV2Power, cmd)) { End(s, 0, "", log); return; }
     }
 #endif
-    End(s, lib_.setState(adapter_, s.handle, v, bsid.empty() ? nullptr : bsid.c_str(), 3, 1), "Power command failed");
+    End(s, lib_.setState(adapter_, s.handle, v, bsid.empty() ? nullptr : bsid.c_str(), 3, 1), "Power command failed", log);
   }
 
   void SetChannel(Station& s, int channel) {
@@ -901,13 +959,83 @@ class Manager {
     End(s, lib_.setChannel(adapter_, s.handle, uint32_t(channel), nullptr, 3, 1), "Channel change failed");
   }
 
+  // ---- the turn-on at start and its chase (auto_on_chase.hpp) ----
+  // A station's room serial in noAutoOn (linked: by its serial; with no room, matched as LinkOf does), "" none.
+  std::string UncheckedOf(const Station& s) const {
+    if (!s.serial.empty()) return noAutoOn_.count(s.serial) ? s.serial : std::string();
+    std::vector<RoomBase> unchecked;
+    for (const auto& serial : noAutoOn_) {
+      RoomBase b{serial, false, {}};
+      for (const auto& r : bases_) if (r.serial == serial) b = r;
+      unchecked.push_back(b);
+    }
+    return LinkOf(s, unchecked);
+  }
+  // What an unchecked station is known by in the chase: its room serial, and its id.
+  std::set<std::string> Unchecked() const {
+    std::set<std::string> out = noAutoOn_;
+    for (const auto& b : bases_) if (!b.autoOn) out.insert(b.serial);
+    for (const auto& s : stations_) if (!UncheckedOf(s).empty()) out.insert(s.id);
+    return out;
+  }
+  void CancelFor(const std::string& who, const std::string& state) {
+    chase_.PowerRequested(who, state);
+    if (const Station* s = Find(who)) {
+      chase_.PowerRequested(s->id, state);
+      if (!s->serial.empty()) chase_.PowerRequested(s->serial, state);
+    }
+  }
+  // Commands that came in while scanning, before anything is turned on: a config is taken now; a station
+  // turned off / to standby by hand, or an exit, cancels its turn-on (they still run after, in order).
+  void PreviewCommands() {
+    std::vector<json> configs;
+    {
+      std::lock_guard l(g_inMutex);
+      for (auto it = g_in.begin(); it != g_in.end();) {
+        const std::string c = it->value("cmd", std::string());
+        if (c == "config") { configs.push_back(std::move(*it)); it = g_in.erase(it); continue; }
+        if (c == "exit") chase_.CancelAll();
+        else if (c == "power") CancelFor(it->value("serial", std::string()), it->value("state", std::string("on")));
+        ++it;
+      }
+    }
+    for (const auto& j : configs) Config(j);
+  }
+  // On to the stations still to turn on that the last scan heard, together. No rescan of PowerJobs' own: what
+  // fails stays for the chase.
+  void SendAutoOn(bool chase) {
+    if (!manage_ || !adapter_) return;
+    std::set<std::string> heard;
+    for (const auto& s : stations_) {
+      heard.insert(s.id);
+      if (!s.serial.empty()) heard.insert(s.serial);
+    }
+    const std::vector<std::string> keys = chase_.ToSend(heard);
+    std::vector<std::pair<std::string, std::string>> jobs;
+    for (const auto& k : keys)
+      if (const Station* s = Find(k)) jobs.push_back({s->id, "on"});
+    PowerJobs(jobs, false, !chase);
+    for (const auto& k : keys)
+      if (const Station* s = Find(k)) {
+        chase_.Sent(k, s->ok);
+        if (chase && s->ok) Log("info", (s->serial.empty() ? s->name : s->serial) + ": turned on (looked for again)");
+      }
+  }
+  static std::string Joined(const std::set<std::string>& list) {
+    std::string out;
+    for (const auto& x : list) out += (out.empty() ? "" : ", ") + x;
+    return out;
+  }
+
   Lib& lib_;
   Handle adapter_ = 0;
   std::string adapterInfo_, error_;
   std::vector<RoomBase> bases_;
   std::vector<Station> stations_;
   bool manage_ = false, scanned_ = false, scanning_ = false, autoOn_ = false, dirty_ = true, waking_ = false;
-  bool autoOnRetrying_ = false;
+  bool autoOnRetrying_ = false, autoPower_ = true;
+  std::set<std::string> noAutoOn_;   // room serials with "Turn on automatically" unchecked
+  openhouse::basestations::AutoOnChase chase_;
   std::recursive_mutex state_;   // the stations' state, while their commands run on threads (PowerJobs)
   Clock::time_point autoOnSince_{};   // when auto-on first found none of the room
 #ifndef _WIN32
