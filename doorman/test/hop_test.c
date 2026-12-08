@@ -580,16 +580,17 @@ static void test_tuning(void)
   CHECK(cmd_tuning(0, 0, 0, 0x01, 0) == 2 && ch_cfg.flags == 0, "flags without write bit 0x80 rejected");
   CHECK(cmd_tuning(0, 0, 0, 0x84, 0) == 2 && ch_cfg.flags == 0, "unknown flag bit rejected");
 
-  /* tighter bad_pct catches a moderately noisy channel (7% vs 2%) that default 8% ignores */
+  /* the default (4) catches a moderately noisy channel (7% vs 2%); a looser bad_pct of 8 ignores it */
   uint8_t mod[DML_NHOP];
   for (int k = 0; k < DML_NHOP; k++) mod[k] = 2;
   mod[3] = 7;
   reset_all(1000);
+  CHECK(cmd_tuning(8, 0, 0, 0, out) == 0 && out[0] == 8, "set bad_pct=8");
   fixed_round(mod);
-  CHECK(mask == 0xFFFF, "default 8%% ignores 7%% vs 2%%: mask %04x", mask);
-  CHECK(cmd_tuning(4, 0, 0, 0, out) == 0 && out[0] == 4, "set bad_pct=4");
+  CHECK(mask == 0xFFFF, "bad_pct=8 ignores 7%% vs 2%%: mask %04x", mask);
+  CHECK(cmd_tuning(0xFF, 0, 0, 0, out) == 0 && out[0] == CH_BAD_PCT, "back to the default");
   fixed_round(mod);
-  CHECK(mask == (0xFFFF & ~(1u << 3)), "bad_pct=4 drops 7%% channel: mask %04x", mask);
+  CHECK(mask == (0xFFFF & ~(1u << 3)), "default %u%% drops the 7%% channel: mask %04x", CH_BAD_PCT, mask);
 
   /* over half the band hit by Wi-Fi (10 of 16 at 10%, 6 clean at 1%): median drops nothing,
      lower-quartile + min_on=5 narrows cleanly to the 6 clean channels (and raising min_on brings channels back) */
@@ -1671,6 +1672,7 @@ static void test_repeater_late_command(void)
   sats[0].quiet = SAT_ABSENT_N;                              /* pinned but off phase on cycle 2 */
   cycle = 1;
   ex_budget = 624;                                          /* 744 us adaptive slot with a 250-byte cap */
+  for (int k = 0; k < DML_SLOTS; k++) sl[k].batch = 1;     /* (batching radios: no Tracker 1.0 guard) */
   repeater_peer(2, 108);
   sy_peer[0].slot8 = 93; sy_peer[0].n = 1;
   sy_mode = SY_LEAD; sy_cnt = 1; sy_slot8 = 93; sy_n = 1; sy_r8 = 108;

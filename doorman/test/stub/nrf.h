@@ -69,6 +69,7 @@ extern NRF_NVMC_Type stub_nvmc;
 #define RADIO_PCNF0_LFLEN_Pos              0
 #define RADIO_PCNF0_PLEN_Pos               24
 #define RADIO_PCNF0_PLEN_8bit              0
+#define RADIO_PCNF0_PLEN_16bit             1
 #define RADIO_PCNF1_MAXLEN_Pos             0
 #define RADIO_PCNF1_BALEN_Pos              16
 #define RADIO_PCNF1_ENDIAN_Pos             24

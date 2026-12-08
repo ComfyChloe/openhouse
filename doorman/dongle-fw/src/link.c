@@ -445,6 +445,8 @@ static uint8_t usb_in_radio = 2;
 #define EX_BUCKETS 50                         /* 50 us each, up to 2.5 ms */
 static uint16_t ex_hist[EX_BUCKETS]; static uint32_t ex_hn;
 #define SLOT_GUARD_US 120u
+#define SLOW_RADIO_GUARD_US 100u
+static uint16_t slot_len[DML_SLOTS];                         /* this cycle's slot lengths (us), planned slots */                             /* more while a radio without batches is on (link_poll) */
 #define SLOW_RADIO_US 1700u                                  /* the shortest cycle with a radio without batches */
 #define JOIN_TAIL_US 100u                                    /* a cycle without a join window: after its last slot */
 /* Test switches (cmd 0x3B), off at power-on: the join window in every cycle (as before 0x002E), slots left
@@ -999,10 +1001,20 @@ static int hx_txrx(uint8_t ch, uint32_t base, uint8_t prefix, uint32_t target, i
 }
 /* poll_slot() for timing mode 3. Differences: at most HX_DOWN_MAX downlink bytes per POLL, and the slot's
    previous answer is decoded while the exchange is on the air instead of before it. */
+/* Index-family radios get POLLs with a 16-bit preamble: at the edge of range ~4 points less loss (64 -> 60 %),
+   the same up close. Either side receives both lengths, so an older radio or a repeater listening in is fine. */
+static void radio_pre(int p16)
+{
+  NRF_RADIO->PCNF0 = (8 << RADIO_PCNF0_LFLEN_Pos) |
+                     ((p16 ? RADIO_PCNF0_PLEN_16bit : RADIO_PCNF0_PLEN_8bit) << RADIO_PCNF0_PLEN_Pos);
+}
 static int poll_slot_hw(slot_t *s, uint8_t i, uint8_t ch, uint32_t target, int timed, uint32_t next_t)
 {
   const int hop = poll_build(s, hx_buf, i, ch, HX_DOWN_MAX);
+  const int p16 = pairs.radio[i] >> 24 == 0x6Au;
+  if (p16) radio_pre(1);
   int n = hx_txrx(ch, net_base, (uint8_t)(DML_SLOT_PREFIX + i), target, timed, next_t, 400, s);
+  if (p16) radio_pre(0);
   s->poll_t = ex_t_tx - HX_RAMP_US;
   while (decode_step(s)) {}                                 /* its previous answer first (usually done by now) */
   return poll_end(s, i, hx_buf, n, hop);
@@ -1401,10 +1413,10 @@ static void join_beacon(int timed)
   p[15] = (uint8_t)next_mask; p[16] = (uint8_t)(next_mask >> 8); p[17] = cycle; p[18] = (uint8_t)(period_us >= PERIOD_MAX_US ? 255 : period_us / 50);
   uint32_t since = 0, slot_start = 0;
   if (p[14] < DML_SLOTS) {                                  /* the assigned slot's place in this cycle */
-    int k = 0;
+    uint32_t at = 0;
     const uint32_t in = plan | 1u << p[14];               /* it's in the next cycle's plan */
-    for (int i = 0; i < p[14]; i++) k += (in >> i) & 1;
-    slot_start = t_c + (uint32_t)k * slot_us;
+    for (int i = 0; i < p[14]; i++) if ((in >> i) & 1) at += (plan >> i) & 1 ? slot_len[i] : slot_us;
+    slot_start = t_c + at;
     if (!timed) {
       since = us_now() - slot_start;
       if (since > UINT16_MAX) since = UINT16_MAX;
@@ -1554,7 +1566,7 @@ static void join_request(const uint8_t *r, int n)
  * a channel that stays clean for a while is forgiven). Dropping worst-first matters when most of the band
  * is busy (Wi-Fi): dropping in frequency order kept the worst ones once the minimum was reached. */
 #define CH_MIN_ON   8
-#define CH_BAD_PCT  8
+#define CH_BAD_PCT  4                   /* 8 kept a channel losing 9 % against 1 % typical on for 20 s */
 #define CH_EVERYWHERE_PCT 20
 /* Every bad channel goes while more than `keep` are on: CH_MIN_ON on all 16, HOME_KEEP in a home (a floor of 8 would
    hold every channel of an 8-channel home, Wi-Fi hit or not). Below that, a channel losing clearly more than the rest
@@ -2696,7 +2708,11 @@ void link_poll(void)
      not the worst case (450 us + 4 us per byte of a full answer, kept as the bound). Answers are
      rarely full, so the cycle is shorter and every device is polled more often. Off: cmd 0x2D 0. */
   const uint32_t worst = 450u + 4u * max_resp;
-  slot_us = adaptive && ex_budget ? (ex_budget + SLOT_GUARD_US < worst ? ex_budget + SLOT_GUARD_US : worst) : worst;
+  /* A Tracker 1.0's answer sometimes starts late (its nRF51's turnaround varies): with the plain guard ~1.8 % of
+     its answers ran past the slot and were lost, on every channel. 100 us more: ~1.2 %, at ~14 % fewer polls. */
+  uint32_t guard = SLOT_GUARD_US;
+  for (int k = 0; k < DML_SLOTS; k++) if (sl[k].active && !sl[k].batch) { guard += SLOW_RADIO_GUARD_US; break; }
+  slot_us = adaptive && ex_budget ? (ex_budget + guard < worst ? ex_budget + guard : worst) : worst;
   ru_tick();
   sat_on_b = (uint8_t)sat_on; ru_on_b = ru_on;
   const int sat = (sat_on && ru_on) || sat_r || rc_state == 1;   /* once per cycle: the mask command can run mid-cycle */
@@ -2720,13 +2736,32 @@ void link_poll(void)
     if (own > slot_us && worst > slot_us) max_resp = (uint8_t)(slot_us > 450u + 4u * 32u ? (slot_us - 450u) / 4u : 32u);
     sy_cnt = (uint8_t)((sy_cnt + 1u) % SYNC_EVERY);
   }
+  /* Each slot as long as its own device needs: only a Tracker 1.0's has the extra guard, so with one on, the
+     Index family's slots stay short. In step and with repeaters every slot is the same (the shared slot, the
+     NEEDs' timing); slot_us is the longest. */
+  {
+    const int each = !sync && !sat && adaptive && ex_budget;
+    uint32_t longest = 0;
+    for (int i = 0; i < DML_SLOTS; i++) {
+      if (!((plan >> i) & 1)) continue;
+      uint32_t len = slot_us;
+      if (each) {
+        len = ex_budget + SLOT_GUARD_US + (sl[i].batch ? 0u : SLOW_RADIO_GUARD_US);
+        if (len > worst) len = worst;
+      }
+      slot_len[i] = (uint16_t)len;
+      if (len > longest) longest = len;
+    }
+    if (each && longest) slot_us = longest;
+  }
   /* The join window (700 us) only in the cycles that send a JOIN beacon (every 20 ms): every cycle kept
      it, and at a 4.5 ms cycle three in four carried 700 us of nothing (15% of the cycle, longer between
      each device's polls). The others end JOIN_TAIL_US after their last slot. Radios take the period from
      each POLL and find their polls by address, so cycles of two lengths are no trouble to them. With
      repeaters every cycle keeps it: their SREPs use it, and the cycle has to stay steady (sat_reserve). */
   int join = ms_ticks - last_join_ms >= 20;
-  period_us = n * slot_us + (sat || join || test_join_always ? 700u : JOIN_TAIL_US);
+  period_us = (sat || join || test_join_always ? 700u : JOIN_TAIL_US);
+  for (int i = 0; i < DML_SLOTS; i++) if ((plan >> i) & 1) period_us += slot_len[i];
   /* A radio without batches (the Tracker 1.0's nRF51) can't turn around in a short cycle: alone on the dongle
      (~0.8 ms) it heard only every other POLL. The cycle stays at least SLOW_RADIO_US while one is on. */
   for (int k = 0; k < DML_SLOTS; k++)
@@ -2788,10 +2823,11 @@ void link_poll(void)
   if (hx_usb_cost > 40) hx_usb_cost -= (hx_usb_cost - 40 + 15) / 16;   /* decays back toward 40 us */
   hop_cycle_start();
   int k = 0;
-  uint32_t missed = 0;
+  uint32_t missed = 0, off = 0;
   for (uint8_t i = 0; i < DML_SLOTS; i++) {
     if (!((plan >> i) & 1)) continue;
-    const uint32_t target = t_c + (uint32_t)k * slot_us;
+    const uint32_t target = t_c + off, len = slot_len[i];
+    off += len;
     if (!hw) wait_until(target);
     k++;
     if (slot_skipping(&sl[i])) continue;                    /* its place, left empty */
@@ -2813,7 +2849,7 @@ void link_poll(void)
         if (!recover || (home & (1u << hop_of(predicted)))) ch = predicted;
       }
     }
-    if (!poll_one(i, ch, t0, 1, target + slot_us)) missed |= 1u << i;   /* (mode 3: t0 is target) */
+    if (!poll_one(i, ch, t0, 1, target + len)) missed |= 1u << i;   /* (mode 3: t0 is target) */
     if (hw) t0 = ex_t_tx - HX_RAMP_US;                      /* measured from its actual start */
     if ((rebase_slots & (1u << i)) && (!hw || NRF_RADIO->EVENTS_TXREADY))
       rebase_slots &= (uint16_t)~(1u << i);
@@ -2865,7 +2901,7 @@ void link_poll(void)
     }
   if (sync) { sy_window(join, sy_rx); return; }
   if (join) {
-    wait_until(t_c + (uint32_t)k * slot_us);
+    wait_until(t_c + off);
     last_join_ms = ms_ticks; join_beacon(0);
   }
 }

@@ -841,7 +841,11 @@ static uint32_t ans_ptr, isr_t;
 static uint8_t isr_heard;
 /* Link timing (air 'T'): how late ADDRESS was seen (the hardware captures its time through PPI
    channel 26 into TIMER0 CC[1]), answers lost to that, and the codec's cost. Running totals. */
-static struct { uint32_t addr_n, late100, late200, no_answer, enc_n, enc_us; uint16_t lat_max, enc_max; } lt;   /* drops: batch / plain path, last one's queue, open batch, frame */
+static struct { uint32_t addr_n, late100, late200, no_answer, enc_n, enc_us; uint16_t lat_max, enc_max;
+                 uint32_t ok_n, arm_late, deaf_sum; uint16_t deaf_max, deaf_pad; uint32_t topups; } lt;
+/* ok_n: exchanges done; deaf: from the poll's ADDRESS until listening again for the next one (the main loop sees
+   the answer went out, keeps the acks, builds the next answer, arms); arm_late: armed too close to the next poll
+   (under the ~150 us receiver ramp before it was due). */   /* drops: batch / plain path, last one's queue, open batch, frame */
 #ifdef DML_MULTI
 static void addr_check_now(void);
 static void addr_check(void)
@@ -1050,19 +1054,26 @@ static void batch_push(const uint8_t *f, uint8_t n)
   addr_check();
 }
 #endif
-#ifdef DML_IDX
+#ifndef DML_MULTI
 /* Latency counters (air 'I', cleared by each read): 500 us buckets, the last open-ended. gap: between IMU
-   samples from the main MCU; age: the newest IMU sample an answer carries, when the answer has gone out;
-   wait: from building that answer to it going out. */
-static uint32_t imu_last;
+   samples from the main MCU (Tracker 1.0: between data frames, its main MCU's IMU frames being most of them);
+   age: the newest sample an answer carries, when the answer has gone out (and its sum, for the mean); wait:
+   from building that answer to it going out. runs: POLLs missed in a row (1, 2, 3-5, 6+): runs mean it lost
+   the hopping, single ones interference. */
+static uint32_t imu_last, age_sum, age_n;
 static uint32_t pb_imu_t[3], pb_built_t[3];
-static uint16_t h_gap[8], h_age[8], h_wait[8];
+static uint16_t h_gap[8], h_age[8], h_wait[8], h_run[4];
 static void hist(uint16_t *h, uint32_t us) { uint32_t b = us / 500u; h[b > 7 ? 7 : b]++; }
 #endif
 static void uplink_push(const uint8_t *f, uint8_t n)
 {
+#ifndef DML_MULTI
 #ifdef DML_IDX
-  if (n == 18 && f[0] == 'p') { const uint32_t t = now_us(); if (imu_last) hist(h_gap, t - imu_last); imu_last = t; }
+  if (n == 18 && f[0] == 'p')
+#else
+  if (n && f[0] != 'D')
+#endif
+  { const uint32_t t = now_us(); if (imu_last) hist(h_gap, t - imu_last); imu_last = t; }
 #endif
   static uint8_t tagged[80];                               /* answers are up to 64 B, 65 tagged */
   if (n && f[0] == 'P' && n < sizeof tagged) {             /* answer to a tagged read: give it its tag */
@@ -1193,7 +1204,12 @@ static void radio_setup(void)
   NRF_PPI->CHENSET = 1u << 26;                               /* pre-set: RADIO ADDRESS -> TIMER0 CAPTURE[1] */
   NRF_RADIO->MODE = RADIO_MODE_MODE_Nrf_2Mbit;
   NRF_RADIO->TXPOWER = RADIO_TXPOWER_TXPOWER_Pos4dBm;
+#ifdef DML_IDX
+  /* 16-bit preamble: ~4 points less loss at the edge of range; receivers take both lengths (any dongle) */
+  NRF_RADIO->PCNF0 = (8 << RADIO_PCNF0_LFLEN_Pos) | (RADIO_PCNF0_PLEN_16bit << RADIO_PCNF0_PLEN_Pos);
+#else
   NRF_RADIO->PCNF0 = 8 << RADIO_PCNF0_LFLEN_Pos;
+#endif
   NRF_RADIO->PCNF1 = (DML_MAXLEN << RADIO_PCNF1_MAXLEN_Pos) | (4 << RADIO_PCNF1_BALEN_Pos) |
                      (RADIO_PCNF1_ENDIAN_Big << RADIO_PCNF1_ENDIAN_Pos);
   NRF_RADIO->CRCCNF = 2; NRF_RADIO->CRCINIT = 0xFFFF; NRF_RADIO->CRCPOLY = 0x11021;
@@ -1494,7 +1510,7 @@ static uint8_t build_new(void)                             /* fill a free buffer
 #endif
   }
   pb[b][0] = (uint8_t)len;
-#if defined(DML_IDX) && !defined(DML_MULTI)
+#ifndef DML_MULTI
   if (b < 3) { pb_imu_t[b] = imu_last; pb_built_t[b] = now_us(); }
 #endif
   p[0] = DML_RESP; p[1] = my_slot; p[2] = (uint8_t)((next_seq & DML_F_SEQ_MASK) | (uq_used() ? DML_F_MORE : 0));
@@ -1502,11 +1518,67 @@ static uint8_t build_new(void)                             /* fill a free buffer
   ob[on++] = b;
   return b;
 }
+#ifndef DML_MULTI
+/* Topping up: frames that come while the radio listens go into the armed answer if it has never been on the air,
+   up to the poll, without restarting the radio (late answers' restart cost polls). Safe without stopping it: the
+   radio reads the length when its TX starts, ~130 us or more after the poll's ADDRESS, and this checks ADDRESS
+   just before writing it. A buffer once on the air isn't touched (the dongle may hold it: a resend must match).
+   With batches, the open batch is closed into it once, TOPUP_LEAD_US before the poll is due (closing one for every
+   frame split them up). */
+#define TOPUP_LEAD_US 250u
+static uint8_t fresh_b = 0xFF;                             /* armed buffer never on the air yet */
+static uint8_t topup_off;
+static void top_up(void)
+{
+  const uint8_t b = fresh_b;
+  if (topup_off || b != armed || rstate != R_RX || heard || isr_heard || ans_ptr != (uint32_t)pb[b]) return;
+  uint8_t *p = pb[b] + 1;
+  int len = pb[b][0];
+#ifdef DML_IDX
+  if (batching) {
+    if (!bat_open || uq_used() || !have_cycle || poll_gap_min <= TOPUP_LEAD_US) return;
+    if ((int32_t)(now_us() - (t_last_poll + poll_gap_min - TOPUP_LEAD_US)) < 0) return;
+    if (len + 1 + 2 + (bt.w.pos + 7) / 8 + 1 > max_resp) { fresh_b = 0xFF; return; }   /* no room: once a cycle */
+    batch_close();
+    fresh_b = 0xFF;                                        /* (then appended below, once) */
+  }
+#endif
+  if (!uq_used()) return;
+  const int len0 = len;
+  uint16_t head = uq_head;
+  int frames = 0;
+  while ((uint16_t)((uq_tail - head) & (UQ_BYTES - 1))) {
+    const uint8_t n = uq[head];
+    if (len + 1 + n > max_resp) break;
+    p[len++] = n;
+    for (int i = 0; i < n; i++) p[len++] = uq[(head + 1 + i) & (UQ_BYTES - 1)];
+    head = (uint16_t)((head + 1 + n) & (UQ_BYTES - 1));
+    frames++;
+  }
+  if (len == len0) return;
+  addr_check();
+  if (isr_heard || NRF_RADIO->EVENTS_ADDRESS) return;      /* the poll came: leave it as it was */
+  p[2] = (uint8_t)((p[2] & ~DML_F_MORE) | ((uint16_t)((uq_tail - head) & (UQ_BYTES - 1)) ? DML_F_MORE : 0));
+  pb[b][0] = (uint8_t)len;
+  uq_head = head;
+#ifdef DML_IDX
+  if (batching) while (frames-- && bq_n) { bq_head = (uint8_t)((bq_head + 1) % BQ_N); bq_n--; }
+#endif
+  (void)frames;
+  pb_imu_t[b] = imu_last;
+  lt.topups++;
+}
+#endif
 static void arm_prepare(void)                              /* pick what the next auto-TX sends */
 {
   uint8_t b;
   if (send_i < on) b = ob[send_i];
-  else if (on < 2) { b = build_new(); send_i = (uint8_t)(on - 1); }
+  else if (on < 2) {
+    b = build_new(); send_i = (uint8_t)(on - 1);
+#ifndef DML_MULTI
+    fresh_b = b;
+#endif
+  }
   else { send_i = 0; b = ob[0]; }
   uint8_t *p = pb[b] + 1;
   p[2] = (uint8_t)((p[2] & (DML_F_SEQ_MASK | DML_F_MORE)) | (last_dseq ? DML_F_DSEQ : 0));
@@ -1534,8 +1606,11 @@ static void arm_after_exchange(void)
 }
 static void exchange_done(void)                            /* our RESP pb[armed] just went out */
 {
-#if defined(DML_IDX) && !defined(DML_MULTI)
-  if (armed < 3 && pb_imu_t[armed]) { const uint32_t t = now_us(); hist(h_age, t - pb_imu_t[armed]); hist(h_wait, t - pb_built_t[armed]); }
+#ifndef DML_MULTI
+  if (armed < 3 && pb_imu_t[armed]) {
+    const uint32_t t = now_us(), a = t - pb_imu_t[armed];
+    hist(h_age, a); hist(h_wait, t - pb_built_t[armed]); age_sum += a; age_n++;
+  }
 #endif
   if (poll_ok) {                                           /* drop everything the poll acknowledged */
     while (on && ((poll_ack - (pb[ob[0]][3] & DML_F_SEQ_MASK)) & 7) < 4) {
@@ -1597,24 +1672,27 @@ __attribute__((noipa)) static void air_update(const uint8_t *f, uint8_t n)   /* 
     air_reply(x, 4); return;
   }
 #endif
-#if defined(DML_IDX) && !defined(DML_MULTI)
-  case 'I': {                                              /* latency counters: gap[8] age[8] wait[8], u16 each */
-    uint8_t x[50] = { DML_AIR_UPD, 'I' };
-    memcpy(x + 2, h_gap, 16); memcpy(x + 18, h_age, 16); memcpy(x + 34, h_wait, 16);
-    memset(h_gap, 0, 16); memset(h_age, 0, 16); memset(h_wait, 0, 16);
-    air_reply(x, 50); return;
+#ifndef DML_MULTI
+  case 'I': {                                              /* gap[8] age[8] wait[8] runs[4] mean age us, u16 each */
+    uint8_t x[60] = { DML_AIR_UPD, 'I' };
+    memcpy(x + 2, h_gap, 16); memcpy(x + 18, h_age, 16); memcpy(x + 34, h_wait, 16); memcpy(x + 50, h_run, 8);
+    const uint32_t m = age_n ? age_sum / age_n : 0;
+    x[58] = (uint8_t)m; x[59] = (uint8_t)((m > 0xFFFF ? 0xFFFF : m) >> 8); if (m > 0xFFFF) x[58] = 0xFF;
+    memset(h_gap, 0, 16); memset(h_age, 0, 16); memset(h_wait, 0, 16); memset(h_run, 0, 8); age_sum = age_n = 0;
+    air_reply(x, 60); return;
   }
 #endif
 #ifndef DML_MULTI
   case 'A': {                                              /* late answers: [1 on / 0 off / other: just ask] -> on, lead us */
     if (n > 2 && f[2] <= 1) late_off = (uint8_t)!f[2];
+    if (n > 2 && (f[2] == 2 || f[2] == 3)) topup_off = (uint8_t)(f[2] == 3);   /* topping up on (2) / off (3) */
     uint8_t x[6] = { DML_AIR_UPD, 'A', (uint8_t)!late_off };
-    memcpy(x + 3, &late_lead, 2); x[5] = 0;
+    memcpy(x + 3, &late_lead, 2); x[5] = topup_off;
     air_reply(x, 6); return;
   }
 #endif
   case 'T': {                                              /* link timing (lt) */
-    uint8_t x[40] = { DML_AIR_UPD, 'T' };
+    uint8_t x[2 + sizeof lt] = { DML_AIR_UPD, 'T' };
     memcpy(x + 2, &lt, sizeof lt);
     air_reply(x, (uint8_t)(2 + sizeof lt)); return;
   }
@@ -1668,7 +1746,13 @@ __attribute__((noipa)) static void handle_poll(const uint8_t *p, int len)   /* n
     else poll_gap_min += 2;                                /* ~0.4 ms/s back up after a cycle got longer */
   }
 #endif
-  if (have_cycle) poll_missed += (uint8_t)(cyc - last_cycle - 1);
+  if (have_cycle) {
+    const uint8_t miss = (uint8_t)(cyc - last_cycle - 1);
+    poll_missed += miss;
+#ifndef DML_MULTI
+    if (miss) h_run[miss == 1 ? 0 : miss == 2 ? 1 : miss <= 5 ? 2 : 3]++;
+#endif
+  }
   last_cycle = cyc; have_cycle = 1;
   poll_rssi = (uint8_t)NRF_RADIO->RSSISAMPLE;
   poll_ack = p[2] & DML_F_SEQ_MASK;
@@ -1723,8 +1807,14 @@ static void radio_poll(void)
     t_addr = isr_t;
     heard = 1;
     got_addr = ans_ptr != 0;
+#ifndef DML_MULTI
+    fresh_b = 0xFF;
+#endif
   }
   if (!NRF_RADIO->EVENTS_DISABLED) {
+#ifndef DML_MULTI
+    if (joined && !late_armed) top_up();
+#endif
     uint32_t t = now_us();
 #ifdef DML_MULTI
     for (int k = 0; k < ninst; k++)
@@ -1834,7 +1924,13 @@ static void radio_poll(void)
     return;
   }
   /* R_TX finished */
-  if (joined) { exchange_done(); arm_after_exchange(); }
+  if (joined) {
+    exchange_done(); arm_after_exchange();
+    const uint32_t deaf = now_us() - t_addr;
+    lt.ok_n++; lt.deaf_sum += deaf;
+    if (deaf > lt.deaf_max) lt.deaf_max = (uint16_t)(deaf > 0xFFFF ? 0xFFFF : deaf);
+    if (deaf + 150u > period_us) lt.arm_late++;
+  }
   else arm_rx(answer_join);
 }
 
