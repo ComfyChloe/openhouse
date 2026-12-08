@@ -970,6 +970,9 @@ static std::string BasePowerText(const State& s, const json& bm, const std::stri
     *color = kInfo;
     return a == "turned on" ? TR("turning on...") : a == "turned off" ? TR("turning off...") : a == "put in standby" ? TR("going to standby...") : ActionText(a) + "...";
   }
+  // Turning it off / to standby failed: shown even with its light seen (it stayed on). A failed turn-on with
+  // light seen is on all the same.
+  if (!x.value("ok", true) && (a == "turned off" || a == "put in standby")) { *color = kBad; return TR("failed"); }
   if (BaseLit(s, serial)) { *color = kGood; return TR("on"); }
   if (BaseChased(bm, serial, x)) { *color = kInfo; return TR("looking for it..."); }
   if (x.empty()) return bm.value(NOTR("scanned"), false) ? TR("not found") : TR("looking for it...");
