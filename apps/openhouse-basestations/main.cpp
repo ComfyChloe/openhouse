@@ -21,6 +21,10 @@
 //                 "action":S,"ok":B,"error":S}]}
 //   {"type":"log","level":"info"|"warn"|"error","text":S}
 // Without a stdin (EOF, the driver gone without "exit"): it exits as it is.
+// Once "exit" came or stdin closed, it ends within kExitDeadline whatever it's doing (a Bluetooth call that
+// never returns included).
+// One helper at a time on the Bluetooth: one that starts while the last one (the previous SteamVR's, still
+// putting its stations to standby) runs waits for it, kPreviousWait at most, before touching the adapter.
 //
 //   openhouse-basestations --once on|off|standby SERIAL...   (testing): scan, set, exit
 #include <algorithm>
@@ -49,7 +53,9 @@
 #include <io.h>
 #else
 #include <dlfcn.h>
+#include <fcntl.h>
 #include <poll.h>
+#include <sys/file.h>
 #include <sys/socket.h>
 #include <unistd.h>
 #include <cerrno>
@@ -176,18 +182,77 @@ std::condition_variable g_inCv;
 std::deque<json> g_in;
 std::atomic<bool> g_eof{false};
 
+// The exit's longest normal run: a scan (5 s) if none was done yet, each station's command, the ones that
+// failed scanned again (5 s) and sent again. A command on Linux waits up to 30 s for its held link and then
+// takes the library 16-22 s (AttLink, below); on Windows it's a few seconds. "exit" also comes while another
+// command is still running, so the margin is wide.
+#ifdef _WIN32
+constexpr auto kExitDeadline = std::chrono::seconds(120);
+#else
+constexpr auto kExitDeadline = std::chrono::seconds(180);
+#endif
+// A helper still running from before is waited for this long at most: past its own deadline, with some to spare.
+constexpr auto kPreviousWait = kExitDeadline + std::chrono::seconds(15);
+
+// From "exit" or the end of stdin: a thread of its own ends the process at kExitDeadline, even with the main
+// one stuck in a Bluetooth call. (The stations normally go to standby / off well before.)
+std::once_flag g_exitWatch;
+void WatchExit() {
+  std::call_once(g_exitWatch, [] {
+    std::thread([] {
+      std::this_thread::sleep_for(kExitDeadline);
+      std::_Exit(3);
+    }).detach();
+  });
+}
+
 void ReadInput() {
   std::string line;
   while (std::getline(std::cin, line)) {
     json j = json::parse(line, nullptr, false);
     if (!j.is_object()) continue;
+    if (j.value("cmd", std::string()) == "exit") WatchExit();
     std::lock_guard l(g_inMutex);
     g_in.push_back(std::move(j));
     g_inCv.notify_all();
   }
+  WatchExit();
   g_eof = true;
   g_inCv.notify_all();
 }
+
+// Held by the helper using the Bluetooth, until it ends (the system lets go of it then, a crash included).
+class InstanceLock {
+ public:
+  // false: it couldn't be made (nothing is waited for then)
+  bool Open(std::string* error) {
+#ifdef _WIN32
+    mutex_ = CreateMutexW(nullptr, FALSE, L"Local\\openhouse-basestations");
+    if (!mutex_) { *error = "error " + std::to_string(GetLastError()); return false; }
+#else
+    const std::string path = lh::platform::DataDirectory() + "/openhouse-basestations.lock";
+    fd_ = open(path.c_str(), O_RDWR | O_CREAT | O_CLOEXEC, 0600);
+    if (fd_ < 0) { *error = path + ": " + std::strerror(errno); return false; }
+#endif
+    return true;
+  }
+  // Without waiting: true once it's ours.
+  bool TryTake() {
+#ifdef _WIN32
+    const DWORD r = WaitForSingleObject(mutex_, 0);
+    return r == WAIT_OBJECT_0 || r == WAIT_ABANDONED;
+#else
+    return flock(fd_, LOCK_EX | LOCK_NB) == 0;
+#endif
+  }
+
+ private:
+#ifdef _WIN32
+  HANDLE mutex_ = nullptr;
+#else
+  int fd_ = -1;
+#endif
+};
 
 std::string Upper(std::string s) {
   for (auto& c : s) c = char(std::toupper(static_cast<unsigned char>(c)));
@@ -438,9 +503,36 @@ class Manager {
     dirty_ = true;
   }
 
+  // Another helper still has the Bluetooth: nothing of ours touches it until that one is done (TryTake every
+  // 0.5 s) or kPreviousWait has passed.
+  void WaitForPrevious(InstanceLock* lock) {
+    lock_ = lock;
+    waiting_ = true;
+    waitSince_ = nextLockTry_ = Clock::now();
+    error_ = "Waiting for the previous base station helper to finish";
+    dirty_ = true;
+  }
+
   // One pass: the adapter, a scan when due, the waiting commands. Never throws out of here.
   bool Step() {
     const auto now = Clock::now();
+    if (waiting_) {
+      if (now >= nextLockTry_) {
+        nextLockTry_ = now + std::chrono::milliseconds(500);
+        if (lock_->TryTake()) waiting_ = false;
+        else if (now - waitSince_ >= kPreviousWait) {
+          waiting_ = false;
+          Log("warn", "the previous base station helper is still running after " +
+                          std::to_string(std::chrono::duration_cast<std::chrono::seconds>(kPreviousWait).count()) + " s; starting anyway");
+        }
+        if (!waiting_) {
+          error_.clear();
+          if (manage_ && !scanned_) scanDue_ = Clock::now();
+          dirty_ = true;
+        }
+      }
+      if (waiting_) return WaitingStep(now);
+    }
     if (!adapter_ || now >= adapterCheck_) CheckAdapter(now);
     if (manage_ && adapter_ && now >= scanDue_) Scan(now);
     if (manage_ && adapter_ && scanned_ && autoOn_) {
@@ -508,6 +600,39 @@ class Manager {
       }
       return false;
     }
+    return true;
+  }
+
+  // While waiting for the previous helper: a config is taken now (and off the queue, not taken again later; its
+  // autoOn stays for after the wait), an exit or the end of stdin ends it without touching the Bluetooth (the
+  // previous one is putting the stations away). Power, channel and scan wait their turn in the queue.
+  bool WaitingStep(Clock::time_point now) {
+    std::vector<json> configs;
+    bool exit = false;
+    {
+      std::unique_lock l(g_inMutex);
+      const auto take = [&] {
+        for (auto it = g_in.begin(); it != g_in.end();) {
+          const std::string c = it->value("cmd", std::string());
+          if (c == "exit") { exit = true; return; }
+          if (c == "config") { configs.push_back(std::move(*it)); it = g_in.erase(it); }
+          else ++it;
+        }
+      };
+      take();
+      if (configs.empty() && !exit && !g_eof && !dirty_ && now < nextStatus_) {
+        g_inCv.wait_for(l, std::chrono::milliseconds(500));
+        take();
+      }
+    }
+    for (const auto& j : configs) Config(j);
+    if (exit || g_eof) {
+      Log("info", std::string(exit ? "exit" : "the driver gone") +
+                      " while waiting for the previous base station helper; the Bluetooth is left to it");
+      CloseOutput();
+      return false;
+    }
+    if (dirty_ || Clock::now() >= nextStatus_) Status();
     return true;
   }
 
@@ -790,7 +915,7 @@ class Manager {
   // Held links to the room's stations (opened in the background), none for others or with management off.
   void KeepLinks() {
     std::set<std::string> want;
-    if (manage_)
+    if (manage_ && !waiting_)
       for (const auto& s : stations_)
         if (!s.serial.empty()) want.insert(s.id);
     for (auto it = links_.begin(); it != links_.end();) it = want.count(it->first) ? std::next(it) : links_.erase(it);
@@ -826,6 +951,9 @@ class Manager {
   }
 #endif
   Clock::time_point adapterCheck_{}, scanDue_{}, nextStatus_{};
+  InstanceLock* lock_ = nullptr;
+  bool waiting_ = false;   // for the previous helper (WaitForPrevious)
+  Clock::time_point waitSince_{}, nextLockTry_{};
 };
 
 }  // namespace
@@ -848,6 +976,11 @@ int main(int argc, char** argv) {
   }
   Manager m(lib);
   if (once) return m.Once(argv[2], std::vector<std::string>(argv + 3, argv + argc));
+  // The previous helper (if it's still running): waited for in Step, with stdin read and status sent meanwhile.
+  InstanceLock lock;
+  std::string lockError;
+  if (!lock.Open(&lockError)) Log("warn", "can't tell whether a previous base station helper is running (" + lockError + "); not waiting for one");
+  else if (!lock.TryTake()) m.WaitForPrevious(&lock);
   std::thread(ReadInput).detach();
   while (m.Step()) {}
   m.Status();
