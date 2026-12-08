@@ -21,7 +21,7 @@ msgstr ""
 
 #: apps/doorman-dongle-manager/ui.cpp:140
 #: apps/openhouse-overlay/ui.cpp:170
-#: apps/openhouse-overlay/ui.cpp:1093
+#: apps/openhouse-overlay/ui.cpp:1144
 msgid "Yes"
 msgstr ""
 
@@ -80,14 +80,14 @@ msgstr ""
 
 #: apps/doorman-dongle-manager/ui.cpp:619
 #: apps/doorman-dongle-manager/ui.cpp:2791
-#: apps/openhouse-overlay/ui.cpp:1338
+#: apps/openhouse-overlay/ui.cpp:1389
 msgid "Repeater"
 msgstr ""
 
 #: apps/doorman-dongle-manager/ui.cpp:620
 #: apps/doorman-dongle-manager/ui.cpp:4122
 #: apps/openhouse-overlay/ui.cpp:323
-#: apps/openhouse-overlay/ui.cpp:1703
+#: apps/openhouse-overlay/ui.cpp:1754
 msgid "About"
 msgstr ""
 
@@ -108,21 +108,21 @@ msgstr ""
 #: apps/doorman-dongle-manager/ui.cpp:815
 #: apps/doorman-dongle-manager/ui.cpp:1243
 #: apps/openhouse-overlay/ui.cpp:645
-#: apps/openhouse-overlay/ui.cpp:1340
+#: apps/openhouse-overlay/ui.cpp:1391
 msgid "Status"
 msgstr ""
 
 #: apps/doorman-dongle-manager/ui.cpp:816
 #: apps/doorman-dongle-manager/ui.cpp:1244
-#: apps/openhouse-overlay/ui.cpp:1341
-#: apps/openhouse-overlay/ui.cpp:1409
+#: apps/openhouse-overlay/ui.cpp:1392
+#: apps/openhouse-overlay/ui.cpp:1460
 msgid "Signal"
 msgstr ""
 
 #: apps/doorman-dongle-manager/ui.cpp:817
 #: apps/doorman-dongle-manager/ui.cpp:1245
 #: apps/doorman-dongle-manager/ui.cpp:1403
-#: apps/openhouse-overlay/ui.cpp:1410
+#: apps/openhouse-overlay/ui.cpp:1461
 msgid "Loss"
 msgstr ""
 
@@ -166,12 +166,6 @@ msgstr ""
 #: apps/doorman-dongle-manager/ui.cpp:1312
 #: apps/openhouse-installer/ui.cpp:1795
 msgid "Reading..."
-msgstr ""
-
-#: apps/doorman-dongle-manager/ui.cpp:1056
-#: apps/openhouse-overlay/ui.cpp:1025
-#: apps/openhouse-overlay/ui.cpp:1031
-msgid "On"
 msgstr ""
 
 #: apps/doorman-dongle-manager/ui.cpp:1061
@@ -232,13 +226,13 @@ msgstr ""
 #: apps/doorman-dongle-manager/ui.cpp:1439
 #: apps/openhouse-overlay/ui.cpp:241
 #: apps/openhouse-overlay/ui.cpp:341
-#: apps/openhouse-overlay/ui.cpp:1588
+#: apps/openhouse-overlay/ui.cpp:1639
 msgid "Not connected"
 msgstr ""
 
 #: apps/doorman-dongle-manager/ui.cpp:1937
 #: apps/doorman-dongle-manager/ui.cpp:1963
-#: apps/openhouse-overlay/ui.cpp:1048
+#: apps/openhouse-overlay/ui.cpp:1089
 msgid "Channel"
 msgstr ""
 
@@ -257,7 +251,7 @@ msgstr ""
 
 #: apps/doorman-dongle-manager/ui.cpp:3240
 #: apps/doorman-dongle-manager/ui.cpp:3376
-#: apps/openhouse-overlay/ui.cpp:1090
+#: apps/openhouse-overlay/ui.cpp:1141
 msgid "Placement"
 msgstr ""
 
@@ -269,7 +263,7 @@ msgstr ""
 
 #: apps/doorman-dongle-manager/ui.cpp:3709
 #: apps/openhouse-overlay/ui.cpp:256
-#: apps/openhouse-overlay/ui.cpp:1035
+#: apps/openhouse-overlay/ui.cpp:1070
 #, c-format
 msgid "%s failed: %s"
 msgstr ""
@@ -313,7 +307,7 @@ msgid "Up to date"
 msgstr ""
 
 #: apps/openhouse-installer/ui.cpp:1532
-#: apps/openhouse-overlay/ui.cpp:1722
+#: apps/openhouse-overlay/ui.cpp:1773
 msgid "Reinstall"
 msgstr ""
 
@@ -340,12 +334,12 @@ msgstr ""
 
 #: apps/openhouse-installer/ui.cpp:1864
 #: apps/openhouse-installer/ui.cpp:1876
-#: apps/openhouse-overlay/ui.cpp:1242
+#: apps/openhouse-overlay/ui.cpp:1293
 msgid "Wireless"
 msgstr ""
 
 #: apps/openhouse-installer/ui.cpp:2186
-#: apps/openhouse-overlay/ui.cpp:1153
+#: apps/openhouse-overlay/ui.cpp:1204
 msgid "Kuroshin"
 msgstr ""
 
@@ -388,13 +382,13 @@ msgstr ""
 msgid "Devices off"
 msgstr ""
 
-#: apps/openhouse-overlay/ui.cpp:945
-#: apps/openhouse-overlay/ui.cpp:945
+#: apps/openhouse-overlay/ui.cpp:993
+#: apps/openhouse-overlay/ui.cpp:993
 #: src/common/i18n.hpp:3
 msgid "Manage base stations"
 msgstr ""
 
-#: apps/openhouse-overlay/ui.cpp:1335
+#: apps/openhouse-overlay/ui.cpp:1386
 #: apps/openhouse-updater/ui.cpp:1034
 msgid "Repeaters"
 msgstr ""
