@@ -1,5 +1,4 @@
 /* ohauth.h's primitives on the host (auth_host_test.py runs it): reads lines "op hex..." and prints results. */
-#define OHAUTH_KX
 #include <stdio.h>
 #include <stdlib.h>
 #include "ohauth.h"
@@ -16,9 +15,6 @@ int main(void)
     uint8_t o[64];
     if (!strcmp(op, "sip")) { ohauth_sip_t s; ohauth_sip_init(&s, a); ohauth_sip_update(&s, b, (uint32_t)nb); ohauth_sip_final(&s, o); put(o, 8); }
     else if (!strcmp(op, "b2s")) { ohauth_b2s_t c; ohauth_b2s_init(&c, (uint8_t)outlen, na ? a : 0, (uint8_t)na); ohauth_b2s_update(&c, b, (uint32_t)nb); ohauth_b2s_final(&c, o); put(o, outlen); }
-    else if (!strcmp(op, "pub")) { ohauth_x25519_pub(o, a); put(o, 32); }
-    else if (!strcmp(op, "wrap")) { /* a = secret(32) their(32) e(32) d(32) id(8) */
-      int ok = ohauth_wrap(a, a + 32, a + 64, a + 96, a + 128, o); if (!ok) printf("refused\n"); else put(o, 16); }
   }
   return 0;
 }

@@ -1,25 +1,24 @@
 /* Dongle <-> device link keys (ai/doorman/link-keys.md).
 
-   A device radio and the dongle it's paired to share a 128-bit key. Once a device has one, it takes downlink
-   frames (feature reports, commands, its own updater) only in POLLs that carry a valid tag under that key: nobody
-   else can reach it, its main MCU, or its firmware over the air. Over USB nothing changes.
+   A device radio and the dongle it's paired to share a 128-bit key. Once a device has one, what changes it for
+   good over the air (a radio update, the bootloader) comes only in POLLs that carry a valid tag under that key;
+   everyday downlink (feature reports, commands) needs none, so the slow nRF51 radios never check a tag while
+   tracking. Over USB nothing changes.
 
-   The key: the dongle derives each device's key from a secret of its own (ohauth_dev_key: its id, an epoch that
-   goes up on every exchange), and hands it over in a key exchange (X25519, so someone only listening learns
-   nothing). A device takes an exchange while it has no key yet (the first time it joins with this firmware) or
-   just after it paired; the dongle offers one to a device that never confirmed a key, or that just paired.
+   The key: the dongle derives each device's key from a secret of its own (its id, an epoch that goes up on every
+   handout) and hands it over plainly ('w') when the device has none (the first time it joins with this firmware)
+   or just paired: someone recording the air at that moment could learn it. The device keeps it, and locks it once
+   the dongle's tagged 'k' shows the dongle kept it too.
 
-   POLL with downlink, keyed device: the first frame is [OHAUTH_FRAME_LEN][DML_AUTH][ctr u32][tag x8],
+   POLL with protected downlink, keyed device: the first frame is [OHAUTH_FRAME_LEN][DML_AUTH][ctr u32][tag x8],
    tag = SipHash-2-4(key, "ohD1" nonce ctr slot frames-after-it). ctr counts up within a session; nonce is the
    device's, new at every join (its 'N' frame), so nothing recorded replays.
 
-   Air updater frames (DML_AIR_UPD) of the exchange:
+   Air updater frames (DML_AIR_UPD):
      device -> dongle  'N' nonce[8] flags [tag8 = SipHash(key, "ohN1" nonce flags), keyed only]
      dongle -> device  'n'                    say 'N' again
-     dongle -> device  'e' pub[32]            an exchange: the dongle's X25519 public key
-     device -> dongle  'd' pub[32]            the device's (an ephemeral key)
-     dongle -> device  'w' wrapped[16]        the key, XOR ohauth_wrap(shared, e, d, device id)
-   then the dongle's first tagged POLL confirms it: the device keeps the key, says 'N' (keyed, with its tag). */
+     dongle -> device  'w' key[16]            a key (pending on both ends until the device's tagged 'N')
+     dongle -> device  'k'                    tagged, nothing else: the dongle kept the key (the device locks it) */
 #pragma once
 #include <stdint.h>
 #include <string.h>
@@ -29,11 +28,11 @@
 #define OHAUTH_N_LEN      11u             /* 'N' frame without its tag: F0 'N' nonce[8] flags */
 enum {
   OHAUTH_F_KEYED = 0x01,                  /* 'N' flags: has a key (and the tag follows) */
-  OHAUTH_F_KEYABLE = 0x02,                /* takes an exchange now (no key yet, or just paired) */
-  OHAUTH_F_READY = 0x04,                  /* its exchange key is ready ('e' answered at once) */
+  OHAUTH_F_KEYABLE = 0x02,                /* takes a key now (none yet, not locked yet, or just paired) */
+  OHAUTH_F_READY = 0x04,                  /* (always with KEYABLE now; an older radio's exchange key was ready) */
   OHAUTH_F_REJECTED = 0x08,               /* refused a downlink since its last 'N' (a bad or missing tag) */
 };
-#define OHAUTH_PAIR_WINDOW_MS 60000u      /* after pairing: an exchange is taken (device) / offered (dongle) */
+#define OHAUTH_PAIR_WINDOW_MS 60000u      /* after pairing: a new key is taken (device) / handed out (dongle) */
 
 /* ---- SipHash-2-4 (Aumasson, Bernstein), 64-bit output ---- */
 #define OHAUTH_ROTL(x, b) (uint64_t)(((x) << (b)) | ((x) >> (64 - (b))))
@@ -152,47 +151,17 @@ __attribute__((noinline, unused)) static void ohauth_b2s_update(ohauth_b2s_t *c,
     c->b[c->n++] = p[i];
   }
 }
-static void ohauth_b2s_init(ohauth_b2s_t *c, uint8_t outlen, const uint8_t *key, uint8_t keylen)
+__attribute__((unused)) static void ohauth_b2s_init(ohauth_b2s_t *c, uint8_t outlen, const uint8_t *key, uint8_t keylen)
 {
   for (int i = 0; i < 8; i++) c->h[i] = ohauth_b2s_iv[i];
   c->h[0] ^= 0x01010000u ^ ((uint32_t)keylen << 8) ^ outlen;
   c->t = 0; c->n = 0; c->out = outlen;
   if (keylen) { uint8_t blk[64] = { 0 }; memcpy(blk, key, keylen); ohauth_b2s_update(c, blk, 64); }
 }
-static void ohauth_b2s_final(ohauth_b2s_t *c, uint8_t *out)
+__attribute__((unused)) static void ohauth_b2s_final(ohauth_b2s_t *c, uint8_t *out)
 {
   c->t += c->n;
   while (c->n < 64) c->b[c->n++] = 0;
   ohauth_b2s_compress(c, 1);
   for (int i = 0; i < c->out; i++) out[i] = (uint8_t)(c->h[i >> 2] >> (8 * (i & 3)));
 }
-
-/* ---- key exchange (Monocypher: X25519) ---- */
-#ifdef OHAUTH_KX
-#include "monocypher.h"
-/* What the wrapped key is XORed with: both public keys and the device's id bound in. 0: an all-zero shared secret
-   (a small-order public key), refused. */
-__attribute__((noinline, unused)) static int ohauth_wrap(const uint8_t my_secret[32], const uint8_t their_pub[32], const uint8_t e_pub[32],
-                              const uint8_t d_pub[32], const uint8_t id[8], uint8_t out[16])
-{
-  uint8_t shared[32], z = 0;
-  crypto_x25519(shared, my_secret, their_pub);
-  for (int i = 0; i < 32; i++) z |= shared[i];
-  ohauth_b2s_t c;                                          /* BLAKE2s-128 keyed with the shared secret */
-  ohauth_b2s_init(&c, 16, shared, 32);
-  ohauth_b2s_update(&c, (const uint8_t *)"ohk1", 4);
-  ohauth_b2s_update(&c, e_pub, 32);
-  ohauth_b2s_update(&c, d_pub, 32);
-  ohauth_b2s_update(&c, id, 8);
-  ohauth_b2s_final(&c, out);
-  crypto_wipe(shared, sizeof shared); crypto_wipe(&c, sizeof c);
-  return z != 0;
-}
-/* The public half of an X25519 key: the ladder on the base point (crypto_x25519_public_key would add ~16 KB of
-   precomputed tables). */
-static inline void ohauth_x25519_pub(uint8_t pub[32], const uint8_t secret[32])
-{
-  static const uint8_t nine[32] = { 9 };
-  crypto_x25519(pub, secret, nine);
-}
-#endif

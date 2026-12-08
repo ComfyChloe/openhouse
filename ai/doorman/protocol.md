@@ -341,8 +341,9 @@ Downlink frames (`0x21` command):
     after an update instead of rebooting them; the user turns them back on;
   * host reboot 0x95.
 * `0xF0` frames: radio updater, handled by the radio itself (never reaches the main MCU).
-* A device with a link key takes downlink only in POLLs whose first frame is the tag `[13][0xF1][ctr][tag8]`
-  (`link-keys.md`); the exchange runs over `0xF0` `N`/`n`/`e`/`d`/`w`.
+* A device with a link key takes a radio update (`Y`/`Z`/`[`), the bootloader (`U`) and `k` only in POLLs whose
+  first frame is the tag `[13][0xF1][ctr][tag8]` (`link-keys.md`); everyday downlink goes untagged. Keys go over
+  `0xF0` `N`/`n`/`w`/`k`.
 
 The **sensor type** (the hardware ID's low byte, e.g. tracker 4, Index 9) decides how openhouse
 decodes OOTX. A stock-LPC device doesn't put it in its config, so the host reads feature 0x05
@@ -360,6 +361,10 @@ decodes OOTX. A stock-LPC device doesn't put it in its config, so the host reads
 * **Answers decoded off the critical path**: kept per slot and decoded one frame at a time while the
   radio receives the next answer (and in idle time); a slot's answer is always finished before it's
   polled again. Exchanges 912 -> ~620 us.
+* **Shortest cycle with a Tracker 1.0** (dongle 0x0046): a radio without batches (its JREQ has no `DML_JF_BATCH`:
+  the Tracker 1.0's nRF51) can't turn around in a short cycle. Alone on a dongle the cycle was ~0.8 ms (one slot +
+  `JOIN_TAIL_US`) and it heard only every other POLL (~60 % loss on every radio version); while one is on, the cycle
+  stays at least `SLOW_RADIO_US` (1.7 ms, ~590 POLLs/s, what it answered before).
 * **Adaptive slots**: each slot's share is the 90th percentile of the last 32 cycles' exchanges plus
   120 us, bounded by the old worst case (450 + 4 x max resp). Six devices: ~160 -> 164-168 polls/s.
 * **Load tests** (`doorman/tools/load.py`): dongle filler (0x2B) loads queues, USB and the host;

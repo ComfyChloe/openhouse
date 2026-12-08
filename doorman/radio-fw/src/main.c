@@ -15,7 +15,6 @@
 #include <string.h>
 #include "nrf.h"
 #include "doorman_link.h"
-#define OHAUTH_KX
 #include "ohauth.h"                                         /* link keys: ai/doorman/link-keys.md */
 static void addr_check(void);
 #ifdef DML_FAKE

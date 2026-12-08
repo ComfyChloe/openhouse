@@ -25,7 +25,6 @@
 #include "link.h"
 #include "dongle.h"
 #include "banks.h"
-#define OHAUTH_KX
 #include "ohauth.h"                 /* link keys: ai/doorman/link-keys.md */
 
 extern volatile uint32_t ms_ticks;
@@ -770,7 +769,9 @@ static int poll_build(slot_t *s, uint8_t *b, uint8_t i, uint8_t ch, int down_max
     p[2] |= DML_F_DOWN;
     int prot = 0;
     for (int k = 0; k < s->down_sent; k += 1 + s->down_buf[k]) prot |= au_prot_frame(s->down_buf + k);
-    if (s->au_on && prot) {                                 /* [13][DML_AUTH][ctr][tag] first */
+    /* tagged: what changes the device for good, and everything while a new key waits for the device's 'N' (a tag
+       under it is what makes the device take the key) */
+    if (s->au_on && (prot || s->au_kx >= 3)) {              /* [13][DML_AUTH][ctr][tag] first */
       if (!s->au_bctr) s->au_bctr = ++s->au_ctr;
       p[len] = OHAUTH_FRAME_LEN; p[len + 1] = DML_AUTH; memcpy(p + len + 2, &s->au_bctr, 4);
       ohauth_poll_tag(s->au_key, s->au_nonce, s->au_bctr, i, s->down_buf, s->down_sent, p + len + 6);
@@ -2536,7 +2537,6 @@ static void au_offer(slot_t *s, int e)
   if (s->au_dev_keyed) au_purge(s, 0);
   if (down_push(s, f, sizeof f)) { s->au_w_end = s->down_len; s->au_kx = 2; s->au_kx_ms = ms_ticks | 1u; }
   else s->au_pend = 0;
-  crypto_wipe(f, sizeof f);
 }
 /* From link_poll: each slot's 'N' and key handouts (the slow part: key derivation). A handout gives a
    pending key; the device's key only changes here once its 'N' shows it has the new one, so an 'N' anyone sends for it
