@@ -15,6 +15,8 @@
 #include <string.h>
 #include "nrf.h"
 #include "doorman_link.h"
+#define OHAUTH_KX
+#include "ohauth.h"                                         /* link keys: ai/doorman/link-keys.md */
 static void addr_check(void);
 #ifdef DML_FAKE
 #pragma GCC diagnostic ignored "-Wunused-function"         /* the test device has no main MCU: its SPI side goes unused */
@@ -31,7 +33,17 @@ static void addr_check(void);
 #endif
 
 #define STAGE_BASE   0x10000u
-#define STAGE_MAX    0xF800u           /* 0x10000-0x1F7FF (Index family: 0x1F800 = Valve's record page) */
+/* The link key (ohauth.h) is kept twice, in pages nothing else writes: the top of the app area (radio*.ld end below
+   it) and the top of staging (STAGE_MAX ends below it). Whatever a stock bootloader's install erases, one is left. */
+#ifdef DML_IDX
+#define STAGE_MAX    0xE000u           /* 0x10000-0x1DFFF; 0x1E000 the key; 0x1F000-0x1FFFF holds Valve's record page */
+#define KEY_PAGE_A   0xF000u
+#define KEY_PAGE_B   0x1E000u
+#else
+#define STAGE_MAX    0xF400u           /* 0x10000-0x1F3FF; 0x1F400 the key */
+#define KEY_PAGE_A   0xF800u
+#define KEY_PAGE_B   0x1F400u
+#endif
 #ifdef DML_IDX
 /* Valve nRF52 radio (Index controller, Vive Tracker 2018, Vive Pro controller, Tundra tracker), app at
  * 0x1000. Header in the Cortex-M4's reserved vector slots: +0x1C length, +0x20 marker, +0x24 version.
@@ -539,8 +551,9 @@ static void handle_lpc_frame(const uint8_t *f, uint32_t n)
     rq_head = rq_tail;
     stg_open = 1; stg_air = 0; stg_off = 0; reply2('Y', 0); return;
   case 'Z': reply2('Z', stage_write(f + 1, n - 1) ? 0 : 1); return;
-  case '[': reply2('[', (n == 17 && stage_commit(f + 1, MARK_INSTALL)) ? 0 : 1); return;
-  case '!': reply2('!', (n == 17 && stage_commit(f + 1, MARK_BOOT)) ? 0 : 1); return;
+  /* (never data staged over the air: that commits only through air_update's checks) */
+  case '[': reply2('[', (n == 17 && !stg_air && stage_commit(f + 1, MARK_INSTALL)) ? 0 : 1); return;
+  case '!': reply2('!', (n == 17 && !stg_air && stage_commit(f + 1, MARK_BOOT)) ? 0 : 1); return;
   case 0x20: {                                             /* HTC: reboot into the bootloader to install */
     if (stg_open) { reply2(0x20, 1); return; }
     if (*(volatile uint32_t *)(STAGE_BASE + HDR_LEN) != 0xFFFFFFFFu &&
@@ -637,6 +650,17 @@ static void spis_kick(void)
 #ifndef UQ_ANSWERS
 #define UQ_ANSWERS 4                   /* batches: queued up to this many answers' worth (batch_push) */
 #endif
+/* A device's link key and its session (ohauth.h): once per slot in a test device (DML_MULTI). */
+typedef struct {
+  uint8_t key[16], keyed;              /* the link key */
+  uint8_t pend[16], pend_ok;           /* from an exchange: kept once a tagged POLL shows the dongle has it too */
+  uint8_t nonce[8]; uint32_t last_ctr; /* this session's (new at every join), the last tagged POLL's counter */
+  uint8_t d[32], d_pub[32], d_ready;   /* the exchange key (made ahead: X25519 takes ~0.4 s on the nRF51) */
+  uint8_t e_pub[32], e_ok, wrapped[16], unwrap_due, commit_due, n_due, rejected;
+  uint32_t rej_us, pair_join_us; uint8_t pair_joined;
+  uint32_t key_base;                   /* the network base of the dongle the key is from: the only one it joins */
+  uint32_t join_us; uint8_t proven;    /* this session: when it joined; the dongle showed it has the key (a tag) */
+} auth_t;
 #ifdef DML_MULTI
 /* Test device answering for several slots (DML_MULTI): everything a device keeps for its link, once per slot.
    The code below reads it through D, the slot being served; the radio and the hop schedule are shared (they
@@ -659,6 +683,7 @@ typedef struct {
   dlg_t m_gen; uint8_t m_gen_bases, m_gen_density; uint32_t m_gen_t0;
   uint32_t lp_t; uint8_t lp_c, lp_have;     /* its last poll: when, which cycle (the hop rule) */
   uint16_t dg_uq_max, dg_open_max, dg_lim; uint32_t dg_builds, dg_early;   /* diagnostics (USB 0x08) */
+  auth_t m_au;
 } inst_t;
 static inst_t inst[DML_NINST];
 static inst_t *D = &inst[0];
@@ -735,6 +760,10 @@ static void multi_restart(void);
 #define gen_bases (D->m_gen_bases)
 #define gen_density (D->m_gen_density)
 #define gen_t0 (D->m_gen_t0)
+#define AU (&D->m_au)
+#else
+static auth_t au_one;
+#define AU (&au_one)
 #endif
 #ifndef DML_MULTI
 static uint8_t uq[UQ_BYTES];
@@ -1217,6 +1246,200 @@ static void arm_rx(int auto_tx)
 #endif
 }
 
+/* ---------------- link keys (ohauth.h, ai/doorman/link-keys.md) ---------------- */
+static void rng_bytes(uint8_t *out, uint32_t n)            /* the chip's RNG, bias corrected */
+{
+  NRF_RNG->CONFIG = 1; NRF_RNG->EVENTS_VALRDY = 0; NRF_RNG->TASKS_START = 1;
+  for (uint32_t i = 0; i < n; i++) { while (!NRF_RNG->EVENTS_VALRDY) {} NRF_RNG->EVENTS_VALRDY = 0; out[i] = (uint8_t)NRF_RNG->VALUE; }
+  NRF_RNG->TASKS_STOP = 1;
+}
+/* A session's nonce, made ahead in the main loop (the RNG takes ~1 ms; a join happens in the middle of an exchange). */
+static uint8_t nonce_pool[8], nonce_pool_ok;
+__attribute__((noipa)) static void auth_session(void)   /* noipa: auth_pentest.py calls these */
+{
+  if (!nonce_pool_ok) rng_bytes(nonce_pool, 8);
+  memcpy(AU->nonce, nonce_pool, 8); nonce_pool_ok = 0;
+  AU->last_ctr = 0; AU->n_due = 1; AU->rejected = 0;
+  AU->proven = 0; AU->join_us = now_us();
+}
+#define AUTH_PROVE_US 3000000u
+/* A JOIN from base: one it may join? With a key, only its own dongle's (unless pairing); without one, any. */
+__attribute__((noipa)) static int join_mine(uint32_t base)   /* noipa: auth_pentest.py calls it */
+{
+  return !AU->keyed || pair_mode || !AU->key_base || base == AU->key_base;
+}
+static int auth_keyable(void)
+{
+  return !AU->keyed || (AU->pair_joined && now_us() - AU->pair_join_us < OHAUTH_PAIR_WINDOW_MS * 1000u);
+}
+#ifndef DML_FAKE
+/* The key in flash: two copies (KEY_PAGE_A/B), the higher gen wins; magic is written last, so a copy with it is whole. */
+#define KEY_MAGIC 0x594B484Fu                              /* "OHKY" */
+typedef struct { uint32_t gen; uint8_t key[16]; uint32_t base, check, magic; } key_rec_t;
+static uint32_t key_check(const key_rec_t *k) { uint32_t w[4]; memcpy(w, k->key, 16); return 0x5AA5C33Cu ^ k->gen ^ w[0] ^ w[1] ^ w[2] ^ w[3] ^ k->base; }
+static int key_valid(uint32_t page) { const key_rec_t *k = (const key_rec_t *)page; return k->magic == KEY_MAGIC && k->check == key_check(k); }
+static void key_write(uint32_t page, const key_rec_t *k)   /* only ever the two key pages */
+{
+  if (page != KEY_PAGE_A && page != KEY_PAGE_B) return;
+  wdt_feed();
+  NRF_NVMC->CONFIG = 2; nvmc_wait();
+  NRF_NVMC->ERASEPAGE = page; nvmc_wait();
+  NRF_NVMC->CONFIG = 1; nvmc_wait();
+  const uint32_t *w = (const uint32_t *)k;
+  for (uint32_t i = 0; i < sizeof *k / 4; i++) { ((volatile uint32_t *)page)[i] = w[i]; nvmc_wait(); }   /* magic last */
+  NRF_NVMC->CONFIG = 0; nvmc_wait();
+}
+__attribute__((noipa)) static void key_load(void)          /* at boot: the newest copy, and both copies made whole */
+{
+  const int a = key_valid(KEY_PAGE_A), b = key_valid(KEY_PAGE_B);
+  if (!a && !b) return;
+  const key_rec_t *ka = (const key_rec_t *)KEY_PAGE_A, *kb = (const key_rec_t *)KEY_PAGE_B;
+  const key_rec_t *k = a && (!b || ka->gen >= kb->gen) ? ka : kb;
+  key_rec_t c = *k;
+  memcpy(AU->key, c.key, 16); AU->keyed = 1; AU->key_base = c.base;
+  if (!a || memcmp(ka, &c, sizeof c)) key_write(KEY_PAGE_A, &c);
+  if (!b || memcmp(kb, &c, sizeof c)) key_write(KEY_PAGE_B, &c);
+}
+static void key_store(void)
+{
+  const key_rec_t *ka = (const key_rec_t *)KEY_PAGE_A, *kb = (const key_rec_t *)KEY_PAGE_B;
+  uint32_t gen = 0;
+  if (key_valid(KEY_PAGE_A) && ka->gen > gen) gen = ka->gen;
+  if (key_valid(KEY_PAGE_B) && kb->gen > gen) gen = kb->gen;
+  key_rec_t c; c.gen = gen + 1; memcpy(c.key, AU->key, 16); c.base = AU->key_base; c.check = key_check(&c); c.magic = KEY_MAGIC;
+  key_write(KEY_PAGE_A, &c);
+  key_write(KEY_PAGE_B, &c);
+}
+#else
+static void key_store(void) {}                             /* a test device keeps its keys in RAM */
+#endif
+/* A downlink's tag (ohauth.h): 1 if the POLL's frames (from *start on) are to be taken. Unkeyed: anything (it's
+   paired, its first exchange is yet to come). Keyed: a valid tag under the key, or under the key an exchange just
+   gave (that confirms it), with a counter past the last; without a tag only 'n', and the exchange while it takes
+   one. */
+static int down_auth(const uint8_t *p, int len, int *start)
+{
+  const int h = DML_POLL_HDR;
+  if (len >= h + 1 + (int)OHAUTH_FRAME_LEN && p[h] == OHAUTH_FRAME_LEN && p[h + 1] == DML_AUTH) {
+    const int fs = h + 1 + OHAUTH_FRAME_LEN;
+    *start = fs;
+    uint32_t ctr; memcpy(&ctr, p + h + 2, 4);
+    uint8_t t[8];
+    if (ctr > AU->last_ctr) {
+      if (AU->keyed) {
+        ohauth_poll_tag(AU->key, AU->nonce, ctr, my_slot, p + fs, (uint32_t)(len - fs), t);
+        if (ohauth_eq8(t, p + h + 6)) { AU->last_ctr = ctr; AU->proven = 1; return 1; }
+      }
+      if (AU->pend_ok) {
+        ohauth_poll_tag(AU->pend, AU->nonce, ctr, my_slot, p + fs, (uint32_t)(len - fs), t);
+        if (ohauth_eq8(t, p + h + 6)) {                    /* the exchange's key works: it's ours now */
+          memcpy(AU->key, AU->pend, 16); AU->keyed = 1; AU->pend_ok = 0; AU->last_ctr = ctr;
+          AU->key_base = net_base; AU->proven = 1;         /* its dongle from now on */
+          AU->commit_due = 1;
+          return 1;
+        }
+      }
+    }
+    return !AU->keyed;
+  }
+  *start = h;
+  if (!AU->keyed) return 1;
+  const int kx = auth_keyable();                           /* untagged: each frame 'n', or 'e' / 'w' while keyable */
+  if (len <= h) return 0;                                  /* (none at all: it would still flip the downlink bit) */
+  for (int i = h; i < len; ) {
+    const uint8_t n = p[i];
+    if (n < 2 || i + 1 + n > len || p[i + 1] != DML_AIR_UPD) return 0;
+    const uint8_t op = p[i + 2];
+    if (!(op == 'n' || (kx && (op == 'e' || op == 'w')))) return 0;
+    i += 1 + n;
+  }
+  return 1;
+}
+static void auth_air(const uint8_t *f, uint8_t n)          /* the exchange's frames (air_update) */
+{
+  if (f[1] == 'n') AU->n_due = 1;
+  else if (f[1] == 'e' && n == 34 && auth_keyable() && AU->d_ready) {
+    memcpy(AU->e_pub, f + 2, 32); AU->e_ok = 1;
+    uint8_t r[34] = { DML_AIR_UPD, 'd' }; memcpy(r + 2, AU->d_pub, 32);
+    uplink_push(r, sizeof r);
+  } else if (f[1] == 'w' && n == 18 && AU->e_ok && auth_keyable()) {
+    memcpy(AU->wrapped, f + 2, 16); AU->e_ok = 0; AU->unwrap_due = 1;
+  }
+}
+/* X25519 needs ~2 KB of stack, more than is left under the RAM this firmware keeps to (the nRF51's ~1.2 KB). So it
+   runs on a stack of its own in RAM above that, which every one of these chips has (FICR says how much): without
+   it, no exchange (the device stays without a key). Nothing else runs meanwhile: no interrupts here. */
+typedef struct { uint8_t *out; const uint8_t *secret, *pub, *d_pub, *id; } kx_args_t;
+static int kx_pub_fn(void *p) { kx_args_t *k = p; ohauth_x25519_pub(k->out, k->secret); return 1; }
+static int kx_wrap_fn(void *p) { kx_args_t *k = p; return ohauth_wrap(k->secret, k->pub, k->pub, k->d_pub, k->id, k->out); }
+#ifdef DML_FAKE
+static int kx_ready(void) { return 1; }
+static int kx_run(int (*fn)(void *), kx_args_t *k) { return fn(k); }
+#else
+#ifdef DML_IDX
+#define ALT_STACK_TOP    0x20010000u                       /* 64 KB chips (nRF52832); the firmware keeps below 0x3240 */
+#define ALT_STACK_KB     64u
+static uint32_t ram_kb(void) { return NRF_FICR->INFO.RAM; }
+#else
+#define ALT_STACK_TOP    0x20004000u                       /* 16 KB chips (nRF51822); the firmware keeps below 0x1570 */
+#define ALT_STACK_KB     16u
+static uint32_t ram_kb(void) { return NRF_FICR->NUMRAMBLOCK * NRF_FICR->SIZERAMBLOCKS / 1024u; }
+#endif
+static int kx_ready(void) { return ram_kb() >= ALT_STACK_KB; }
+/* Calls fn(arg) with the stack pointer at top, then puts it back. */
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wunused-parameter"
+__attribute__((naked, noinline)) static int call_on_stack(void *arg, int (*fn)(void *), uint32_t top)
+{
+  __asm volatile("push {r4, lr}\n mov r4, sp\n mov sp, r2\n blx r1\n mov sp, r4\n pop {r4, pc}\n");
+}
+#pragma GCC diagnostic pop
+static int kx_run(int (*fn)(void *), kx_args_t *k)
+{
+#ifndef DML_IDX
+  NRF_POWER->RAMON |= POWER_RAMON_ONRAM0_Msk | POWER_RAMON_ONRAM1_Msk;
+#endif
+  wdt_feed();
+  const int r = call_on_stack(k, fn, ALT_STACK_TOP);
+  wdt_feed();
+  return r;
+}
+#endif
+/* The slow parts, from the main loop: the exchange key, unwrapping, keeping a confirmed key, 'N'. */
+__attribute__((noipa)) static void auth_tick(void)
+{
+  if (!nonce_pool_ok) { rng_bytes(nonce_pool, 8); nonce_pool_ok = 1; }
+  if (!AU->d_ready && auth_keyable() && kx_ready()) {
+    rng_bytes(AU->d, 32);
+    kx_args_t k = { AU->d_pub, AU->d, 0, 0, 0 };
+    kx_run(kx_pub_fn, &k);
+    AU->d_ready = 1;
+  }
+  if (AU->unwrap_due) {
+    AU->unwrap_due = 0;
+    uint8_t w[16];
+    kx_args_t k = { w, AU->d, AU->e_pub, AU->d_pub, jreq + 2 };
+    const int ok = kx_run(kx_wrap_fn, &k);
+    crypto_wipe(AU->d, 32); AU->d_ready = 0;               /* one exchange per key */
+    if (ok && joined) { for (int i = 0; i < 16; i++) AU->pend[i] = AU->wrapped[i] ^ w[i]; AU->pend_ok = 1; }
+    crypto_wipe(w, sizeof w);
+  }
+  if (AU->commit_due) { AU->commit_due = 0; key_store(); AU->pair_joined = 0; AU->n_due = 1; }
+  /* Keyed and joined, but the dongle hasn't shown it has the key: not its dongle (gone, or someone posing as it).
+     Left after AUTH_PROVE_US; it keeps looking for its own (or pairs again). Not while it takes an exchange. */
+  if (AU->keyed && joined && !AU->proven && !auth_keyable() && now_us() - AU->join_us > AUTH_PROVE_US) go_unjoined();
+  if (AU->rejected && joined && now_us() - AU->rej_us > 1000000u) { AU->rej_us = now_us(); AU->n_due = 1; }
+  if (AU->n_due && joined && link_up) {
+    uint8_t r[OHAUTH_N_LEN + 8] = { DML_AIR_UPD, 'N' };
+    memcpy(r + 2, AU->nonce, 8);
+    r[10] = (uint8_t)((AU->keyed ? OHAUTH_F_KEYED : 0) | (auth_keyable() ? OHAUTH_F_KEYABLE : 0) |
+                      (AU->d_ready ? OHAUTH_F_READY : 0) | (AU->rejected ? OHAUTH_F_REJECTED : 0));
+    if (AU->keyed) ohauth_n_tag(AU->key, AU->nonce, r[10], r + 11);
+    uplink_push(r, AU->keyed ? OHAUTH_N_LEN + 8 : OHAUTH_N_LEN);
+    AU->n_due = 0; AU->rejected = 0;
+  }
+}
+
 /* After losing its dongle it only takes that dongle back for a while (net_base stays its address): a device paired
    to two dongles would otherwise land on whichever answered first, and move on every dropout. */
 #define LAST_DONGLE_US 5000000u
@@ -1225,6 +1448,7 @@ static void go_unjoined(void)
   if (joined) left_us = now_us();
   if (link_up) { uint8_t ev[1] = { 0x53 }; reply_push(ev, 1); }
   link_up = 0; joined = 0; on = 0; send_i = 0; uq_head = uq_tail; pq_head = pq_tail;
+  AU->e_ok = 0; AU->pend_ok = 0; AU->unwrap_due = 0;          /* an exchange doesn't outlive its session */
 #ifdef DML_IDX
   bq_n = 0;
 #endif
@@ -1261,6 +1485,7 @@ static void go_joined(uint32_t base, uint8_t slot, uint8_t check, uint8_t batch)
   poll_gap_min = 0; late_armed = 0; late_lead = LATE_LEAD_US;
 #endif
   sent_max = 7;                    /* nothing sent yet: the dongle acks 7 until it has our seq 0 */
+  auth_session();                  /* a new nonce, said in 'N' */
   mask = 0xFFFF; cur_ch = dml_hop_ch[0]; period_us = 2000; max_resp = DML_MAXLEN;
   last_poll_us = now_us();
   set_addr(base, (uint8_t)(DML_SLOT_PREFIX + slot));
@@ -1377,12 +1602,14 @@ static void exchange_done(void)                            /* our RESP pb[armed]
  *   F0 '[' sig[16]  -> F0 '[' st         check + commit (installs at the next reset)
  *   F0 'R'          -> F0 'R' 0          reset ~300 ms later */
 static uint32_t air_reset_at;
-static void air_reply(const uint8_t *b, uint8_t n) { uplink_push(b, n); }
-static void air_update(const uint8_t *f, uint8_t n)
+__attribute__((noipa)) static void air_reply(const uint8_t *b, uint8_t n) { uplink_push(b, n); }   /* noipa: auth_pentest.py watches it */
+
+__attribute__((noipa)) static void air_update(const uint8_t *f, uint8_t n)   /* noipa: auth_pentest.py calls it */
 {
   uint8_t r[12] = { DML_AIR_UPD, n > 1 ? f[1] : 0 };
   if (n < 2) return;
   switch (f[1]) {
+  case 'n': case 'e': case 'w': case 'k': auth_air(f, n); return;   /* link keys ('k': only carries a tag) */
   case 'X': {
     uint8_t x[60] = { DML_AIR_UPD, 'X' }; uint32_t v = DML_VERSION;
     memcpy(x + 2, &v, 4); x[6] = stg_open; memcpy(x + 7, &stg_off, 4);
@@ -1448,14 +1675,21 @@ static void air_update(const uint8_t *f, uint8_t n)
   case 'U': fk_after = 1; r[2] = 0; air_reply(r, 3); return;   /* UF2 bootloader */
   case 'Y': r[2] = 1; air_reply(r, 3); return;             /* a test device: its flash holds its own image there */
 #else
-  case 'Y': stg_open = 1; stg_air = 1; stg_off = 0; r[2] = 0; air_reply(r, 3); return;
+  case 'Y':
+    /* A new session cancels whatever was committed before: nothing written now can land in an image already checked. */
+    if (!page_blank(STAGE_BASE)) flash_erase_page(STAGE_BASE);
+    stg_open = 1; stg_air = 1; stg_off = 0; r[2] = 0; air_reply(r, 3); return;
 #endif
   case 'Z': {
     uint32_t off; if (n < 6) return;
     memcpy(&off, f + 2, 4);
     if (!stg_open || !stg_air) r[2] = 2;
+    else if (((n - 6) & 3) || n - 6 > 48) r[2] = 1;                  /* (stage_write would still move stg_off on) */
     else if (off + (n - 6) == stg_off) r[2] = 0;                     /* resend of the last block */
     else if (off != stg_off) r[2] = 3;
+    /* The install marker is only ever written by '[' after its checks: data can't set it (every image has it blank). */
+    else if (off <= HDR_MARK && HDR_MARK + 4 <= off + (n - 6) && (f[6 + HDR_MARK - off] & f[7 + HDR_MARK - off] &
+                                                                  f[8 + HDR_MARK - off] & f[9 + HDR_MARK - off]) != 0xFF) r[2] = 4;
     else r[2] = stage_write(f + 6, n - 6) ? 0 : 1;
     memcpy(r + 3, &stg_off, 4); air_reply(r, 7); return;
   }
@@ -1489,9 +1723,12 @@ __attribute__((noipa)) static void handle_poll(const uint8_t *p, int len)   /* n
   max_resp = p[7] >= DML_RESP_HDR + 2 && p[7] <= DML_MAXLEN ? p[7] : DML_MAXLEN;
   last_poll_us = now_us();
   t_last_poll = t_addr;
-  if ((p[2] & DML_F_DOWN) && ((p[2] & DML_F_DSEQ) ? 1 : 0) != last_dseq) {
+  int start = DML_POLL_HDR;
+  if ((p[2] & DML_F_DOWN) && ((p[2] & DML_F_DSEQ) ? 1 : 0) != last_dseq && !down_auth(p, len, &start)) {
+    AU->rejected = 1;                                      /* not taken (nor acked): the dongle can't send as it is */
+  } else if ((p[2] & DML_F_DOWN) && ((p[2] & DML_F_DSEQ) ? 1 : 0) != last_dseq) {
     last_dseq = (p[2] & DML_F_DSEQ) ? 1 : 0;              /* new downlink frames: hand them to the LPC */
-    for (int i = DML_POLL_HDR; i + 1 <= len; ) {
+    for (int i = start; i + 1 <= len; ) {
       uint8_t n = p[i];
       if (n == 0 || i + 1 + n > len) break;
       if (p[i + 1] == DML_AIR_UPD) air_update(p + i + 1, n);
@@ -1607,7 +1844,10 @@ static void radio_poll(void)
         spare_off_us = now_us() | 1u;
       }
       const int other = net_base && base != net_base && !pair_mode && now_us() - left_us < LAST_DONGLE_US;
-      if (memcmp(p + 6, jreq + 2, 8) == 0 && p[14] < DML_SLOTS && (!pair_mode || (p[5] & DML_JF_PAIR)) && !other) {
+      /* With a key it joins only its own dongle (and stays only once that dongle proves it has the key: auth_tick),
+         unless it's pairing; without one, any dongle that has it paired. */
+      if (memcmp(p + 6, jreq + 2, 8) == 0 && p[14] < DML_SLOTS && (!pair_mode || (p[5] & DML_JF_PAIR)) && !other && join_mine(base)) {
+        if (pair_mode) { AU->pair_joined = 1; AU->pair_join_us = now_us(); }   /* just paired: an exchange is taken */
         pair_end();                                         /* paired (or back on its dongle) */
         if (rstate == R_TX) { while (!NRF_RADIO->EVENTS_DISABLED) {} NRF_RADIO->EVENTS_DISABLED = 0; }
         go_joined(base, p[14], (p[5] & DML_JF_CHECK) ? 1 : 0,
@@ -1827,6 +2067,7 @@ int main(void)
   fake_init();
 #else
   spis_init();
+  key_load();
 #endif
   uint32_t t0 = now_us();
   for (;;) {
@@ -1861,12 +2102,14 @@ int main(void)
         if (pair_mode && now_us() - pair_since > 35000000u) pair_end();
         spare_off_poll();
         drops_report(); load_tick(); gen_tick();
+        auth_tick();
       }
       D = keep;
     }
 #else
     if (pair_mode && now_us() - pair_since > 35000000u) pair_end();   /* the main MCU gives up at 30 s */
     spare_off_poll();
+    auth_tick();
     drops_report();
     load_tick();
 #ifdef DML_IDX

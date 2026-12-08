@@ -72,4 +72,10 @@ make('doorman/radio-fw', 'TARGET=idx')
 shutil.copy2(repo / 'doorman/radio-fw/build-idx/radio_idx.fw', out / 'radio/doorman-radio-wm3.fw')
 shutil.copy2(repo / 'doorman/radio-fw/build/radio.bin', out / 'radio/doorman-radio-neo.bin')
 shutil.copy2(repo / 'doorman/valve_radio/valve_vr_radio_1619830293.bin', out / 'radio/valve-vr-radio-sync.bin')
+# Signed when there's a key (the firmware above was built with its public key: scripts/ohsign.py header); a
+# release build (OPENHOUSE_REQUIRE_SIGNING) never goes out unsigned.
+if os.environ.get('OPENHOUSE_SIGNING_KEY', '').strip():
+    subprocess.run([sys.executable, str(repo / 'scripts/ohsign.py'), 'sign-firmwares', str(out)], check=True)
+elif os.environ.get('OPENHOUSE_REQUIRE_SIGNING'):
+    sys.exit('stage-firmwares: a release build needs OPENHOUSE_SIGNING_KEY')
 print(f'Staged firmware in {out}')

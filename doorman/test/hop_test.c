@@ -50,6 +50,8 @@ NRF_PPI_Type stub_ppi;
 NRF_CLOCK_Type stub_clock;
 NRF_FICR_Type stub_ficr;
 NRF_NVMC_Type stub_nvmc;
+static NRF_RNG_Type stub_rng_regs;
+NRF_RNG_Type *stub_rng(void) { stub_rng_regs.EVENTS_VALRDY = 1; stub_rng_regs.VALUE = (uint32_t)rand() & 0xFF; return &stub_rng_regs; }
 
 static int fails, checks;
 #define CHECK(c, ...) do { checks++; if (!(c)) { fails++; if (fails <= 20) { printf("FAIL %s:%d: ", __FILE__, __LINE__); printf(__VA_ARGS__); printf("\n"); } } } while (0)
@@ -1966,6 +1968,167 @@ static void test_current_join_lag(void)
   radio_step = NULL; run_radio_clock = 0;
 }
 
+/* Link keys (ohauth.h): the dongle's side of an exchange, its tagged POLLs, and what it refuses to do for an impostor's
+   'N' / 'd' (the uplink isn't authenticated: anyone can send them). */
+static const uint8_t *au_find(slot_t *s, char op)            /* a queued frame F0 op, or 0 */
+{
+  for (int i = 0; i < s->down_len; i += 1 + s->down_buf[i])
+    if (s->down_buf[i] >= 2 && s->down_buf[i + 1] == 0xF0 && s->down_buf[i + 2] == (uint8_t)op) return s->down_buf + i + 1;
+  return 0;
+}
+static void au_ack(slot_t *s, uint8_t k)                     /* the device takes what's in flight */
+{
+  uint8_t r[16] = { 0 }; r[2] = s->dseq ? DML_F_DSEQ : 0;
+  answer_state(s, k, r, 40);
+}
+static int au_n(slot_t *s, const uint8_t nonce[8], uint8_t flags, const uint8_t *key)   /* a device's 'N' */
+{
+  uint8_t f[19] = { 0xF0, 'N' }; memcpy(f + 2, nonce, 8); f[10] = flags;
+  if (key) ohauth_n_tag(key, nonce, flags, f + 11);
+  deliver(s, f, key ? 19 : 11); au_tick();
+  return 0;
+}
+static void test_link_keys(void)
+{
+  list_reset(); ms_ticks = 1000;
+  pairing_until_ms = ms_ticks + 30000; jreq(0, 1); answered(0);
+  slot_t *s = &sl[0];
+  uint8_t id[8]; dev_id(0, id);
+  CHECK(!memcmp(s->au_id, id, 8) && s->au_pair_ms, "link keys: the slot knows its device and that it just paired");
+  uint8_t dpriv[32], dpub[32], nonce[8] = { 1, 2, 3, 4, 5, 6, 7, 8 }, key[16], w[16], b[2 + DML_MAXLEN];
+  for (int i = 0; i < 32; i++) dpriv[i] = (uint8_t)(i * 7 + 1);
+  ohauth_x25519_pub(dpub, dpriv);
+
+  /* held after the join until its 'N' */
+  static const uint8_t feat[3] = { 'P', 0x05, 0 };
+  down_push(s, feat, 3);
+  poll_build(s, b, 0, cur_ch, 255);
+  CHECK(!s->down_sent, "link keys: downlink held right after a join (no 'N' yet)");
+  /* 'N' without a key: an exchange is offered, the queued feature read goes untagged first */
+  au_n(s, nonce, OHAUTH_F_KEYABLE | OHAUTH_F_READY, 0);
+  const uint8_t *e = au_find(s, 'e');
+  CHECK(s->au_kx == 1 && e && !memcmp(e + 2, au_kx_pub, 32), "link keys: 'N' without a key -> 'e' with the dongle's key");
+  CHECK(au_state(s) == 2, "link keys: the host sees 'exchanging' (%u)", au_state(s));
+  poll_build(s, b, 0, cur_ch, 255);
+  CHECK(s->down_sent && b[1 + DML_POLL_HDR + 1] != DML_AUTH, "link keys: untagged to a device without a key");
+  au_ack(s, 0);
+  /* an impostor's second 'N' right away: no second exchange */
+  au_n(s, nonce, OHAUTH_F_KEYABLE | OHAUTH_F_READY, 0);
+  CHECK(s->au_kx == 1, "link keys: a repeated 'N' doesn't restart the exchange");
+  /* its 'd': a new epoch, pending, the key wrapped */
+  uint8_t d[34] = { 0xF0, 'd' }; memcpy(d + 2, dpub, 32);
+  deliver(s, d, 34); au_tick();
+  const uint8_t *wf = au_find(s, 'w');
+  CHECK(s->au_kx == 2 && wf && s->au_pend == 1 && ent_epoch(slot_ent[0]) == 0 && plist.kx_reserved == 16,
+        "link keys: 'd' -> 'w', epoch %u pending (reserved %u), none kept yet", (unsigned)s->au_pend, (unsigned)plist.kx_reserved);
+  if (!wf) { list_reset(); return; }
+  ohauth_wrap(dpriv, au_kx_pub, au_kx_pub, dpub, id, w);
+  for (int i = 0; i < 16; i++) key[i] = (uint8_t)(wf[2 + i] ^ w[i]);
+  uint8_t k2[16]; au_dev_key(id, s->au_pend, k2);
+  CHECK(!memcmp(key, k2, 16), "link keys: the device unwraps the pending epoch's key");
+  uint8_t d2[34] = { 0xF0, 'd' }; memset(d2 + 2, 0x42, 32);
+  deliver(s, d2, 34); au_tick();
+  CHECK(s->au_pend == 1 && s->au_kx == 2, "link keys: a second 'd' changes nothing");
+  poll_build(s, b, 0, cur_ch, 255); au_ack(s, 0);
+  CHECK(s->au_on && s->au_kx == 3, "link keys: 'w' taken -> tagged");
+  au_tick();
+  poll_build(s, b, 0, cur_ch, 255);
+  uint8_t tag[8]; uint32_t ctr; memcpy(&ctr, b + 1 + DML_POLL_HDR + 2, 4);
+  const int fs = 1 + DML_POLL_HDR + 1 + OHAUTH_FRAME_LEN;
+  ohauth_poll_tag(key, nonce, ctr, 0, b + fs, (uint32_t)(b[0] + 1 - fs), tag);
+  CHECK(b[1 + DML_POLL_HDR + 1] == DML_AUTH && ctr == 1 && !memcmp(tag, b + 1 + DML_POLL_HDR + 6, 8), "link keys: the POLL carries a valid tag");
+  au_ack(s, 0);
+  au_n(s, nonce, OHAUTH_F_KEYED, key);
+  CHECK(s->au_on && !s->au_kx && !s->au_pend && ent_epoch(slot_ent[0]) == 1, "link keys: keyed 'N' -> epoch 1 kept");
+  CHECK(au_state(s) == 3, "link keys: the host sees 'ok' (%u)", au_state(s));
+  down_push(s, feat, 3); poll_build(s, b, 0, cur_ch, 255); memcpy(&ctr, b + 1 + DML_POLL_HDR + 2, 4);
+  CHECK(ctr == 2, "link keys: the next batch counts on (%u)", (unsigned)ctr);
+  au_ack(s, 0);
+
+  /* an impostor's keyed 'N' with a bad tag, not taking an exchange: nothing changes but tagging stops for now */
+  ms_ticks += OHAUTH_PAIR_WINDOW_MS + 1000;
+  uint8_t bogus[16] = { 9 };
+  au_n(s, nonce, OHAUTH_F_KEYED, bogus);
+  CHECK(!s->au_on && !s->au_kx && s->au_bad && ent_epoch(slot_ent[0]) == 1, "link keys: keyed 'N' with a bad tag -> no exchange, key kept");
+  au_n(s, nonce, OHAUTH_F_KEYED, key);
+  CHECK(s->au_on && !s->au_bad, "link keys: the real device's 'N' puts it right");
+  /* "no key" for a device that has one (it lost it, or an impostor says so): an exchange, at most every 30 s */
+  uint8_t nonce2[8] = { 9, 9, 9, 9, 9, 9, 9, 9 };
+  au_n(s, nonce2, OHAUTH_F_KEYABLE | OHAUTH_F_READY, 0);
+  CHECK(s->au_kx == 1 && au_find(s, 'e'), "link keys: 'N' without a key for a keyed device -> an exchange");
+  /* the impostor answers it: a pending key the real device never gets, the kept key untouched */
+  uint8_t ipriv[32], ipub[32]; for (int i = 0; i < 32; i++) ipriv[i] = (uint8_t)(200 - i);
+  ohauth_x25519_pub(ipub, ipriv);
+  uint8_t di[34] = { 0xF0, 'd' }; memcpy(di + 2, ipub, 32);
+  deliver(s, di, 34); au_tick();
+  CHECK(s->au_pend == 2 && ent_epoch(slot_ent[0]) == 1, "link keys: the impostor's exchange: epoch 2 pending, 1 kept");
+  poll_build(s, b, 0, cur_ch, 255); au_ack(s, 0); au_tick();
+  /* the real device (key 1) refuses the pending key's tags and says so: back to key 1 */
+  au_n(s, nonce2, OHAUTH_F_KEYED | OHAUTH_F_REJECTED, key);
+  CHECK(s->au_on && !s->au_pend && !s->au_kx && !memcmp(s->au_key, key, 16) && ent_epoch(slot_ent[0]) == 1,
+        "link keys: the real device's 'N' -> its key, the impostor's pending one dropped");
+  /* and right after, another "no key": not before 30 s */
+  au_n(s, nonce2, OHAUTH_F_KEYABLE | OHAUTH_F_READY, 0);
+  CHECK(!s->au_kx, "link keys: another \"no key\" within 30 s -> no exchange");
+  ms_ticks += AU_KX_GAP_KEYED_MS + 1;
+  au_n(s, nonce2, OHAUTH_F_KEYABLE | OHAUTH_F_READY, 0);
+  CHECK(s->au_kx == 1, "link keys: after 30 s -> an exchange");
+  /* nobody answers: over after 5 s, the kept key stays */
+  ms_ticks += AU_KX_MS + 1; au_tick();
+  CHECK(!s->au_kx && !s->au_pend && ent_epoch(slot_ent[0]) == 1, "link keys: an unanswered exchange ends, key kept");
+  /* a device that really lost its key: the exchange completes, the new epoch is kept */
+  ms_ticks += AU_KX_GAP_KEYED_MS + 1;
+  au_n(s, nonce2, OHAUTH_F_KEYABLE | OHAUTH_F_READY, 0);
+  deliver(s, d, 34); au_tick();
+  wf = au_find(s, 'w');
+  if (!wf) { CHECK(0, "link keys: no 'w' for a device that lost its key"); list_reset(); return; }
+  ohauth_wrap(dpriv, au_kx_pub, au_kx_pub, dpub, id, w);
+  for (int i = 0; i < 16; i++) key[i] = (uint8_t)(wf[2 + i] ^ w[i]);
+  poll_build(s, b, 0, cur_ch, 255); au_ack(s, 0); au_tick();
+  au_n(s, nonce2, OHAUTH_F_KEYED, key);
+  CHECK(s->au_on && ent_epoch(slot_ent[0]) > 2, "link keys: lost key -> a new one, kept (epoch %u)", (unsigned)ent_epoch(slot_ent[0]));
+  /* a new session (it joined again): its keyed 'N' gets one tagged 'k' back (it stays only after one), not more */
+  slot_reset(0); s->active = 1;
+  s->down_len = s->down_sent = 0;
+  au_n(s, nonce2, OHAUTH_F_KEYED, key);
+  const uint8_t *kf = au_find(s, 'k');
+  CHECK(kf && s->au_on && s->au_proved, "link keys: a keyed 'N' in a new session -> a 'k' queued");
+  poll_build(s, b, 0, cur_ch, 255);
+  memcpy(&ctr, b + 1 + DML_POLL_HDR + 2, 4);
+  ohauth_poll_tag(key, nonce2, ctr, 0, b + fs, (uint32_t)(b[0] + 1 - fs), tag);
+  CHECK(b[1 + DML_POLL_HDR + 1] == DML_AUTH && !memcmp(tag, b + 1 + DML_POLL_HDR + 6, 8), "link keys: ... sent tagged");
+  au_ack(s, 0);
+  au_n(s, nonce2, OHAUTH_F_KEYED, key);
+  CHECK(!au_find(s, 'k'), "link keys: no second 'k' in the session");
+  /* epochs are never handed out twice, across resets too */
+  const uint32_t res = plist.kx_reserved; kx_issued = res;
+  CHECK(au_next_epoch() == res + 1 && plist.kx_reserved == res + 16, "link keys: after a reset, epochs go on past the reserved ones");
+  /* another dongle's key, not taking an exchange: nothing to do but pair again */
+  au_n(s, nonce2, OHAUTH_F_KEYED, bogus);
+  CHECK(!s->au_on && s->au_bad && !s->au_kx, "link keys: another dongle's key -> marked, no exchange");
+  CHECK(au_state(s) == 4, "link keys: the host sees 'other dongle' (%u)", au_state(s));
+  /* keyed device, no key of ours: untagged non-exchange frames aren't sent */
+  s->down_len = s->down_sent = 0;
+  down_push(s, feat, 3);
+  poll_build(s, b, 0, cur_ch, 255);
+  CHECK(!s->down_sent, "link keys: a keyed device that has another key gets nothing untagged");
+  s->down_len = s->down_sent = 0;
+  /* a radio without link keys: no 'N', untagged after the hold */
+  list_reset(); ms_ticks = 5000;
+  pairing_until_ms = ms_ticks + 30000; jreq(1, 1);
+  const int k1 = slot_of(1);
+  CHECK(k1 >= 0, "link keys: paired (slot %d)", k1);
+  if (k1 < 0) { list_reset(); return; }
+  answered(k1);
+  down_push(&sl[k1], feat, 3);
+  poll_build(&sl[k1], b, (uint8_t)k1, cur_ch, 255);
+  CHECK(!sl[k1].down_sent, "link keys: held at first");
+  ms_ticks += AU_HOLD_MS + 1;
+  poll_build(&sl[k1], b, (uint8_t)k1, cur_ch, 255);
+  CHECK(sl[k1].down_sent && b[1 + DML_POLL_HDR + 1] != DML_AUTH, "link keys: a radio without them: untagged after %u ms", AU_HOLD_MS);
+  list_reset();
+}
+
 int main(void)
 {
   test_master_equal(0, 20000);
@@ -1992,6 +2155,7 @@ int main(void)
   test_sync_follower_rank();
   test_sync_eight();
   test_neko_repeater_default();
+  test_link_keys();
   test_repeater_controls(0);
   test_repeater_controls(1);
   test_repeater_controls(3);

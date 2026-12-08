@@ -341,6 +341,8 @@ Downlink frames (`0x21` command):
     after an update instead of rebooting them; the user turns them back on;
   * host reboot 0x95.
 * `0xF0` frames: radio updater, handled by the radio itself (never reaches the main MCU).
+* A device with a link key takes downlink only in POLLs whose first frame is the tag `[13][0xF1][ctr][tag8]`
+  (`link-keys.md`); the exchange runs over `0xF0` `N`/`n`/`e`/`d`/`w`.
 
 The **sensor type** (the hardware ID's low byte, e.g. tracker 4, Index 9) decides how openhouse
 decodes OOTX. A stock-LPC device doesn't put it in its config, so the host reads feature 0x05

@@ -8,7 +8,9 @@
 #   DIAG=1           dev build: staging counters + SPI trace (tools/air_update.py info / trace)
 MDK = ../third_party/nrfx/mdk
 COMMON = -mthumb -Os -g -ffunction-sections -fdata-sections -Wall -Wextra -std=gnu11 \
-  -I../common -I$(MDK) -I../third_party/CMSIS_5/CMSIS/Core/Include -ffreestanding
+  -I../common -I$(MDK) -I../third_party/CMSIS_5/CMSIS/Core/Include -I../third_party/monocypher -ffreestanding
+# Link keys (../common/ohauth.h): X25519 and BLAKE2b
+OHAUTH_SRCS = ../third_party/monocypher/monocypher.c
 ifeq ($(DIAG),1)
 COMMON += -DDML_DIAG
 endif
@@ -18,21 +20,21 @@ TUSB = ../third_party/tinyusb
 NRFX = ../third_party/nrfx
 CFLAGS = -mcpu=cortex-m4 $(COMMON) -DNRF52840_XXAA -DDML_IDX -DDML_FAKE -DDML_MULTI -DDLG_EV=256 $(EXTRA) -DCFG_TUSB_MCU=OPT_MCU_NRF5X \
   -Isrc/fake -I../dongle-fw/src -I$(TUSB)/src -I$(NRFX) -I$(NRFX)/hal -I$(NRFX)/drivers/include -I$(NRFX)/drivers/src -I$(NRFX)/templates -Wno-override-init
-SRCS = src/main.c src/startup.c $(TUSB)/src/tusb.c $(TUSB)/src/common/tusb_fifo.c $(TUSB)/src/device/usbd.c \
+SRCS = src/main.c src/startup.c $(OHAUTH_SRCS) $(TUSB)/src/tusb.c $(TUSB)/src/common/tusb_fifo.c $(TUSB)/src/device/usbd.c \
   $(TUSB)/src/device/usbd_control.c $(TUSB)/src/class/hid/hid_device.c $(TUSB)/src/portable/nordic/nrf5x/dcd_nrf5x.c
 LD = radio_fake_sd.ld
 OUT = $(B)/radio_fake_sd.uf2 $(B)/radio_fake_nosd.uf2
 else ifeq ($(TARGET),idx)
 B = build-idx
 CFLAGS = -mcpu=cortex-m4 $(COMMON) -DNRF52832_XXAA -DDML_IDX
-SRCS = src/main.c src/startup.c
+SRCS = src/main.c src/startup.c $(OHAUTH_SRCS)
 LD = radio_idx.ld
 FIX = --idx
 OUT = $(B)/radio.bin $(B)/radio_idx.fw
 else
 B = build
 CFLAGS = -mcpu=cortex-m0 $(COMMON) -DNRF51 -DNRF51822_XXAB
-SRCS = src/main.c src/startup.c $(MDK)/system_nrf51.c
+SRCS = src/main.c src/startup.c $(OHAUTH_SRCS) $(MDK)/system_nrf51.c
 LD = radio.ld
 FIX =
 OUT = $(B)/radio.bin
