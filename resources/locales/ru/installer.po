@@ -260,11 +260,11 @@ msgstr "Радиомодуль %d уже на Doorman, но не отвечае�
 #: apps/openhouse-installer/ui.cpp:888
 #, c-format
 msgid "Radio %d: reading which firmware it came with"
-msgstr ""
+msgstr "Радиомодуль %d: читаем, с какой прошивкой он поставлялся"
 
 #: apps/openhouse-installer/ui.cpp:935
 msgid "No radio on this receiver shows which firmware it came with. Nothing was written."
-msgstr ""
+msgstr "Ни один радиомодуль этого приёмника не показывает, с какой прошивкой он поставлялся. Ничего не записано."
 
 #: apps/openhouse-installer/ui.cpp:992
 msgid "Then press Flash all again to do the rest."
@@ -1315,7 +1315,7 @@ msgstr "Прошивка записана"
 
 #: apps/openhouse-installer/ui.cpp:2709
 msgid "Which did this receiver come with? Your NekoVR order lists it."
-msgstr ""
+msgstr "С какой прошивкой поставлялся этот приёмник? Это указано в вашем заказе NekoVR."
 
 #: apps/openhouse-installer/ui.cpp:2737
 msgid "Flash Radio Firmware: Wired"

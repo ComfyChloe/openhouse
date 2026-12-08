@@ -268,11 +268,11 @@ msgstr "무선 모듈 %d은(는) Doorman으로 바뀌었지만 응답하지 않�
 #: apps/openhouse-installer/ui.cpp:888
 #, c-format
 msgid "Radio %d: reading which firmware it came with"
-msgstr ""
+msgstr "무선기 %d: 출고 시 펌웨어를 읽는 중"
 
 #: apps/openhouse-installer/ui.cpp:935
 msgid "No radio on this receiver shows which firmware it came with. Nothing was written."
-msgstr ""
+msgstr "이 수신기의 어떤 무선기도 출고 시 펌웨어를 알려 주지 않습니다. 아무것도 기록되지 않았습니다."
 
 #: apps/openhouse-installer/ui.cpp:992
 msgid "Then press Flash all again to do the rest."
@@ -1321,7 +1321,7 @@ msgstr "플래시 완료"
 
 #: apps/openhouse-installer/ui.cpp:2709
 msgid "Which did this receiver come with? Your NekoVR order lists it."
-msgstr ""
+msgstr "이 수신기는 어느 쪽으로 왔나요? NekoVR 주문 내역에 나와 있습니다."
 
 #: apps/openhouse-installer/ui.cpp:2737
 msgid "Flash Radio Firmware: Wired"

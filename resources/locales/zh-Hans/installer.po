@@ -260,11 +260,11 @@ msgstr "射频模块 %d 已刷入 Doorman，但没有响应：请关闭 SteamVR 
 #: apps/openhouse-installer/ui.cpp:888
 #, c-format
 msgid "Radio %d: reading which firmware it came with"
-msgstr ""
+msgstr "无线模块 %d：正在读取出厂固件"
 
 #: apps/openhouse-installer/ui.cpp:935
 msgid "No radio on this receiver shows which firmware it came with. Nothing was written."
-msgstr ""
+msgstr "此接收器上没有任何无线模块显示其出厂固件。未写入任何内容。"
 
 #: apps/openhouse-installer/ui.cpp:992
 msgid "Then press Flash all again to do the rest."
@@ -1309,7 +1309,7 @@ msgstr "已刷写"
 
 #: apps/openhouse-installer/ui.cpp:2709
 msgid "Which did this receiver come with? Your NekoVR order lists it."
-msgstr ""
+msgstr "此接收器出厂时是哪一种？你的 NekoVR 订单中有写明。"
 
 #: apps/openhouse-installer/ui.cpp:2737
 msgid "Flash Radio Firmware: Wired"

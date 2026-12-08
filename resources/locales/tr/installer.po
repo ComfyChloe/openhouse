@@ -259,11 +259,11 @@ msgstr "Radyo %d Doorman'da ama yanıt vermiyor: SteamVR'ı ve dongle yöneticis
 #: apps/openhouse-installer/ui.cpp:888
 #, c-format
 msgid "Radio %d: reading which firmware it came with"
-msgstr ""
+msgstr "Radyo %d: hangi yazılımla geldiği okunuyor"
 
 #: apps/openhouse-installer/ui.cpp:935
 msgid "No radio on this receiver shows which firmware it came with. Nothing was written."
-msgstr ""
+msgstr "Bu alıcıdaki hiçbir radyo hangi yazılımla geldiğini göstermiyor. Hiçbir şey yazılmadı."
 
 #: apps/openhouse-installer/ui.cpp:992
 msgid "Then press Flash all again to do the rest."
@@ -1312,7 +1312,7 @@ msgstr "Yüklendi"
 
 #: apps/openhouse-installer/ui.cpp:2709
 msgid "Which did this receiver come with? Your NekoVR order lists it."
-msgstr ""
+msgstr "Bu alıcı hangisiyle geldi? NekoVR siparişinde yazıyor."
 
 #: apps/openhouse-installer/ui.cpp:2737
 msgid "Flash Radio Firmware: Wired"

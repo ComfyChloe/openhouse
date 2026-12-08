@@ -260,11 +260,11 @@ msgstr "無線モジュール %d は Doorman になりましたが応答しま�
 #: apps/openhouse-installer/ui.cpp:888
 #, c-format
 msgid "Radio %d: reading which firmware it came with"
-msgstr ""
+msgstr "無線機 %d: 出荷時のファームウェアを読み取り中"
 
 #: apps/openhouse-installer/ui.cpp:935
 msgid "No radio on this receiver shows which firmware it came with. Nothing was written."
-msgstr ""
+msgstr "このレシーバーのどの無線機も、出荷時のファームウェアを示していません。何も書き込まれていません。"
 
 #: apps/openhouse-installer/ui.cpp:992
 msgid "Then press Flash all again to do the rest."
@@ -1311,7 +1311,7 @@ msgstr "書き込み完了"
 
 #: apps/openhouse-installer/ui.cpp:2709
 msgid "Which did this receiver come with? Your NekoVR order lists it."
-msgstr ""
+msgstr "このレシーバーはどちらで届きましたか？NekoVR の注文内容に記載されています。"
 
 #: apps/openhouse-installer/ui.cpp:2737
 msgid "Flash Radio Firmware: Wired"
