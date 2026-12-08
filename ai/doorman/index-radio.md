@@ -167,7 +167,7 @@ Dongles for one already running Doorman). It does what `radiotool flash` does, i
 
 - `nekovr` (board 23, Index HMD receivers) and `nekovr_sync` (board 24, synced receivers, product "Doorman NekoVR
   Sync Radio"). Which one is the receiver's, not the radio's: synced when any radio on its hub runs board 24 or its
-  bootloader holds 1619830293 (`lh::valve_radio::kNekoSyncVersion`, `NekoSyncReceiver`). The held version stays
+  bootloader holds 1619830293 (`lh::valve_radio::kNekoSyncVersion`). The held version stays
   through Doorman installs, except when an interrupted one left no valid app: that radio is then signed at the
   reference's version and reads as Index HMD (nekovr.md, "Synced is per receiver"). The installer reads every
   reachable radio's bootloader first, writing nothing. `FlashIndexRadio`'s `imageFor` picks the image after

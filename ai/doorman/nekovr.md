@@ -142,7 +142,7 @@ changes it is an interrupted transfer: Valve's update is single-bank, so the rad
 version = refVersion`, SteamVR's 1558748372). With no valid app the bootloader skips its version check (see
 Safety), so that radio holds 1558748372 for good and reads as Index HMD. 12-04 on `03A54FC33C` shows it (14:22
 type 255, 14:24 Restore "accepted the lower version"); which event hit the 2/2 receiver isn't recorded.
-- **Rule** (`lh::valve_radio::NekoSyncReceiver`, `NekoSignVersion`): a receiver is synced when any radio on its
+- **Rule** (`NekoVrReceiverSynced`, `lh::valve_radio::NekoSignVersion`): a receiver is synced when any radio on its
 hub runs board 24 (only installed on a radio that held 1619830293) or its bootloader holds 1619830293. The
 installer reads each reachable radio's bootloader once before Flash/Restore (an image of `"-"`: nothing written),
 one already in its bootloader too (an interrupted install leaves exactly that), and stops at the first synced one. A

@@ -7,7 +7,6 @@
 #include <functional>
 #include <set>
 #include <string>
-#include <vector>
 
 namespace lh::valve_radio {
 
@@ -40,11 +39,6 @@ bool FlashIndexRadio(const std::string& serial, const EnterDfu& enterDfu, bool r
 // firmwares/radio/valve-vr-radio-sync.bin). Valve's bootloader keeps it through Doorman installs (they're signed at
 // the version it holds), so it tells a synced receiver's radio from an Index HMD one whatever it runs now.
 inline constexpr uint32_t kNekoSyncVersion = 1619830293;
-// Synced is a receiver's, not a radio's: one whose firmware was lost mid-install was signed at the reference's
-// version (Index HMD's) and reads as Index HMD from then on. Any radio on its hub holding kNekoSyncVersion says synced.
-inline bool NekoSyncReceiver(const std::vector<uint32_t>& held) {
-  return std::find(held.begin(), held.end(), kNekoSyncVersion) != held.end();
-}
 // The version to sign a NekoVR radio's install at: a synced receiver's radio gets kNekoSyncVersion back (the bootloader
 // takes the same or newer, and anything when it has no valid application); an Index HMD one's keeps what it holds.
 inline uint32_t NekoSignVersion(bool sync, uint32_t held) { return sync ? std::max(held, kNekoSyncVersion) : held; }

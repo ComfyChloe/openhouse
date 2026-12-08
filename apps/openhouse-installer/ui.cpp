@@ -867,7 +867,7 @@ lh::valve_radio::EnterDfu NekoVrEnter(const NekoVrRadio& r) {
   };
 }
 
-// Whether the receiver on hub is a synced one (lh::valve_radio::NekoSyncReceiver): a radio on the synced build says so,
+// Whether the receiver on hub is a synced one (lh::valve_radio::kNekoSyncVersion): a radio on the synced build says so,
 // else what each reachable radio's bootloader holds (one left in its bootloader too), read without writing anything (an
 // image of "-" writes nothing). Not synced with error set: a busy radio, a failed read or a picked radio missing from the
 // scan (restarting) left it unknown. picked: one receiver's radios, as the page saw them.
@@ -879,7 +879,6 @@ bool NekoVrReceiverSynced(Job& j, const std::vector<NekoVrRadio>& picked, const 
   for (const auto& p : picked)
     if (error->empty() && std::none_of(receiver.begin(), receiver.end(), [&](const NekoVrRadio& r) { return r.hub == hub && r.port == p.port; }))
       *error = lh::i18n::Fmt(TR("Radio %d"), p.port) + ": " + TR("it didn't come back as expected: unplug the receiver, plug it back in and flash it again");
-  std::vector<uint32_t> held;
   for (const auto& r : receiver) {
     if (r.hub != hub) continue;
     if (r.state == S::Busy) {
@@ -889,9 +888,10 @@ bool NekoVrReceiverSynced(Job& j, const std::vector<NekoVrRadio>& picked, const 
     j.Status(0, lh::i18n::Fmt(TR("Radio %d: reading which firmware it came with"), r.port));
     std::string why;
     bool read = false;
+    uint32_t held = 0;
     FlashIndexRadio(r.state == S::Doorman ? "" : r.serial, NekoVrEnter(r), false, "", package, [](float, const std::string&) {},
-                    &why, [&](uint32_t& version) { held.push_back(version); read = true; return std::string("-"); });
-    j.Log("Radio " + std::to_string(r.port) + ": " + (read ? "holds " + std::to_string(held.back()) : "not read (" + why + ")"));
+                    &why, [&](uint32_t& version) { held = version; read = true; return std::string("-"); });
+    j.Log("Radio " + std::to_string(r.port) + ": " + (read ? "holds " + std::to_string(held) : "not read (" + why + ")"));
     if (!read && error->empty()) *error = lh::i18n::Fmt(TR("Radio %d"), r.port) + ": " + why;
     // Back out of its bootloader before the next one goes in: one that left an app until it's back in one; one that was
     // already in its bootloader (it may have no app to go to) until its hub port shows again once its reset has taken.
@@ -905,7 +905,7 @@ bool NekoVrReceiverSynced(Job& j, const std::vector<NekoVrRadio>& picked, const 
           }))
         break;
     }
-    if (lh::valve_radio::NekoSyncReceiver(held)) { error->clear(); return true; }
+    if (read && held == lh::valve_radio::kNekoSyncVersion) { error->clear(); return true; }
   }
   return false;
 }
@@ -2593,9 +2593,8 @@ void Ui::DonglePage() {
       const auto ask = [&](std::vector<NekoVrRadio> pick, bool restore) {
         indexRestore_ = restore;
         nekoCount_ = int(pick.size());
-        nekoPick_ = pick;
         indexFlash_ = [this, pick, restore, steam = Utf8(steamvr_.root)](Job& j) {
-          return FlashNekoVrRadios(j, pick, restore, steam, std::nullopt, &nekoAsk_);
+          return FlashNekoVrRadios(j, pick, restore, steam, nekoChosen_, &nekoAsk_);
         };
         openPopup = true;
       };
@@ -2676,6 +2675,7 @@ void Ui::DonglePage() {
           dongleStep_ = DongleStep::Flashing;
           nekoJob_ = true;
           nekoAsk_ = false;
+          nekoChosen_.reset();
           job_.Start(indexFlash_);
         }
         ImGui::SameLine();
@@ -2704,11 +2704,10 @@ void Ui::DonglePage() {
           ImGui::TextUnformatted(TR("Which did this receiver come with? Your NekoVR order lists it."));
           for (const bool sync : {true, false}) {
             if (BigButton(sync ? "Valve VR Radio" : "Index HMD", ImGui::GetFontSize() * 12)) {
+              nekoChosen_ = sync;
               nekoAsk_ = false;
               dongleStep_ = DongleStep::Flashing;
-              job_.Start([this, sync, pick = nekoPick_, restore = indexRestore_, steam = Utf8(steamvr_.root)](Job& j) {
-                return FlashNekoVrRadios(j, pick, restore, steam, sync, &nekoAsk_);
-              });
+              job_.Start(indexFlash_);
             }
             ImGui::SameLine();
           }
