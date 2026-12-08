@@ -8,6 +8,7 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <set>
 #include <string>
 #include <thread>
@@ -230,6 +231,8 @@ class Ui {
   int nekoCount_ = 0;                      // radios the NekoVR popup is about
   uint16_t nekoVersion_ = 0;               // the packaged Doorman for Index radios, read as the NekoVR list opens
   bool nekoJob_ = false;                   // the job running or done is the NekoVR list's: Flash Again goes back there
+  std::optional<bool> nekoChosen_;         // the user's answer to nekoAsk_: synced or not (none: read the radios)
+  std::atomic<bool> nekoAsk_{false};       // it wrote nothing: no radio said which firmware the receiver came with
   void WatchNekoVr();
   void WatchDongles(int board);
   Watcher<DongleSeen> dongleSeen_;

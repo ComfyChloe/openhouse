@@ -1129,7 +1129,9 @@ void Ui::ReceiverPairBar(const std::vector<RadioView>& radios) {
 
 // The receiver's own page: how it's doing, its radios (each opens on its own), every device on it.
 void Ui::ReceiverOverview(const std::vector<RadioView>& radios) {
-  const auto* board = radios.empty() ? nullptr : radios.front().state.FirmwareBoard();
+  // The synced build's name if any radio runs it (a radio that lost its label may still be on the Index HMD one).
+  const auto synced = std::find_if(radios.begin(), radios.end(), [](const RadioView& rv) { return rv.state.NekoSync(); });
+  const auto* board = radios.empty() ? nullptr : (synced != radios.end() ? *synced : radios.front()).state.FirmwareBoard();
   Title(board ? board->display : TR("NekoVR Receiver"), lh::ui::Icon::Overview);
   ReceiverPairBar(radios);
   int joined = 0, paired = 0, n = 0, inStep = 0;
