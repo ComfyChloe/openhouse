@@ -265,19 +265,47 @@ jobs:
       # The dongle's link.c built on the host: adaptive hopping on all 16 against master's rule, and homes (cmd 0x36).
       - name: Doorman hopping host test
         run: make -C doorman/test check
+      # The emulator tests below take ~9 minutes: only when the firmware may have changed (always for a release, and
+      # when the commit to compare with isn't known, like a new branch's first push).
+      - name: Firmware changed?
+        id: fw
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          RELEASE: ${{ inputs.release }}
+        run: |
+          changed=true
+          if [ "$RELEASE" != "true" ] && [ -n "$BASE" ] && [ "$BASE" != "0000000000000000000000000000000000000000" ] \
+             && git fetch -q --depth=1 origin "$BASE" 2> /dev/null; then
+            git diff --name-only "$BASE" HEAD | grep -qE '^(doorman/|scripts/[^/]*firmware|\.github/workflows/build\.yml)' \
+              || changed=false
+          fi
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+          echo "firmware changed: $changed"
       # Over-the-air security, attacked on the firmware itself in Unicorn and natively: signed dongle updates (built
-      # with a throwaway key) and the device radios' link keys.
-      - name: Firmware security tests
+      # with a throwaway key) and the device radios' link keys. Every board's install image in Unicorn (first
+      # install, updates, reinstall, damaged payloads), and the stub's inflate against zlib. All at once, each to
+      # its own log, printed in order afterwards.
+      - name: Firmware emulator tests
+        if: steps.fw.outputs.changed == 'true'
         run: |
           pip install unicorn cryptography
-          python3 doorman/test/ohsign_host_test.py
-          python3 doorman/test/ohsign_pentest.py
-          python3 doorman/test/auth_host_test.py
-          python3 doorman/test/auth_pentest.py
-      # Every board's install image in Unicorn (first install, updates, reinstall, damaged payloads), and the stub's
-      # inflate against zlib.
-      - name: Install image tests
-        run: |
-          python3 doorman/test/inflate_test.py
-          python3 doorman/test/stub_emu.py
-          python3 doorman/test/valve_stub_emu.py doorman/dongle-fw/build/zips/idx.zip
+          logs=$RUNNER_TEMP/emu; mkdir -p "$logs"
+          tests=(
+            "doorman/test/ohsign_host_test.py"
+            "doorman/test/ohsign_pentest.py"
+            "doorman/test/auth_host_test.py"
+            "doorman/test/auth_pentest.py"
+            "doorman/test/inflate_test.py"
+            "doorman/test/stub_emu.py"
+            "doorman/test/valve_stub_emu.py doorman/dongle-fw/build/zips/idx.zip"
+          )
+          pids=()
+          for i in "${!tests[@]}"; do
+            python3 ${tests[$i]} > "$logs/$i.log" 2>&1 & pids+=($!)
+          done
+          failed=0
+          for i in "${!tests[@]}"; do
+            if wait "${pids[$i]}"; then st=ok; else st=FAILED; failed=1; fi
+            echo "::group::${tests[$i]}: $st"; cat "$logs/$i.log"; echo "::endgroup::"
+          done
+          exit $failed
