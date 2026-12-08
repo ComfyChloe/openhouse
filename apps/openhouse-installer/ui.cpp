@@ -9,6 +9,7 @@
 #include <imgui_internal.h>
 
 #include <map>
+#include <optional>
 #include <set>
 
 #include <algorithm>
@@ -912,21 +913,27 @@ bool NekoVrReceiverSynced(Job& j, const std::vector<NekoVrRadio>& picked, const 
 // Flashes Doorman on (restore: their original firmware) one receiver's NekoVR radios one at a time, each checked by its
 // hub port. Which build (or stock firmware) they get is the receiver's (NekoVrReceiverSynced): a synced receiver's
 // radios hold the Valve VR Radio sync build's version (kNekoSyncVersion), and get it back if one lost it; an Index HMD
-// receiver's an Index one, decided once before any is written so a receiver never ends up half one build. Restore with
-// no radio saying synced refuses: Index firmware there would be a guess. Stops at the first that fails.
-bool FlashNekoVrRadios(Job& j, const std::vector<NekoVrRadio>& radios, bool restore, const std::string& steamvr) {
+// receiver's an Index one, decided once before any is written so a receiver never ends up half one build. With no radio
+// saying synced it writes nothing and sets *ask: the user says which it came with (chosen, NekoVR's order lists it), as an
+// older restore signed every radio at SteamVR's version. Stops at the first that fails.
+bool FlashNekoVrRadios(Job& j, const std::vector<NekoVrRadio>& radios, bool restore, const std::string& steamvr,
+                       std::optional<bool> chosen, std::atomic<bool>* ask) {
   const std::string package = IndexRadioPackage(steamvr);   // the signed reference; an Index HMD radio's restore image
   const uint16_t version = NekoVersion();
   if (!restore && !version) { j.Fail(TR("couldn't read the firmware version from the selected board package")); return false; }
   std::error_code ec;
   if (restore && !fs::exists(NekoSyncStockImage(), ec)) { j.Fail(TR("firmware not found in the firmwares folder")); return false; }
   if (radios.empty()) return true;
-  std::string unknown;   // decided on less than the whole receiver: nothing is written (it could still turn out synced)
-  const bool sync = NekoVrReceiverSynced(j, radios, package, &unknown);   // the callers pass one receiver's radios
-  if (!unknown.empty()) { j.Fail(unknown); return false; }
-  if (restore && !sync) {
-    j.Fail(TR("No radio on this receiver shows which firmware it came with, so Restore can't tell what to put back. Nothing was written."));
-    return false;
+  bool sync = chosen.value_or(false);
+  if (!chosen) {
+    std::string unknown;   // decided on less than the whole receiver: nothing is written (it could still turn out synced)
+    sync = NekoVrReceiverSynced(j, radios, package, &unknown);   // the callers pass one receiver's radios
+    if (!unknown.empty()) { j.Fail(unknown); return false; }
+    if (!sync) {
+      *ask = true;
+      j.Fail(TR("No radio on this receiver shows which firmware it came with. Nothing was written."));
+      return false;
+    }
   }
   const float n = float(radios.size());
   for (size_t i = 0; i < radios.size(); ++i) {
@@ -2577,7 +2584,10 @@ void Ui::DonglePage() {
       const auto ask = [&](std::vector<NekoVrRadio> pick, bool restore) {
         indexRestore_ = restore;
         nekoCount_ = int(pick.size());
-        indexFlash_ = [pick, restore, steam = Utf8(steamvr_.root)](Job& j) { return FlashNekoVrRadios(j, pick, restore, steam); };
+        nekoPick_ = pick;
+        indexFlash_ = [this, pick, restore, steam = Utf8(steamvr_.root)](Job& j) {
+          return FlashNekoVrRadios(j, pick, restore, steam, std::nullopt, &nekoAsk_);
+        };
         openPopup = true;
       };
       const float fs = ImGui::GetFontSize();
@@ -2656,6 +2666,7 @@ void Ui::DonglePage() {
           dongleSeen_.Stop();
           dongleStep_ = DongleStep::Flashing;
           nekoJob_ = true;
+          nekoAsk_ = false;
           job_.Start(indexFlash_);
         }
         ImGui::SameLine();
@@ -2679,6 +2690,21 @@ void Ui::DonglePage() {
         ImGui::PopFont();
       } else {
         ImGui::TextColored(kBad, TR("Failed: %s"), job_.Error().c_str());
+        if (nekoJob_ && nekoAsk_) {   // no radio said which firmware the receiver came with: the same job, with the answer
+          ImGui::Spacing();
+          ImGui::TextUnformatted(TR("Which did this receiver come with? Your NekoVR order lists it."));
+          for (const bool sync : {true, false}) {
+            if (BigButton(sync ? "Valve VR Radio" : "Index HMD", ImGui::GetFontSize() * 12)) {
+              nekoAsk_ = false;
+              dongleStep_ = DongleStep::Flashing;
+              job_.Start([this, sync, pick = nekoPick_, restore = indexRestore_, steam = Utf8(steamvr_.root)](Job& j) {
+                return FlashNekoVrRadios(j, pick, restore, steam, sync, &nekoAsk_);
+              });
+            }
+            ImGui::SameLine();
+          }
+          ImGui::NewLine();
+        }
       }
       ImGui::Spacing();
       if (BigButton(TR("Flash Again"), ImGui::GetFontSize() * 12)) {

@@ -151,9 +151,10 @@ no synced answer, a busy radio, a failed read or a picked radio missing from the
 before anything is written: deciding on part of the receiver could mix builds again. The answer is decided once; the
 flash loop never changes it, and looks each radio up again (the read took it out of its bootloader, into its app). A synced receiver's radios are signed at `max(held, 1619830293)`, so a radio
 that lost its label gets it back. Index HMD radios keep their held version.
-- **Restore with no radio saying synced refuses** ("Nothing was written"): names, hub PID, radio count and
-serials don't tell the two kinds apart, so Index firmware there would be a guess. Flash with no signal gets
-board 23; the two Doorman builds differ only in board id and product string.
+- **No radio saying synced:** Flash and Restore write nothing and ask which the receiver came with, Valve VR Radio
+(synced) or Index HMD, as NekoVR's order lists it. Names, hub PID, radio count and serials don't tell the two
+apart, and the 12-05 Restore all (1.0.5-fafb6c4) signed all 4 of the 4-radio board's radios at 1558748372, so its
+label is gone. Valve VR Radio signs them at 1619830293 again, so the next flash reads it.
 - The NekoVR page offers Flash again to a board-23 radio on a hub with a board-24 one. The updater (which can't read
 the driver's radios' bootloaders) and the installer's dongle update take board 24 on the hub as synced too.
 The dongle manager's receiver title uses board 24's name if any radio runs it.

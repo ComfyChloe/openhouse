@@ -230,6 +230,8 @@ class Ui {
   int nekoCount_ = 0;                      // radios the NekoVR popup is about
   uint16_t nekoVersion_ = 0;               // the packaged Doorman for Index radios, read as the NekoVR list opens
   bool nekoJob_ = false;                   // the job running or done is the NekoVR list's: Flash Again goes back there
+  std::vector<NekoVrRadio> nekoPick_;      // the radios that job is about
+  std::atomic<bool> nekoAsk_{false};       // it wrote nothing: no radio said which firmware the receiver came with
   void WatchNekoVr();
   void WatchDongles(int board);
   Watcher<DongleSeen> dongleSeen_;
