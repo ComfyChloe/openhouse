@@ -276,6 +276,8 @@ class Host : public IVRServerDriverHost, public IVRDriverInput, public IVRProper
       if (w.writeType == PropertyWrite_Set) {
         const auto* p = static_cast<const uint8_t*>(w.pvBuffer);
         g.devices[id].props[w.prop].assign(p, p + w.unBufferSize);
+      } else if (w.writeType == PropertyWrite_Erase) {
+        g.devices[id].props.erase(w.prop);
       }
       w.eError = TrackedProp_Success;
     }

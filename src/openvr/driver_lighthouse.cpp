@@ -477,6 +477,7 @@ class Device : public ITrackedDeviceServerDriver {
     id_ = objectId;
     container_ = VRProperties()->TrackedDeviceToPropertyContainer(objectId);
     SetProperties();
+    connectedProps_ = true;
     if (info_.role == lh::DeviceRole::Controller) CreateInputs();
     else if (info_.role == lh::DeviceRole::Tracker && (HtcTracker() || info_.tundraTracker)) CreateTrackerInputs();
     active_ = true;
@@ -499,7 +500,7 @@ class Device : public ITrackedDeviceServerDriver {
   // SteamVR's idle power-off (power/turnOffControllersTimeout) calls this; the stock
   // driver powers the device off here when it can (Prop_DeviceCanPowerOff), and so do we.
   void EnterStandby() override {
-    const bool canPowerOff = !info_.repeater && (info_.role == lh::DeviceRole::Controller || info_.role == lh::DeviceRole::Tracker);
+    const bool canPowerOff = CanPowerOff();
     Log("SteamVR put " + info_.serial + " in standby" + (canPowerOff ? ": powering it off" : " (not a device we power off)"));
     if (canPowerOff) powerOffRequested_ = true;
   }
@@ -510,7 +511,7 @@ class Device : public ITrackedDeviceServerDriver {
   void DebugRequest(const char* request, char* response, uint32_t size) override {
     std::string answer;
     if (request && std::string(request) == "poweroff") {
-      const bool canPowerOff = !info_.repeater && (info_.role == lh::DeviceRole::Controller || info_.role == lh::DeviceRole::Tracker);
+      const bool canPowerOff = CanPowerOff();
       Log("power-off requested for " + info_.serial + " by an app" + (canPowerOff ? "" : " (not a device we power off)"));
       if (canPowerOff) powerOffRequested_ = true;
       answer = canPowerOff ? "ok" : "not a device that can be powered off";
@@ -526,6 +527,9 @@ class Device : public ITrackedDeviceServerDriver {
 
   bool Active() const { return active_ && (!externalAlive_ || *externalAlive_); }
   bool IsHmd() const { return info_.role == lh::DeviceRole::Hmd; }
+  bool CanPowerOff() const {
+    return !info_.repeater && (info_.role == lh::DeviceRole::Controller || info_.role == lh::DeviceRole::Tracker);
+  }
   // "left_hand" / "right_hand" for a controller, else "".
   std::string Hand() const { return info_.role == lh::DeviceRole::Controller ? info_.controllerRole : std::string(); }
   // A wand with no hand set: its hand follows where it is, as SteamVR's own driver does.
@@ -658,6 +662,10 @@ class Device : public ITrackedDeviceServerDriver {
       held = p.poseIsValid;
     } else if (!p.deviceIsConnected) {
       haveHeld_ = false;  // switched off: it comes back wherever it is
+    }
+    if (p.deviceIsConnected != connectedProps_) {
+      connectedProps_ = p.deviceIsConnected;
+      SetConnectedProperties(connectedProps_);
     }
     const bool changed = pose.hostTime != lastPoseTime_ || p.poseIsValid != lastValid_ ||
                          p.deviceIsConnected != lastConnected_ || p.result != lastResult_ ||
@@ -824,6 +832,20 @@ class Device : public ITrackedDeviceServerDriver {
     g_recorder.Line(text);
   }
 
+  // Match the stock lighthouse driver: erase power-off and identify properties on disconnect
+  // and restore them on reconnect so OpenVR clients see the same lifecycle.
+  void SetConnectedProperties(bool connected) {
+    if (externalAlive_ || !CanPowerOff()) return;
+    auto* props = VRProperties();
+    if (connected) {
+      props->SetBoolProperty(container_, Prop_DeviceCanPowerOff_Bool, true);
+      props->SetBoolProperty(container_, Prop_Identifiable_Bool, true);
+    } else {
+      props->EraseProperty(container_, Prop_DeviceCanPowerOff_Bool);
+      props->EraseProperty(container_, Prop_Identifiable_Bool);
+    }
+  }
+
   void SetProperties() {
     auto* props = VRProperties();
     const PropertyContainerHandle_t c = container_;
@@ -843,8 +865,7 @@ class Device : public ITrackedDeviceServerDriver {
     // its own link: the updater starts this one at once
     props->SetStringProperty(c, Prop_Firmware_ManualUpdateURL_String, (std::string(kUpdateUrl) + "?device=" + info_.serial).c_str());
     props->SetBoolProperty(c, Prop_CanUnifyCoordinateSystemWithHmd_Bool, true);
-    props->SetBoolProperty(c, Prop_DeviceCanPowerOff_Bool,
-                           !info_.repeater && (info_.role == lh::DeviceRole::Controller || info_.role == lh::DeviceRole::Tracker));
+    props->SetBoolProperty(c, Prop_DeviceCanPowerOff_Bool, CanPowerOff());
     if (info_.repeater) { RepeaterProperties(); return; }
     switch (info_.role) {
       case lh::DeviceRole::Controller: {
@@ -1331,6 +1352,7 @@ class Device : public ITrackedDeviceServerDriver {
   bool haveHeld_ = false;
   double lastPoseTime_ = -1;
   bool lastValid_ = false, lastConnected_ = false;
+  bool connectedProps_ = false;
   ETrackingResult lastResult_ = TrackingResult_Uninitialized;
   int battery_ = -1;
   bool charging_ = false;
