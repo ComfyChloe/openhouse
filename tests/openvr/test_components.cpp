@@ -21,6 +21,7 @@
 #endif
 #include "openvr/host_frame.hpp"
 #include "openvr/haptic_routing.hpp"
+#include "openvr/lost_hold.hpp"
 #include "openvr/telemetry_server.hpp"
 #include "openvr/watchdog.hpp"
 #include "openvr/device_abi.hpp"
@@ -1286,4 +1287,17 @@ TEST(HandSkeletonTest, StickRightMovesThumbRight) {
   };
   for (bool controller : {true, false})
     EXPECT_GT(tipX(1, controller) - tipX(-1, controller), 0.005f) << (controller ? "with" : "without") << " controller";
+}
+
+// settings.json "lostGraceMs": a lost controller or tracker stays valid on SteamVR that long (a wand
+// that reacquires in 46 ms no longer blinks out), then is hidden; with 0 (the default) at once.
+// Elsewhere, with "hideLostDevices" off, and the headset, it is always held.
+TEST(LostHold, SteamVrHidesOnlyAfterTheGrace) {
+  using lh::openvr::LostPoseValid;
+  EXPECT_FALSE(LostPoseValid(false, true, 0.0, 0.0));  // off
+  EXPECT_TRUE(LostPoseValid(false, true, 0.0, 0.15));
+  EXPECT_TRUE(LostPoseValid(false, true, 0.1, 0.15));
+  EXPECT_FALSE(LostPoseValid(false, true, 0.15, 0.15));
+  EXPECT_TRUE(LostPoseValid(true, true, 5.0, 0.0));   // the headset
+  EXPECT_TRUE(LostPoseValid(false, false, 5.0, 0.0));  // Monado, WiVRn, or hideLostDevices off
 }

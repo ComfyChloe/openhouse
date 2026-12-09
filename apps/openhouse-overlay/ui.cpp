@@ -1693,19 +1693,23 @@ void Ui::SettingsPage() {
     if (ImGui::Checkbox(label, &v)) set(key, v, label);
     if (help) Tip(help);
   };
-  auto slider = [&](const char* key, const char* label, const char* help) {
+  auto slider = [&](const char* key, const char* label, const char* help, float max, float fallback) {
     static std::map<std::string, float> editing;
-    float v = editing.count(key) ? editing[key] : st.value(key, 60.f);
+    float v = editing.count(key) ? editing[key] : st.value(key, fallback);
     ImGui::SetNextItemWidth(ImGui::GetFontSize() * 20);
-    if (ImGui::SliderFloat(label, &v, 0, 150, TR("%.0f ms"))) editing[key] = std::round(v / 5) * 5;
+    if (ImGui::SliderFloat(label, &v, 0, max, TR("%.0f ms"))) editing[key] = std::round(v / 5) * 5;
     Tip(help);
     if (ImGui::IsItemDeactivatedAfterEdit()) { set(key, editing[key], label); editing.erase(key); }
   };
   ImGui::SeparatorText(TR("Output"));
-  slider("positionSmoothingMs", TR("Position smoothing"), TR("Higher is steadier, lower reacts faster"));
-  slider("rotationSmoothingMs", TR("Rotation smoothing"), TR("Higher is steadier, lower reacts faster"));
+  slider("positionSmoothingMs", TR("Position smoothing"), TR("Higher is steadier, lower reacts faster"), 150, 60);
+  slider("rotationSmoothingMs", TR("Rotation smoothing"), TR("Higher is steadier, lower reacts faster"), 150, 60);
   toggle("predictWithAcceleration", TR("Acceleration prediction"), TR("Less lag on fast moves"));
-  ImGui::BeginDisabled(!steamvr);
+  ImGui::BeginDisabled(!steamvr);  // only SteamVR hides a lost device
+  toggle("hideLostDevices", TR("Hide lost controllers and trackers"), TR("Off keeps them where they were last seen"));
+  ImGui::BeginDisabled(!st.value("hideLostDevices", false));
+  slider("lostGraceMs", TR("Hide after"), TR("Short dropouts don't make them blink out"), 500, 0);
+  ImGui::EndDisabled();
   toggle("showRepeatersInSteamVR", TR("Show repeaters in SteamVR"), TR("Restart SteamVR after changing it"));
   ImGui::EndDisabled();
   ImGui::SeparatorText(TR("Mixed basestations (experimental)"));
