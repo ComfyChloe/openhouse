@@ -382,3 +382,31 @@ could reuse the old resting place until the device moved again (issue #47, findi
   requires the hold to be gone. Commenting out the reset makes the test fail with the
   old held pose still present; the restored fix passes it. Full runtime suite: 25/25
   passed. Full unit suite: 30 passed, 1 skipped. No live hardware improvement is claimed.
+
+## Frame gate after a dark stretch (2026-12-09)
+
+Report: devices held close together or on each other and shaken fast lose tracking
+(v1.0.5, two 1.0 bases, stock Watchman receivers). In the replays a controller held
+20-35 cm from a tracker and shaken (gyro up to 10 rad/s, accelerometer up to 4 g, never
+clipped) got almost no light for 0.7 s. Coasting on the IMU alone carried the pose more
+than 10 cm off, and the frame gate (`kFrameRejectMove`) then refused every frame that
+would have caught it up: the pose ran 40-100 cm away until the refused-light reset.
+The light itself was clean (no repeated sensors, no outlying angles).
+
+* **Fix** (`LighthouseDirect::ApplyOpticalResiduals`): the gate's move grows by
+  `kGapGateGrowth` (1 m/s) with the time since the last light taken, once that is over
+  `kGapGateAfter` (0.1 s). A frame a few ms after the last still moves the device at most 10 cm.
+* **Results** (continuous replays, room copies): the reports' resets 7 -> 4 (one
+  tracker's fly-away gone); fastmotion3 resets 16 -> 10, coasting 2.8 -> 1.7 %;
+  fastmotion4 jumps 527 -> 468; spin-01 coasting 2.4 -> 1.6 % (it tracks a fast spin it
+  coasted through before, which counts as more jumps > 6 m/s); fastmotion5, testswing,
+  ms4-01 and vrchat-01 unchanged; fastmotionindex and wandfast-01 within noise.
+* Tried and dropped: from the second refused frame in a row, applying the correction
+  capped at the gate's move (more jumps: spin-01 82 -> 226, fastmotion5 670 -> 932);
+  taking a frame the other bases' limit refuses as the device's alone (a controller
+  flew out of bounds); reacquiring sooner after a dark stretch (never fired: the other
+  sweep axis kept being taken); reacquiring when one sweep axis keeps being refused (many
+  more resets); 2 m/s growth (no better, fastmotion4 coasting 2.8 -> 3.9 %), 0.5 m/s (too little).
+* Still open: the left controller's event in `rep-151936` resets once (the pose fits
+  one sweep axis and the other's frames are refused); a controller shaken hard in the
+  dark for 0.7 s can't be held by the IMU alone.

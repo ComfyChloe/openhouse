@@ -44,6 +44,8 @@ class LighthouseDirect {
   static constexpr double kSaturatedJerkScale = 10;  // process noise while the accelerometer saturates
   static constexpr double kClippedGateMove = 0.30;   // m: the frame gate's move while the accelerometer clips
   static constexpr double kClippedGateFor = 0.25;    // s after the last clipped sample
+  static constexpr double kGapGateAfter = 0.1;      // s without light taken before the frame gate's move grows
+  static constexpr double kGapGateGrowth = 1.0;     // m/s: how fast it grows with the time since the last light
   // Blind (no light for kBlindAfter s): velocity capped at kBlindMaxSpeed m/s and faded with
   // the time constant kBlindFade s (see ImuUpdate).
   static constexpr double kBlindAfter = 0.1, kBlindMaxSpeed = 6.0, kBlindFade = 0.2;

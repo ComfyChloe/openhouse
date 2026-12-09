@@ -570,6 +570,14 @@ bool LighthouseDirect::ApplyOpticalResiduals(const OpticalFrame& frame, const Ba
   // vrchat-01 unchanged: their accelerometers barely clip). 35 cm gained nothing more and
   // cost jumps; widening it by time refused instead (frames already metres off by then).
   filter_.frameRejectMove = swing_ && time - accelClippedAt_ < kClippedGateFor ? kClippedGateMove : DirectFilter::kFrameRejectMove;
+  // Not stock: the frame gate's 10 cm is what one frame can move a device a few ms after the last. After a dark stretch
+  // in fast motion (a controller held against another device and shaken: 0.7 s with almost no light) the IMU alone has
+  // carried the pose further off than that, and the gate refused every frame that would have caught it up while the
+  // pose ran away, until the refused-light reset. The allowance grows with the time since the last light taken
+  // (report replays: resets 7 -> 4; fastmotion3 16 -> 10, coasting 2.8 -> 1.7 %; the rest of the suite unchanged or
+  // close: 2 m/s gave no more and cost fastmotion4 coasting, 0.5 m/s did too little).
+  const double sinceLight = time - lastOpticalTime_;
+  if (sinceLight > kGapGateAfter) filter_.frameRejectMove = std::max(filter_.frameRejectMove, DirectFilter::kFrameRejectMove + kGapGateGrowth * sinceLight);
   const uint64_t gatedBefore = filter_.gatedRows;
   const bool ok = filter_.Update(residuals, R, Eigen::Map<Vec>(z.data(), m), true);
   filter_.frameGateOff = false;
