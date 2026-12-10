@@ -327,9 +327,6 @@ class Session {
   // Applied at once on live USB: restricts Doorman Dongle hop channels via cmd 0x36.
   virtual void SetDoormanChannelPolicy(const DoormanChannelPolicy& policy) { (void)policy; }
   virtual DoormanChannelPolicy DoormanChannelPolicyCurrent() const { return {}; }
-  // settings.json "hideLostDevices": a lost controller or tracker is reported as lost (the
-  // host hides it) instead of held where it was last seen. Off by default.
-  virtual bool HideLostDevices() const { return false; }
 
   // Wireless receivers (dongles), live USB only: serial, and the device paired and
   // connected to it now ("" if none).

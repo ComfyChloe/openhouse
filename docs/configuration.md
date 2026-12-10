@@ -48,6 +48,8 @@ openhouse-overlay's Settings page changes it for you, but you can also edit it b
 | `disabledDevices` | openhouse ignores these devices completely |
 | `disableImuDevices` | Ignores the IMU on these devices and tracks them optically only (useful for devices with a broken or noisy IMU) |
 | `positionSmoothingMs`, `rotationSmoothingMs` | How long a tracking correction takes to show up, 60 ms by default. Lower means less delay, but small corrections can show up as tiny jumps. 0 turns it off |
+| `hideLostDevices` | SteamVR only: hides a controller or tracker that loses tracking. Off keeps it where it was last seen until it's found again. On by default |
+| `lostGraceMs` | With `hideLostDevices` on, waits up to this many ms (0–500, the overlay's "Hide after" slider) before hiding a lost device, so short dropouts don't make it blink out. 0 (hidden at once) by default; 150 covers most dropouts |
 | `predictWithAcceleration` | Helps SteamVR predict where your controllers will be during fast motion. On by default |
 | `useSteamVRRooms` | See [below](#use-steamvrs-rooms). On by default |
 | `showRepeatersInSteamVR` | Lists Doorman repeaters in SteamVR's device list, for their status. On by default. Restart SteamVR after changing it |
