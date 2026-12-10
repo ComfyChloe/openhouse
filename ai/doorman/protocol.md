@@ -206,6 +206,9 @@ more than 7 devices the main names the 7 to listen to in each NEED, the ones tha
 * POLL flag `DML_F_SACK` (0x20): the dongle holds the answer that came after a lost one (seq ack+2) and
   delivers both in order when the lost one arrives; a radio that knows the flag resends only the lost one.
   Older radios resend both (the dongle drops the repeat).
+* POLL flag `DML_F_SACK2` (0x40, dongle 0x0051 only): the dongle also held seq ack+3. Dropped in 0x0052: when
+  the lost one came, all held answers were decoded inline in the exchange (~320-720 us each), which overran the
+  slot, moved the POLLs late and knocked dongles in step out of it. Radios 0x6A000035 / 0x0A000028 still take it.
 * Radio queue: batches queue up to 4 answers' worth; over that, light is dropped and IMU may still use the
   whole 1 KB. An answer closes the open batch only when nothing closed is waiting.
 * Light is also dropped once the oldest queued batch is older than 3 cycles (25 ms at least), so a lossy

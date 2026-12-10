@@ -174,7 +174,7 @@ static void pairs_load(void)
     if (listed) pairs_dirty = 1;                            /* (an unlisted page is saved below) */
   }
   kx_issued = plist.kx_reserved;                            /* (epochs reserved before a reset are skipped) */
-  r->flags &= ROLE_F_NO_AUTO | ROLE_F_DEFAULTED;
+  r->flags &= ROLE_F_NO_AUTO | ROLE_F_DEFAULTED | ROLE_F_LAT_MASK;
   role_defaults(BOARD_NEKO_RADIO);
   /* a repeater without a main (main_base 0) picks one itself */
   for (int k = 0; k < DML_SLOTS; k++) slot_ent[k] = -1;
@@ -239,7 +239,6 @@ typedef struct {
      on in order) and announced in the POLL (DML_F_SACK), so the radio resends only the lost one. Go-back alone cost
      two cycles and a wasted answer per loss. */
   uint8_t held, held_seq, held_n, held_buf[DML_MAXLEN];
-  uint8_t held2, held2_n, held2_buf[DML_MAXLEN];   /* the one after the kept one (seq held_seq + 1, DML_F_SACK2) */
   uint8_t late_state;                   /* its radio's late answers as it last said (0xFF: not known yet) */
   uint8_t lat_state;                    /* its radio's low latency state as it last said (0xFF: not known yet) */
   uint32_t lat_ask_ms;                  /* when the level was last sent to it (0: nothing waiting) */
@@ -763,8 +762,7 @@ static int poll_build(slot_t *s, uint8_t *b, uint8_t i, uint8_t ch, int down_max
   uint8_t *p = b + 1;
   int len = DML_POLL_HDR;
   p[0] = DML_POLL; p[1] = i;
-  p[2] = (uint8_t)((s->last_seq & DML_F_SEQ_MASK) | (s->dseq ? DML_F_DSEQ : 0) | (s->held ? DML_F_SACK : 0) |
-                   (s->held && s->held2 ? DML_F_SACK2 : 0));
+  p[2] = (uint8_t)((s->last_seq & DML_F_SEQ_MASK) | (s->dseq ? DML_F_DSEQ : 0) | (s->held ? DML_F_SACK : 0));
   p[3] = cycle; p[4] = (uint8_t)next_mask; p[5] = (uint8_t)(next_mask >> 8);
   p[6] = (uint8_t)(period_us >= PERIOD_MAX_US ? 255 : period_us / 50); p[7] = max_resp;
   /* Link keys: a device that has a key takes only tagged downlink (and the exchange's frames without). Right after
@@ -840,12 +838,6 @@ static void answer_take(slot_t *s, uint8_t i, const uint8_t *r, int n, uint8_t r
       s->dup_run = 0;
       return;
     }
-    if (s->held && !s->held2 && seq == ((s->held_seq + 1) & DML_F_SEQ_MASK) && n - DML_RESP_HDR <= DML_MAXLEN) {
-      s->held2 = 1; s->held2_n = (uint8_t)(n - DML_RESP_HDR); s->held_set++;   /* the lost one's resend was lost too */
-      memcpy(s->held2_buf, r + DML_RESP_HDR, s->held2_n);
-      s->dup_run = 0;
-      return;
-    }
     s->dup++;
     /* Go-back gives one or two of these in a row. A long run means the radio is repeating a seq we
        already accepted and cannot hear which one we want - a POLL whose ack bits were corrupted but
@@ -871,14 +863,8 @@ static void answer_take(slot_t *s, uint8_t i, const uint8_t *r, int n, uint8_t r
       s->last_seq = s->held_seq; s->air_bytes += s->held_n; s->held_used++;
       memcpy(s->pend, s->held_buf, s->held_n);
       s->pend_n = s->held_n; s->pend_k = 0;
-      if (s->held2) {                                      /* and the one after it */
-        while (decode_step(s)) {}
-        s->last_seq = (uint8_t)((s->held_seq + 1) & DML_F_SEQ_MASK); s->air_bytes += s->held2_n; s->held_used++;
-        memcpy(s->pend, s->held2_buf, s->held2_n);
-        s->pend_n = s->held2_n; s->pend_k = 0;
-      }
     }
-    s->held = 0; s->held2 = 0;                                           /* (otherwise stale: the radio went back further) */
+    s->held = 0;                                           /* (otherwise stale: the radio went back further) */
   }
   if (!defer_decode) while (decode_step(s)) {}
 }
@@ -1161,7 +1147,7 @@ static void slot_reset(uint8_t i)
   memset(s->ident, 0, sizeof s->ident);
   s->up_head = s->up_tail; s->frag_left = 0; s->pk_rest = 0; s->down_sent = 0;
   s->pend_n = s->pend_k = 0;                               /* the old device's answer isn't for the new codec */
-  s->held = 0; s->held2 = 0;
+  s->held = 0;
   s->late_state = 0xFF; s->ver_asked = 0; s->late_ask_ms = 0;   /* told again: a radio that rebooted has them on */
   s->lat_state = 0xFF; s->lat_ask_ms = 0;                  /* (a joining radio is back at off) */
   s->g_have = 0; s->g_miss = 0; s->g_per[1] = 0;           /* joined afresh from a beacon: no old hop state */
@@ -1974,7 +1960,7 @@ static uint16_t need_one(uint8_t sid, uint16_t want, uint16_t listen, uint32_t t
     /* The expected seq (it goes on, and so does a held one after it), or the one after it (kept, as a selective
        ack: the POLL then asks the device for the missing one only). Anything else is old. */
     const uint8_t d = (uint8_t)((rp[2] - s->last_seq) & DML_F_SEQ_MASK);
-    if (d != 1 && !(d == 2 && !s->held) && !(d == 3 && s->held && !s->held2)) continue;
+    if (d != 1 && !(d == 2 && !s->held)) continue;
     rly[i].relayed++;
     while (decode_step(s)) {}                                /* its previous answer first, to keep frames in order */
     if (slot_skipping(s)) continue;                          /* that answer made the slot rejoin: drop this one */

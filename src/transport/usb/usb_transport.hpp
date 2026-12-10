@@ -351,6 +351,7 @@ class UsbTransport {
   DoormanChannelPolicy channelPolicy_;
   bool channelPolicyDirty_ = false;
   std::set<std::string> homesOld_;   // dongles warned about firmware too old for their share
+  std::map<std::string, double> homesBusyT_;   // when each dongle last had a device (PlanDoormanHomes)
   void ScanDoorman();            // probe thread
   void PumpDoorman(double now);
   std::map<std::string, double> doormanHoldReq_;   // under doormanMutex_: serial -> seconds asked (HoldDoormanDongle)
