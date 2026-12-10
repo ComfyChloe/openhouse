@@ -137,6 +137,7 @@ bool StartUpdaterApp(const std::vector<std::string>& args) {
 #include "lh/bug_report.hpp"
 #include "host_frame.hpp"
 #include "haptic_routing.hpp"
+#include "lost_hold.hpp"
 #include "repeater_icons.hpp"   // generated (cmake/embed_files.cmake)
 #include "../../doorman/common/doorman_versions.h"
 #include <set>
@@ -264,6 +265,8 @@ Recorder g_recorder;
 // Every message goes to the viewers (they filter for themselves); the host's log gets
 // Info and up unless LH_LOG_LEVEL says otherwise.
 lh::openvr::TelemetryServer g_telemetry;
+std::atomic<double> g_lostGrace{0};  // s, settings.json "lostGraceMs" (lost_hold.hpp)
+std::atomic<bool> g_hideLost{true};  // settings.json "hideLostDevices" (lost_hold.hpp)
 const lh::LogLevel g_logLevel = lh::MinimumLogLevelFromEnvironment();
 
 // Always on, as SteamVR's vrserver.txt: <data dir>/logs/openhouse.txt, the run before as
@@ -477,6 +480,7 @@ class Device : public ITrackedDeviceServerDriver {
     id_ = objectId;
     container_ = VRProperties()->TrackedDeviceToPropertyContainer(objectId);
     SetProperties();
+    connectedProps_ = true;
     if (info_.role == lh::DeviceRole::Controller) CreateInputs();
     else if (info_.role == lh::DeviceRole::Tracker && (HtcTracker() || info_.tundraTracker)) CreateTrackerInputs();
     active_ = true;
@@ -499,7 +503,7 @@ class Device : public ITrackedDeviceServerDriver {
   // SteamVR's idle power-off (power/turnOffControllersTimeout) calls this; the stock
   // driver powers the device off here when it can (Prop_DeviceCanPowerOff), and so do we.
   void EnterStandby() override {
-    const bool canPowerOff = !info_.repeater && (info_.role == lh::DeviceRole::Controller || info_.role == lh::DeviceRole::Tracker);
+    const bool canPowerOff = CanPowerOff();
     Log("SteamVR put " + info_.serial + " in standby" + (canPowerOff ? ": powering it off" : " (not a device we power off)"));
     if (canPowerOff) powerOffRequested_ = true;
   }
@@ -510,7 +514,7 @@ class Device : public ITrackedDeviceServerDriver {
   void DebugRequest(const char* request, char* response, uint32_t size) override {
     std::string answer;
     if (request && std::string(request) == "poweroff") {
-      const bool canPowerOff = !info_.repeater && (info_.role == lh::DeviceRole::Controller || info_.role == lh::DeviceRole::Tracker);
+      const bool canPowerOff = CanPowerOff();
       Log("power-off requested for " + info_.serial + " by an app" + (canPowerOff ? "" : " (not a device we power off)"));
       if (canPowerOff) powerOffRequested_ = true;
       answer = canPowerOff ? "ok" : "not a device that can be powered off";
@@ -526,6 +530,9 @@ class Device : public ITrackedDeviceServerDriver {
 
   bool Active() const { return active_ && (!externalAlive_ || *externalAlive_); }
   bool IsHmd() const { return info_.role == lh::DeviceRole::Hmd; }
+  bool CanPowerOff() const {
+    return !info_.repeater && (info_.role == lh::DeviceRole::Controller || info_.role == lh::DeviceRole::Tracker);
+  }
   // "left_hand" / "right_hand" for a controller, else "".
   std::string Hand() const { return info_.role == lh::DeviceRole::Controller ? info_.controllerRole : std::string(); }
   // A wand with no hand set: its hand follows where it is, as SteamVR's own driver does.
@@ -641,23 +648,27 @@ class Device : public ITrackedDeviceServerDriver {
     if (pose.valid) {
       held_ = p;
       haveHeld_ = true;
+      lostSince_.reset();
     } else if (haveHeld_ && p.deviceIsConnected) {
       // Lost: held where it was last seen until light finds it again, reported out of range.
       // liblh's lost record is an identity pose, which a host would show at the origin.
-      // SteamVR hides a controller or tracker whose pose is invalid, as with its own driver;
-      // Monado and WiVRn show an invalid pose at the origin instead, so there it stays valid.
-      // The headset is always held: SteamVR shows its grey tracking-lost screen otherwise.
+      // On SteamVR it is hidden (settings.json "hideLostDevices"), after "lostGraceMs" if set (lost_hold.hpp).
       static const bool hostHides = HostName().rfind("vrserver", 0) == 0;
+      if (!lostSince_) lostSince_ = now;
       p = held_;
       for (int i = 0; i < 3; ++i) p.vecVelocity[i] = p.vecAngularVelocity[i] = p.vecAcceleration[i] = p.vecAngularAcceleration[i] = 0;
       p.qWorldFromDriverRotation = {rawRotation.w(), rawRotation.x(), rawRotation.y(), rawRotation.z()};
       for (int i = 0; i < 3; ++i) p.vecWorldFromDriverTranslation[i] = rawFromWorld_.translation()[i];
       p.poseTimeOffset = 0;
       p.result = TrackingResult_Running_OutOfRange;
-      p.poseIsValid = IsHmd() || !hostHides;
+      p.poseIsValid = lh::openvr::LostPoseValid(IsHmd(), hostHides && g_hideLost, now - *lostSince_, g_lostGrace);
       held = p.poseIsValid;
     } else if (!p.deviceIsConnected) {
       haveHeld_ = false;  // switched off: it comes back wherever it is
+    }
+    if (p.deviceIsConnected != connectedProps_) {
+      connectedProps_ = p.deviceIsConnected;
+      SetConnectedProperties(connectedProps_);
     }
     const bool changed = pose.hostTime != lastPoseTime_ || p.poseIsValid != lastValid_ ||
                          p.deviceIsConnected != lastConnected_ || p.result != lastResult_ ||
@@ -824,6 +835,20 @@ class Device : public ITrackedDeviceServerDriver {
     g_recorder.Line(text);
   }
 
+  // Match the stock lighthouse driver: erase power-off and identify properties on disconnect
+  // and restore them on reconnect so OpenVR clients see the same lifecycle.
+  void SetConnectedProperties(bool connected) {
+    if (externalAlive_ || !CanPowerOff()) return;
+    auto* props = VRProperties();
+    if (connected) {
+      props->SetBoolProperty(container_, Prop_DeviceCanPowerOff_Bool, true);
+      props->SetBoolProperty(container_, Prop_Identifiable_Bool, true);
+    } else {
+      props->EraseProperty(container_, Prop_DeviceCanPowerOff_Bool);
+      props->EraseProperty(container_, Prop_Identifiable_Bool);
+    }
+  }
+
   void SetProperties() {
     auto* props = VRProperties();
     const PropertyContainerHandle_t c = container_;
@@ -843,8 +868,7 @@ class Device : public ITrackedDeviceServerDriver {
     // its own link: the updater starts this one at once
     props->SetStringProperty(c, Prop_Firmware_ManualUpdateURL_String, (std::string(kUpdateUrl) + "?device=" + info_.serial).c_str());
     props->SetBoolProperty(c, Prop_CanUnifyCoordinateSystemWithHmd_Bool, true);
-    props->SetBoolProperty(c, Prop_DeviceCanPowerOff_Bool,
-                           !info_.repeater && (info_.role == lh::DeviceRole::Controller || info_.role == lh::DeviceRole::Tracker));
+    props->SetBoolProperty(c, Prop_DeviceCanPowerOff_Bool, CanPowerOff());
     if (info_.repeater) { RepeaterProperties(); return; }
     switch (info_.role) {
       case lh::DeviceRole::Controller: {
@@ -1329,8 +1353,10 @@ class Device : public ITrackedDeviceServerDriver {
   ETrackingResult recResult_ = TrackingResult_Uninitialized;
   DriverPose_t held_{};    // the last valid pose: what a device that loses tracking keeps
   bool haveHeld_ = false;
+  std::optional<double> lostSince_;  // when the pose went invalid (now), while held
   double lastPoseTime_ = -1;
   bool lastValid_ = false, lastConnected_ = false;
+  bool connectedProps_ = false;
   ETrackingResult lastResult_ = TrackingResult_Uninitialized;
   int battery_ = -1;
   bool charging_ = false;
@@ -2256,6 +2282,7 @@ class Provider : public IServerTrackedDeviceProvider {
     static const std::map<std::string, SettingType> keys = {
         {"positionSmoothingMs", SettingType::Number}, {"rotationSmoothingMs", SettingType::Number},
         {"predictWithAcceleration", SettingType::Bool},
+        {"hideLostDevices", SettingType::Bool}, {"lostGraceMs", SettingType::Number},
         {"mixedLight", SettingType::Bool}, {"mixedLightControllers", SettingType::Bool},
         {"mixedLightTrackers", SettingType::Bool}, {"mixedLightScout", SettingType::Bool},
         {"mixedLightPreferLh2", SettingType::Bool}, {"mixedLightRotorReference", SettingType::Bool},
@@ -2942,8 +2969,11 @@ class Provider : public IServerTrackedDeviceProvider {
     const double rotation = std::clamp(number("rotationSmoothingMs", 60), 0.0, 1000.0) / 1000.0;
     const bool acceleration = flag(f, "predictWithAcceleration", true);
     session_->SetOutputTuning(position, rotation, acceleration);
+    g_lostGrace = std::clamp(number("lostGraceMs", 0), 0.0, 500.0) / 1000.0;
+    g_hideLost = flag(f, "hideLostDevices", true);
     applied_ = {{"positionSmoothingMs", position * 1000}, {"rotationSmoothingMs", rotation * 1000},
-                {"predictWithAcceleration", acceleration}, {"useSteamVRRooms", flag(f, "useSteamVRRooms", true)},
+                {"predictWithAcceleration", acceleration}, {"hideLostDevices", g_hideLost.load()},
+                {"lostGraceMs", g_lostGrace * 1000}, {"useSteamVRRooms", flag(f, "useSteamVRRooms", true)},
                 {"showRepeatersInSteamVR", flag(f, "showRepeatersInSteamVR", true)}};
     if (const auto names = f.find("trackerNames"); names != f.end() && names->is_object())
       applied_["trackerNames"] = *names;

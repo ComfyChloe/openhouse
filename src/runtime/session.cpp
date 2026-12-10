@@ -440,10 +440,6 @@ class SessionImpl final : public Session, public InputSinkBase {
     std::lock_guard lock(mutex_);
     return channelPolicy_;
   }
-  bool HideLostDevices() const override {
-    std::lock_guard lock(mutex_);
-    return hideLost_;
-  }
   bool Enabled(const DeviceId& id) const { return !disabled_.count(id); }
   void CollectLogs(Device* d);
   void MaybeSave();
@@ -480,7 +476,6 @@ class SessionImpl final : public Session, public InputSinkBase {
   MixedLightOptions mixed_;  // SetMixedLight
   DoormanChannelPolicy channelPolicy_;  // settings.json "doormanChannels"
   runtime::RotorReference rotorReference_;  // MixedLightOptions::rotorReference
-  bool hideLost_ = false;    // settings.json "hideLostDevices"
   bool mixedActive_ = false;  // mixed_.enabled, and a 2.0 station to sort (UpdateMixedRoom)
   double mixedSince_ = 0;     // when mixedActive_ last changed
   double lastLh2Light_ = -1e300;  // the latest beam word from any device
@@ -2022,10 +2017,6 @@ void SessionImpl::LoadSettings() {
         throw std::runtime_error("mixedLight must be true, false or an object");
       }
       mixed_ = o;
-    }
-    if (j.contains("hideLostDevices")) {
-      if (!j.at("hideLostDevices").is_boolean()) throw std::runtime_error("hideLostDevices must be true or false");
-      hideLost_ = j.at("hideLostDevices").get<bool>();
     }
     channelPolicy_ = doorman_channels::ParsePolicy(j);
     if (j.contains("roles")) {
