@@ -36,7 +36,9 @@ void UsbTransport::Log(LogLevel level, const char* format, ...) {
   if (n > 0) std::vsnprintf(line.data(), line.size() + 1, format, again);
   va_end(again);
   while (!line.empty() && line.back() == '\n') line.pop_back();
-  sink_->OnTransportLog(level, line);
+  // Through the decoding thread: the sink takes the session's lock, which tracking holds while it
+  // works, and the reader must never wait on it. Lines stay in order with the data around them.
+  decoder_.Call([level, line = std::move(line)](IInputSink* sink) { sink->OnTransportLog(level, line); });
 }
 namespace {
 
@@ -301,6 +303,7 @@ UsbTransport::OpenResult UsbTransport::OpenEndpoint(const HidEntry& entry, Open*
   o = Open{};
   o.dev = h;
   o.path = d->path;
+  o.port = d->port;
   o.info.vid = d->vid;
   o.info.pid = d->pid;
   o.info.iface = uint8_t(d->iface);
@@ -487,7 +490,8 @@ void UsbTransport::SetCapture(const std::string& path) {
 
 bool UsbTransport::Start() {
   if (thread_.joinable() || !open_.empty()) return false;
-  decoder_ = ReportDecoder(sink_);  // no stale unwrap/protocol state after Stop/Start
+  decoder_.Reset();  // no stale unwrap/protocol state after Stop/Start
+  decoder_.Start();
   if (hid_init() != 0) return false;
   if (!opts_.capturePath.empty() && !capture_.Open(opts_.capturePath)) {
     Log(LogLevel::Error, "cannot open capture %s\n", opts_.capturePath.c_str());
@@ -591,8 +595,7 @@ void UsbTransport::RequestVersion(Open& o) {
   wirelessProtocol_ = 1;
   if (!o.versionRequestTime)
     Log(LogLevel::Debug, "%s: protocol versioning supported, requesting %d\n", o.info.serial.c_str(), wirelessProtocol_);
-  decoder_.SetVersionNegotiation(o.info.ep);
-  decoder_.Wireless(o.info.ep)->SetPendingVersionRequest();
+  decoder_.RequestVersion(o.info.ep);
   o.versionRequestTime = HostNow();  // retry even if the first HID write fails
   RequestProtocolVersion(o.dev, wirelessProtocol_);
 }
@@ -600,25 +603,25 @@ void UsbTransport::RequestVersion(Open& o) {
 void UsbTransport::WakeDarkDevice(Open& o, double now) {
   constexpr double kFirst = 3.0, kMax = 60.0;  // s without light
   if (!o.wantVersion || o.info.kind != EndpointKind::Wireless) return;
-  auto* w = decoder_.Wireless(o.info.ep);
-  if (!w) return;
+  const auto w = decoder_.State(o.info.ep);
+  if (!w.wireless) return;
   if (o.lightAt == 0) o.lightAt = o.imuAt = now;
-  if (w->LightPackets() != o.lightPackets) {
-    o.lightPackets = w->LightPackets();
+  if (w.lightPackets != o.lightPackets) {
+    o.lightPackets = w.lightPackets;
     o.lightAt = now;
     o.wakes = 0;
   }
-  if (w->ImuPackets() != o.imuPackets) {
-    o.imuPackets = w->ImuPackets();
+  if (w.imuPackets != o.imuPackets) {
+    o.imuPackets = w.imuPackets;
     o.imuAt = now;
   }
-  if (o.versionRequestTime != 0 || w->ProtocolVersion() == 2) return;   // a request is on its way
+  if (o.versionRequestTime != 0 || w.protocolVersion == 2) return;   // a request is on its way
   const double wait = std::min(kMax, kFirst * double(1u << std::min(o.wakes, 5)));
   const double dark = now - o.lightAt;
   if (dark < wait || now - o.imuAt > 0.5 || now - o.lastWake < wait) return;
   // Taking turns: its protocol requested again, then its light mode cycled (the other mode, and
   // back to the one it announced), in case the request alone doesn't bring the light back.
-  const int mode = w->OpticalSub();
+  const int mode = w.opticalSub;
   const bool cycle = (o.wakes & 1) && (mode == 0 || mode == 1);
   Log(o.wakes == 0 ? LogLevel::Info : LogLevel::Debug, "%s: no light for %.0f s while its IMU keeps coming; %s\n",
       o.info.serial.c_str(), dark, cycle ? "cycling its light mode" : "asking for its radio protocol again");
@@ -635,7 +638,9 @@ void UsbTransport::WakeDarkDevice(Open& o, double now) {
 
 void UsbTransport::SetReceiver(const Open& o, const std::string& connected) {
   std::lock_guard lock(receiversMutex_);
-  receivers_[o.receiver] = Receiver{o.receiver, connected, o.info.pid};
+  Receiver r{o.receiver, connected, o.info.pid};
+  r.port = o.port;
+  receivers_[o.receiver] = r;
 }
 
 void UsbTransport::DropReceiver(const std::string& serial) {
@@ -1051,6 +1056,7 @@ void UsbTransport::Stop() {
   stop_ = true;
   if (probe_.joinable()) probe_.join();
   if (thread_.joinable()) thread_.join();
+  decoder_.Stop();   // what the reader queued is decoded; from here sink calls run inline
   // Opens still stuck on a device: a while for them to give up (each HID call does, in the end).
   for (int i = 0; i < 100 && openWorkers_ > 0; ++i) std::this_thread::sleep_for(std::chrono::milliseconds(50));
   if (openWorkers_ > 0) Log(LogLevel::Warn, "%d device(s) still not answering at shutdown\n", int(openWorkers_));
@@ -1089,6 +1095,50 @@ void UsbTransport::Stop() {
   capture_.Close();
 }
 
+void UsbTransport::TrackHealth(double passStart) {
+  if (lastPass_ > 0) minutePause_ = std::max(minutePause_, passStart - lastPass_);
+  lastPass_ = passStart;
+  if (healthFrom_ == 0) { healthFrom_ = passStart; hostSampler_.Sample(); return; }
+  if (passStart - healthFrom_ < 60) return;
+  const DecodeQueue::Stats d = decoder_.TakeStats();
+  Health h;
+  h.seconds = passStart - healthFrom_;
+  h.longestPauseMs = minutePause_ * 1000;
+  h.fullReads = minuteFullReads_;
+  h.decodeLagMs = d.maxLag * 1000;
+  h.decodeBusyPercent = 100 * d.busy / h.seconds;
+  h.queueMax = d.maxDepth;
+  h.dropped = d.dropped;
+  h.stale = d.stale;
+  h.load = hostSampler_.Sample();
+  healthFrom_ = passStart;
+  minutePause_ = 0;
+  minuteFullReads_ = 0;
+  // Worth a warning: the reader stood still long enough for a receiver's buffer to overflow, or
+  // reports were lost here.
+  const bool bad = h.longestPauseMs > 100 || h.dropped || h.stale;
+  Log(bad ? LogLevel::Warn : LogLevel::Info,
+      "USB (%.0f s): reader paused up to %.0f ms, %llu full reads; decoding up to %.0f ms behind, queue up to %zu, "
+      "busy %.0f %%%s; host: %s\n",
+      h.seconds, h.longestPauseMs, (unsigned long long)h.fullReads, h.decodeLagMs, h.queueMax, h.decodeBusyPercent,
+      h.dropped || h.stale ? (", " + std::to_string(h.dropped + h.stale) + " reports lost").c_str() : "",
+      host::Format(h.load).c_str());
+  std::lock_guard lock(healthMutex_);
+  lastMinute_ = h;
+  if (worstMinute_.seconds == 0 || std::max(h.longestPauseMs, h.decodeLagMs) > std::max(worstMinute_.longestPauseMs, worstMinute_.decodeLagMs))
+    worstMinute_ = h;
+}
+
+UsbTransport::Health UsbTransport::LastMinute() const {
+  std::lock_guard lock(healthMutex_);
+  return lastMinute_;
+}
+
+UsbTransport::Health UsbTransport::WorstMinute() const {
+  std::lock_guard lock(healthMutex_);
+  return worstMinute_;
+}
+
 std::vector<EndpointInfo> UsbTransport::Endpoints() const {
   std::vector<EndpointInfo> v;
   for (auto& o : open_) v.push_back(o.info);
@@ -1124,8 +1174,10 @@ void UsbTransport::Run() {
   // per pass; sleep 1 ms if a pass took < 0.5 ms.
   struct Rep { unsigned char buf[64]; int n; double t; };
   Rep reps[10];
+  healthFrom_ = lastPass_ = 0;
   while (!stop_) {
     const double passStart = HostNow();
+    TrackHealth(passStart);
     if (havePending_) {
       std::vector<Open> ready;
       {
@@ -1213,7 +1265,7 @@ void UsbTransport::Run() {
           }
         }
       }
-      if (opts_.onCommandResult) opts_.onCommandResult(result);
+      if (opts_.onCommandResult) decoder_.Call([cb = opts_.onCommandResult, result](IInputSink*) { cb(result); });   // takes the session's lock
       else if (std::string(result.status) != "written")
         Log(LogLevel::Debug, "%s: %s %s (%d bytes)\n", command.serial.c_str(), command.powerOff ? "power-off" : command.opticalMode >= 0 ? "light mode" : "haptic", result.status, result.bytes);
     }
@@ -1224,7 +1276,7 @@ void UsbTransport::Run() {
         // Pairing takes the receiver from its device: report it gone now, as the endpoint
         // is closed below in this pass and nothing would say so later.
         o.disconnected = true;
-        sink_->OnDeviceDetached(o.info.serial);
+        decoder_.Call([serial = o.info.serial](IInputSink* sink) { sink->OnDeviceDetached(serial); });
       }
       if (!o.disconnected) TakeRadioCommands(o);
     }
@@ -1232,8 +1284,8 @@ void UsbTransport::Run() {
       if (o.disconnected) continue;
       // Re-request the wireless protocol if no transition packet arrived (0x3cca50 retry).
       if (o.versionRequestTime != 0) {
-        auto* w = decoder_.Wireless(o.info.ep);
-        if (w && w->ProtocolVersion() != 2) o.versionRequestTime = 0;
+        const auto w = decoder_.State(o.info.ep);
+        if (w.wireless && w.protocolVersion != 2) o.versionRequestTime = 0;
         else if (passStart - o.versionRequestTime > 0.5) RequestVersion(o);
       }
       WakeDarkDevice(o, passStart);
@@ -1247,6 +1299,7 @@ void UsbTransport::Run() {
         }
         o.rxBytes += uint64_t(reps[count].n); o.rxReports++;
       }
+      if (count == 10) ++minuteFullReads_;
       if (passStart - o.rateT >= 1.0) {          // receiver link stats (Receivers())
         const double dt = o.rateT > 0 ? passStart - o.rateT : 0;
         if (dt > 0) {
@@ -1323,11 +1376,15 @@ void UsbTransport::Run() {
         }
         capture_.WriteReport(reps[i].t, o.info.ep, last, reps[i].buf, size_t(reps[i].n));
         decoder_.OnReport(reps[i].t, o.info.ep, last, reps[i].buf, size_t(reps[i].n));
-        if (o.info.kind == EndpointKind::Wireless && decoder_.WirelessGeneration(o.info.ep) != o.generation) {
-          o.generation = decoder_.WirelessGeneration(o.info.ep);
+      }
+      // The decoding thread's view, as of its last batch: a new radio epoch shows up a pass or so late.
+      if (o.info.kind == EndpointKind::Wireless && !o.disconnected) {
+        const uint64_t generation = decoder_.State(o.info.ep).generation;
+        if (generation > o.generation) {
+          o.generation = generation;
           Log(LogLevel::Info, "%s: radio epoch changed; resetting protocol and timestamp state\n", o.info.serial.c_str());
           if (o.wantVersion) RequestVersion(o);
-          o.lightAt = o.imuAt = reps[i].t;   // a new parser: its counts start over
+          o.lightAt = o.imuAt = passStart;   // a new parser: its counts start over
           o.lightPackets = o.imuPackets = 0;
           o.wakes = 0;
         }
@@ -1352,7 +1409,8 @@ void UsbTransport::Run() {
           o.lastKeepalive = passStart;
         }
       }
-      if (o.disconnected && !liveElsewhere) sink_->OnDeviceDetached(o.info.serial);
+      if (o.disconnected && !liveElsewhere)
+        decoder_.Call([serial = o.info.serial](IInputSink* sink) { sink->OnDeviceDetached(serial); });
     }
     PumpDoorman(HostNow());
     // Unplugged: close it and forget its path, so the probe thread reopens it when it

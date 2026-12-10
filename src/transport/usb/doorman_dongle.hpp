@@ -44,7 +44,7 @@ struct hid_device_info;
 
 namespace lh::usb {
 
-class ReportDecoder;
+class DecodeQueue;
 
 // Tests: DoormanDongle opens the dongle and writes its commands from the calling thread (no opener
 // or writer thread), so what was opened and written can be checked right after a reader pass.
@@ -128,7 +128,7 @@ class DoormanDongle {
   using LogFn = std::function<void(LogLevel, const std::string&)>;
   // serial: "OHDG-..." (DoormanDongleFound::serial). carriers: shared by every dongle of one
   // transport (nullptr: no check).
-  DoormanDongle(std::string serial, IInputSink* sink, ReportDecoder* decoder, RawCaptureWriter* capture,
+  DoormanDongle(std::string serial, IInputSink* sink, DecodeQueue* decoder, RawCaptureWriter* capture,
                 std::atomic<uint16_t>* nextEp, std::string steamConfigDir, LogFn log, DoormanCarriers* carriers = nullptr);
   ~DoormanDongle();
 
@@ -300,7 +300,7 @@ class DoormanDongle {
 
   const std::string serial_;
   IInputSink* sink_;
-  ReportDecoder* decoder_;
+  DecodeQueue* decoder_;
   RawCaptureWriter* capture_;
   std::atomic<uint16_t>* nextEp_;
   std::string steamConfigDir_;

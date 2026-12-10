@@ -4,6 +4,7 @@
 //   lhtool stats [IN.lhraw | live SECONDS]  decode and print per-device statistics
 //   lhtool inputs [IN.lhraw | live SECONDS] print each device's controller input as it changes
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <deque>
 #include <vector>
@@ -26,6 +27,7 @@
 #include "lh/tracker.hpp"
 #include "raw_capture.hpp"
 #include "usb_transport.hpp"
+#include "common/host_load.hpp"
 
 namespace {
 
@@ -194,8 +196,72 @@ int Usage() {
           "      direct receiver vibration diagnostic; prints actual HID write results\n"
           "  lhtool configs OUT_DIR [SECONDS]\n"
           "      save the JSON config of every connected device as OUT_DIR/<serial>.json, waiting SECONDS\n"
-          "      (default 10) for wireless devices; copy them to ~/.config/lh/preinit to preinitialize them\n");
+          "      (default 10) for wireless devices; copy them to ~/.config/lh/preinit to preinitialize them\n"
+          "  lhtool stress [--cpu N] [--memory GB] [--seconds S] [--spikes] [--high]\n"
+          "      load the machine like a heavy game, to test tracking under it: N busy threads (default every\n"
+          "      core), GB of memory kept in use, --spikes: bursts with pauses (loading hitches), --high: above\n"
+          "      normal priority, as games often run; prints the machine's load every second\n");
   return 2;
+}
+
+int StressCommand(int argc, char** argv) {
+  int threads = int(std::max(1u, std::thread::hardware_concurrency()));
+  double gigabytes = 0, seconds = 0;
+  bool spikes = false, high = false;
+  for (int i = 2; i < argc; ++i) {
+    const std::string a = argv[i];
+    if (a == "--cpu" && i + 1 < argc) threads = std::max(0, std::atoi(argv[++i]));
+    else if (a == "--memory" && i + 1 < argc) gigabytes = std::max(0.0, std::atof(argv[++i]));
+    else if (a == "--seconds" && i + 1 < argc) seconds = std::atof(argv[++i]);
+    else if (a == "--spikes") spikes = true;
+    else if (a == "--high") high = true;
+    else return Usage();
+  }
+  std::atomic<bool> stop{false};
+  std::vector<std::thread> workers;
+  for (int t = 0; t < threads; ++t)
+    workers.emplace_back([&, t] {
+#ifdef _WIN32
+      if (high) SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+#endif
+      volatile double x = 1.0 + t;
+      uint32_t seed = 12345u + uint32_t(t);
+      while (!stop) {
+        // --spikes: 100-600 ms flat out, then 50-300 ms idle, every thread on its own beat.
+        const auto busyUntil = std::chrono::steady_clock::now() +
+                               std::chrono::milliseconds(spikes ? 100 + (seed = seed * 1664525u + 1013904223u) % 500 : 200);
+        while (!stop && std::chrono::steady_clock::now() < busyUntil)
+          for (int k = 0; k < 10000; ++k) x = std::sqrt(x * 1.0000001 + 1.0);
+        if (spikes) std::this_thread::sleep_for(std::chrono::milliseconds(50 + (seed = seed * 1664525u + 1013904223u) % 250));
+      }
+    });
+  if (gigabytes > 0)
+    workers.emplace_back([&] {
+      // Kept in use, not just reserved: every page touched over and over, so the system has to
+      // keep it resident (or page it in and out when there isn't room).
+      const size_t bytes = size_t(gigabytes * double(1ull << 30));
+      std::vector<std::vector<uint8_t>> blocks;
+      for (size_t have = 0; have < bytes && !stop; have += 64u << 20) blocks.emplace_back(std::min<size_t>(64u << 20, bytes - have), 1);
+      uint8_t v = 0;
+      while (!stop)
+        for (auto& b : blocks) {
+          for (size_t i = 0; i < b.size(); i += 4096) b[i] = v;
+          ++v;
+          if (stop) break;
+        }
+    });
+  fprintf(stderr, "stress: %d threads%s%s, %.1f GB; %s\n", threads, spikes ? " in bursts" : "", high ? " above normal" : "",
+          gigabytes, lh::host::Description().c_str());
+  lh::host::Sampler sampler;
+  sampler.Sample();
+  const auto start = std::chrono::steady_clock::now();
+  while (!interrupted && (seconds <= 0 || std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count() < seconds)) {
+    std::this_thread::sleep_for(std::chrono::seconds(1));
+    fprintf(stderr, "%s\n", lh::host::Format(sampler.Sample()).c_str());
+  }
+  stop = true;
+  for (auto& w : workers) w.join();
+  return 0;
 }
 
 void RunFor(double seconds) {
@@ -481,6 +547,7 @@ int main(int argc, char** argv) {
   if (cmd == "session" && argc >= 3) return SessionCommand(argc, argv);
   if (cmd == "haptics" && argc >= 3) return HapticsCommand(argc, argv);
   if (cmd == "configs" && argc >= 3) return ConfigsCommand(argc, argv);
+  if (cmd == "stress") return StressCommand(argc, argv);
   if (cmd == "capture" && argc >= 3) {
     StatsSink stats;
     lh::usb::UsbTransportOptions o;

@@ -360,10 +360,13 @@ class Session {
     // "restarting", "turnOn" (turn the device on to finish), "done", "failed" (updateError says why)
     std::string update = "none";
     std::string diag;                            // openhouse: counters, last IMU/light, recoveries (bug reports)
+    std::string port;                            // watchman: where it's plugged in (USB controller, hub ports)
     float updateProgress = 0;         // 0..1 while sending
     std::string updateError;
   };
   virtual std::vector<Receiver> Receivers() const = 0;
+  // The machine and how the USB reader kept up (its last and worst minute), as lines for a bug report.
+  virtual std::string HostReport() const { return {}; }
   // openhouse: updates the radio of the device in a slot ("OHDG-.../3") over the air (once it's on);
   // false if there's no such slot.
   virtual bool StartRadioUpdate(const std::string& receiver) { (void)receiver; return false; }

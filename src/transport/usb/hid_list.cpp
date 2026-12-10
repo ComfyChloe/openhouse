@@ -5,6 +5,8 @@
 #include <cctype>
 #include <cstdlib>
 #include <cwctype>
+#include <filesystem>
+#include <vector>
 
 #ifdef _WIN32
 #ifndef NOMINMAX
@@ -130,6 +132,38 @@ std::string Narrow(const std::wstring& w) {
   WideCharToMultiByte(CP_UTF8, 0, w.c_str(), int(w.size()), s.data(), n, nullptr, nullptr);
   return s;
 }
+
+std::wstring RegistryText(DEVINST inst, ULONG property) {
+  wchar_t text[256] = {};
+  ULONG size = sizeof text - sizeof(wchar_t);
+  if (CM_Get_DevNode_Registry_PropertyW(inst, property, nullptr, text, &size, 0) != CR_SUCCESS) return {};
+  return text;
+}
+
+// "Intel(R) USB 3.20 eXtensible Host Controller / Port_#0003.Hub_#0002 / Port_#0001.Hub_#0004": the
+// controller, then each hub port down to the device.
+std::string UsbPort(DEVINST usb) {
+  std::vector<std::wstring> parts;
+  DEVINST inst = usb;
+  for (int depth = 0; depth < 10; ++depth) {
+    std::wstring id = InstanceId(inst);
+    for (wchar_t& c : id) c = static_cast<wchar_t>(std::towupper(c));
+    if (id.rfind(L"USB\\ROOT_HUB", 0) == 0) {   // its parent is the controller
+      DEVINST controller = 0;
+      if (CM_Get_Parent(&controller, inst, 0) == CR_SUCCESS) parts.push_back(RegistryText(controller, CM_DRP_DEVICEDESC));
+      break;
+    }
+    if (id.rfind(L"USB\\", 0) != 0) break;
+    const std::wstring at = RegistryText(inst, CM_DRP_LOCATION_INFORMATION);
+    if (!at.empty()) parts.push_back(at);
+    DEVINST parent = 0;
+    if (CM_Get_Parent(&parent, inst, 0) != CR_SUCCESS) break;
+    inst = parent;
+  }
+  std::string out;
+  for (auto it = parts.rbegin(); it != parts.rend(); ++it) out += (out.empty() ? "" : " / ") + Narrow(*it);
+  return out;
+}
 }  // namespace
 
 std::vector<HidEntry> ListHid(uint16_t vid) {
@@ -159,6 +193,7 @@ std::vector<HidEntry> ListHid(uint16_t vid) {
       e.serial = SerialFromInstanceId(id);
       e.release = UsbRevision(usb);
       e.product = UsbProduct(usb);
+      e.port = UsbPort(usb);
     }
     out.push_back(std::move(e));
   }
@@ -179,6 +214,20 @@ std::vector<HidEntry> ListHid(uint16_t vid) {
     if (d->serial_number) e.serial = d->serial_number;
     e.release = d->release_number;
     if (d->product_string) e.product = d->product_string;
+    // /dev/hidrawN -> /sys/class/hidraw/hidrawN/device, a path through the USB tree:
+    // .../usb3/3-2/3-2.4/3-2.4:1.0/... -> "bus 3 port 2.4".
+    {
+      std::error_code ec;
+      const std::string name = std::filesystem::path(e.path).filename().string();
+      const auto sys = std::filesystem::canonical("/sys/class/hidraw/" + name + "/device", ec);
+      std::string port;
+      if (!ec)
+        for (const auto& part : sys) {
+          const std::string p = part.string();
+          if (p.find(':') == std::string::npos && p.find('-') != std::string::npos && std::isdigit(static_cast<unsigned char>(p[0]))) port = p;
+        }
+      if (!port.empty()) e.port = "bus " + port.substr(0, port.find('-')) + " port " + port.substr(port.find('-') + 1);
+    }
     out.push_back(std::move(e));
   }
   hid_free_enumeration(list);

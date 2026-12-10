@@ -196,7 +196,7 @@ void DoormanCarriers::Release(const DeviceId& device, const std::string& dongle,
   if (it != carriers_.end() && it->second.dongle == dongle && it->second.slot == slot) carriers_.erase(it);
 }
 
-DoormanDongle::DoormanDongle(std::string serial, IInputSink* sink, ReportDecoder* decoder, RawCaptureWriter* capture,
+DoormanDongle::DoormanDongle(std::string serial, IInputSink* sink, DecodeQueue* decoder, RawCaptureWriter* capture,
                              std::atomic<uint16_t>* nextEp, std::string steamConfigDir, LogFn log, DoormanCarriers* carriers)
     : serial_(std::move(serial)), sink_(sink), decoder_(decoder), capture_(capture), nextEp_(nextEp),
       steamConfigDir_(std::move(steamConfigDir)), log_(std::move(log)), carriers_(carriers) {
@@ -1289,7 +1289,7 @@ void DoormanDongle::OnFrame(int slot, double t, const uint8_t* f, int n, bool la
       return;
     }
     case 'B':
-      if (s.attached && n >= 2) sink_->OnBattery(s.serial, {0.0, f[1]});
+      if (s.attached && n >= 2) decoder_->Call([serial = s.serial, level = f[1]](IInputSink* sink) { sink->OnBattery(serial, {0.0, level}); });
       return;
     default: {
       // A frame no parser takes: logged once per kind, so a new device's input can be found
@@ -1620,7 +1620,7 @@ void DoormanDongle::Detach(int slot, bool handedOver) {
   decoder_->RemoveEndpoint(s.epOpt);
   decoder_->RemoveEndpoint(s.epBtn);
   if (carriers_) carriers_->Release(s.serial, serial_, slot);
-  if (!handedOver) sink_->OnDeviceDetached(s.serial);   // handed over: the device itself carries on (USB)
+  if (!handedOver) decoder_->Call([serial = s.serial](IInputSink* sink) { sink->OnDeviceDetached(serial); });   // handed over: the device itself carries on (USB)
   s.attached = false;
   s.ringN = 0;
   {

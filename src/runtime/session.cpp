@@ -36,6 +36,7 @@
 #include "tracking/disambiguator_sob.hpp"
 #include "tracking/tracked_object.hpp"
 
+#include "common/host_load.hpp"
 #ifdef LH_RUNTIME_USB
 #include "raw_capture.hpp"
 #include "usb_transport.hpp"
@@ -227,8 +228,30 @@ class SessionImpl final : public Session, public InputSinkBase {
         o.radioIncompatible = r.radioIncompatible; o.update = r.update; o.updateProgress = r.updateProgress;
         o.updateError = r.updateError;
         o.diag = r.diag;
+        o.port = r.port;
         out.push_back(o);
       }
+    return out;
+  }
+  std::string HostReport() const override {
+    static const std::string description = host::Description();
+    std::string out = "  " + description + "\n";
+#ifdef LH_RUNTIME_USB
+    if (usb_) {
+      const auto line = [](const char* name, const usb::UsbTransport::Health& h) {
+        if (h.seconds == 0) return std::string();
+        char text[512];
+        std::snprintf(text, sizeof text,
+                      "  %s: USB reader paused up to %.0f ms, %llu full reads, decoding up to %.0f ms behind (busy %.0f %%), "
+                      "%llu reports lost; %s\n",
+                      name, h.longestPauseMs, (unsigned long long)h.fullReads, h.decodeLagMs, h.decodeBusyPercent,
+                      (unsigned long long)(h.dropped + h.stale), host::Format(h.load).c_str());
+        return std::string(text);
+      };
+      out += line("last minute", usb_->LastMinute());
+      out += line("worst minute", usb_->WorstMinute());
+    }
+#endif
     return out;
   }
   std::vector<DoormanRepeaterStatus> DoormanDongles() const override {

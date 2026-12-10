@@ -7,6 +7,7 @@
 #pragma once
 
 #include <atomic>
+#include <condition_variable>
 #include <functional>
 #include <future>
 #include <map>
@@ -24,6 +25,7 @@
 #include "raw_capture.hpp"
 #include "report_parser.hpp"
 #include "doorman_dongle.hpp"
+#include "../../common/host_load.hpp"
 
 struct hid_device_;
 struct hid_device_info;
@@ -94,6 +96,72 @@ class ReportDecoder {
   std::map<uint16_t, Ep> eps_;
 };
 
+// Hands the reader thread's reports to a decoding thread, in order, so reading never waits on
+// decoding and tracking (they run under the session's lock for every sample): a reader that
+// falls behind loses reports from the receivers' small buffers, and light arrives late.
+// Without Start() everything runs at once on the calling thread (tests, replays).
+class DecodeQueue {
+ public:
+  explicit DecodeQueue(IInputSink* sink) : sink_(sink), decoder_(sink) {}
+  ~DecodeQueue() { Stop(); }
+  void Start();
+  void Stop();    // finishes what is queued, then joins
+  void Reset() { decoder_ = ReportDecoder(sink_); std::lock_guard l(stateMutex_); states_.clear(); }   // stopped only
+
+  // Reader side (any one thread at a time).
+  void OnReport(double hostTime, uint16_t ep, bool last, const uint8_t* data, size_t len);
+  void AddEndpoint(const EndpointInfo& e);
+  void RemoveEndpoint(uint16_t ep);
+  void RequestVersion(uint16_t ep);   // SetVersionNegotiation + SetPendingVersionRequest
+  // A sink call that has to stay in order with the reports (a detach after the device's last data).
+  void Call(std::function<void(IInputSink*)> fn);
+
+  // What the decoder last knew of a wireless endpoint, as of its last batch.
+  struct EpState {
+    bool wireless = false;
+    uint64_t generation = 0;
+    int protocolVersion = 0;
+    uint64_t lightPackets = 0, imuPackets = 0;
+    int opticalSub = 0xff;
+  };
+  EpState State(uint16_t ep) const;
+
+  struct Stats {
+    uint64_t reports = 0, dropped = 0;   // dropped: the queue was full
+    uint64_t stale = 0;                   // skipped: read more than kMaxLag before their turn
+    size_t maxDepth = 0;
+    double maxLag = 0;                    // s from a report's read to its decode
+    double busy = 0;                      // s spent decoding
+  };
+  Stats TakeStats();   // since the last call
+
+ private:
+  struct Item {
+    double t = 0;
+    uint16_t ep = 0;
+    uint8_t n = 0;
+    bool last = false;
+    uint8_t buf[64];
+    std::function<void(ReportDecoder&)> fn;   // set: a control step instead of a report
+  };
+  static constexpr size_t kMaxQueued = 60000;   // ~10 s of every receiver at full rate
+  static constexpr double kMaxLag = 1.0;        // s
+  void Push(Item&& item, bool report);
+  void Main();
+  void Run(Item& item, std::set<uint16_t>* touched);
+  void Publish(const std::set<uint16_t>& touched);
+  IInputSink* sink_;
+  ReportDecoder decoder_;   // the decoding thread's (the caller's when not started)
+  std::thread thread_;
+  std::mutex mutex_;
+  std::condition_variable cv_;
+  std::vector<Item> queue_;
+  bool stop_ = false, threaded_ = false;
+  Stats stats_;          // under mutex_
+  mutable std::mutex stateMutex_;
+  std::map<uint16_t, EpState> states_;
+};
+
 class UsbTransport {
  public:
   UsbTransport(IInputSink* sink, UsbTransportOptions opts = {});
@@ -104,6 +172,20 @@ class UsbTransport {
   void Stop();
 
   std::vector<EndpointInfo> Endpoints() const;
+  // How well the reader kept up, and the machine's load: the last minute's and the worst minute's
+  // (bug reports). Any thread.
+  struct Health {
+    double seconds = 0;               // covered (0: no minute finished yet)
+    double longestPauseMs = 0;        // between two reader passes
+    uint64_t fullReads = 0;           // a receiver had more waiting than one pass takes
+    double decodeLagMs = 0;           // longest from a report's read to its decode
+    double decodeBusyPercent = 0;
+    size_t queueMax = 0;
+    uint64_t dropped = 0, stale = 0;  // reports lost: queue full / decoding more than 1 s behind
+    host::Load load;
+  };
+  Health LastMinute() const;
+  Health WorstMinute() const;   // by longest pause and decoding lag
   bool CaptureHealthy() const { return capture_.Healthy(); }
   // Starts (a path) or stops (empty) a .lhraw capture while running; every open device is
   // written first, so the file replays like one started with the session.
@@ -131,6 +213,7 @@ class UsbTransport {
     float updateProgress = 0;
     std::string updateError;
     std::string diag;                            // openhouse: SlotStat::diag
+    std::string port;                            // watchman: where it's plugged in (HidEntry::port)
   };
   std::vector<Receiver> Receivers() const;
   // Every Doorman Dongle whose firmware has repeaters (mainSerial set when its main is plugged in here too).
@@ -184,6 +267,7 @@ class UsbTransport {
     bool wantVersion = false;
     uint64_t generation = 0;
     std::string receiver;  // dongle serial for wireless devices
+    std::string port;      // HidEntry::port
     int sensorType = -1;   // hardware id low byte (report 0x05), -1 unknown
     std::string path;      // hidapi path, unique while plugged in
     bool bluetooth = false;  // receiver's radio in Bluetooth mode: no device can connect
@@ -247,7 +331,7 @@ class UsbTransport {
 #endif
   IInputSink* sink_;
   UsbTransportOptions opts_;
-  ReportDecoder decoder_;
+  DecodeQueue decoder_;
   RawCaptureWriter capture_;
   // Doorman Dongles, one per USB serial, sorted by serial. The probe thread lists them
   // (ScanDoorman); the reader thread opens and pumps them (PumpDoorman). Each stays until
@@ -296,6 +380,13 @@ class UsbTransport {
   std::atomic<uint16_t> nextEp_{0};
   std::thread thread_;
   std::atomic<bool> stop_{false};
+  // Reader health (Run): this minute so far, and the finished ones (under healthMutex_).
+  void TrackHealth(double passStart);
+  double healthFrom_ = 0, lastPass_ = 0, minutePause_ = 0;
+  uint64_t minuteFullReads_ = 0;
+  host::Sampler hostSampler_;
+  mutable std::mutex healthMutex_;
+  Health lastMinute_, worstMinute_;
   int wirelessProtocol_ = 1;
   struct HapticCommand {
     std::string serial; std::array<uint8_t, 64> report; double deadline; bool powerOff = false;

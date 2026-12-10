@@ -18,6 +18,7 @@ struct HidEntry {
   std::wstring serial;  // the USB serial number, empty when unknown
   uint16_t release = 0;   // the USB bcdDevice (a Doorman Dongle's firmware version), 0 when unknown
   std::wstring product;   // the USB product string, empty when unknown (Windows: as cached at plug-in)
+  std::string port;       // where it's plugged in: the host controller and the hubs' ports (bug reports)
 };
 
 // HID interfaces of one vendor (all with vid 0).

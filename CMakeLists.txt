@@ -73,7 +73,7 @@ find_package(Threads REQUIRED)
 
 # ---- tracking: no hardware dependencies ---------------------------------------
 # ---- lh_common: what every layer shares (log levels) ---------------------------
-add_library(lh_common STATIC src/runtime/log_level.cpp src/common/net.cpp)
+add_library(lh_common STATIC src/runtime/log_level.cpp src/common/net.cpp src/common/host_load.cpp)
 # Translations for the apps (src/common/i18n.hpp): resources/locales/<lang>/*.po, embedded.
 file(GLOB LH_LOCALE_CATALOGS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/resources/locales/*/*.po")
 set(LH_LOCALES_CPP "${CMAKE_CURRENT_BINARY_DIR}/generated/locales_embedded.cpp")
@@ -91,7 +91,7 @@ target_include_directories(lh_common PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
 if(WIN32)
-  target_link_libraries(lh_common PUBLIC ws2_32)
+  target_link_libraries(lh_common PUBLIC ws2_32 advapi32)
 endif()
 
 # ---- lh_report: the bug report zip (driver and openhouse-overlay) ----------------
@@ -160,6 +160,7 @@ if(LH_BUILD_USB)
     src/transport/usb/raw_capture.cpp
     src/transport/usb/wireless_decoder.cpp
     src/transport/usb/usb_transport.cpp
+    src/transport/usb/decode_queue.cpp
     src/transport/usb/hid_list.cpp
     src/transport/usb/doorman_dongle.cpp
     src/transport/usb/doorman_homes.cpp)

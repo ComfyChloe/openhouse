@@ -54,6 +54,17 @@ for the filter, and `PROGRESS.md` for porting status.
 → TDM/OOTX + float IMU queue → `SampleHistory` / `LighthouseDirect` → `TrackedPose`.
 `lhtool track` emits JSON Lines.
 
+Threads (`UsbTransport`): the reader thread only reads the receivers and Doorman Dongles,
+stamps each report with its read time and queues it (`DecodeQueue`); one decoding thread
+decodes and runs the session (filter, room) under its lock, in read order. Transport log
+lines, detaches, battery and haptic results go through the same queue, so the reader never
+waits on the session lock. Decoding more than 1 s behind drops the old reports (counted).
+Unlike stock, which reads and tracks on one thread: under a heavy game the reader fell behind,
+the receivers' ~64-report buffers overflowed, and light arrived 100-250 ms late. Once a minute
+the log gets a `USB (60 s):` line (longest reader pause, decode lag, reports lost, host CPU and
+memory); bug reports' info.txt gets a `host:` section (CPU, RAM, last and worst minute) and
+each Watchman receiver's USB controller/hub path. `lhtool stress` loads a machine for tests.
+
 On top of that, `liblh.so` (`include/lh/session.hpp`, `src/runtime/`) is the
 session runtime: one room map shared by all devices, per-device trackers built on the
 verified filter, roles from the device JSON, Index controller input, persistence.
