@@ -2708,7 +2708,7 @@ void Ui::DonglePage() {
           ImGui::Spacing();
           ImGui::TextUnformatted(TR("Which did this receiver come with? Your NekoVR order lists it."));
           for (const bool sync : {true, false}) {
-            if (BigButton(sync ? "Valve VR Radio" : "Index HMD", ImGui::GetFontSize() * 12)) {
+            if (BigButton(sync ? NOTR("Valve VR Radio") : NOTR("Index HMD"), ImGui::GetFontSize() * 12)) {
               nekoChosen_ = sync;
               nekoAsk_ = false;
               dongleStep_ = DongleStep::Flashing;

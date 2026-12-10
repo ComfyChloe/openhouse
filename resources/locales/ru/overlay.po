@@ -631,7 +631,7 @@ msgstr "включена"
 #: apps/openhouse-overlay/ui.cpp:977
 #: apps/openhouse-overlay/ui.cpp:978
 msgid "looking for it..."
-msgstr ""
+msgstr "поиск..."
 
 #: apps/openhouse-overlay/ui.cpp:978
 msgid "not found"
@@ -639,19 +639,19 @@ msgstr "не найдена"
 
 #: apps/openhouse-overlay/ui.cpp:980
 msgid "sent, not confirmed"
-msgstr ""
+msgstr "отправлено, не подтверждено"
 
 #: apps/openhouse-overlay/ui.cpp:981
 msgid "off sent"
-msgstr ""
+msgstr "выключение отправлено"
 
 #: apps/openhouse-overlay/ui.cpp:982
 msgid "standby sent"
-msgstr ""
+msgstr "режим ожидания отправлен"
 
 #: apps/openhouse-overlay/ui.cpp:983
 msgid "no light seen"
-msgstr ""
+msgstr "свет не виден"
 
 #: apps/openhouse-overlay/ui.cpp:998
 msgid "No Bluetooth adapter found"
@@ -756,7 +756,7 @@ msgstr "Последняя команда: %s"
 #: apps/openhouse-overlay/ui.cpp:1075
 #: apps/openhouse-overlay/ui.cpp:1076
 msgid "Turn on automatically"
-msgstr ""
+msgstr "Включать автоматически"
 
 #: apps/openhouse-overlay/ui.cpp:1082
 msgctxt "button"
@@ -1082,19 +1082,19 @@ msgstr "Уменьшает задержку при быстрых движени
 
 #: apps/openhouse-overlay/ui.cpp:1709
 msgid "Hide lost controllers and trackers"
-msgstr ""
+msgstr "Скрывать потерянные контроллеры и трекеры"
 
 #: apps/openhouse-overlay/ui.cpp:1709
 msgid "Off keeps them where they were last seen"
-msgstr ""
+msgstr "Если выключено, остаются там, где их видели последний раз"
 
 #: apps/openhouse-overlay/ui.cpp:1711
 msgid "Hide after"
-msgstr ""
+msgstr "Скрывать через"
 
 #: apps/openhouse-overlay/ui.cpp:1711
 msgid "Short dropouts don't make them blink out"
-msgstr ""
+msgstr "Короткие пропадания не заставляют их мигать"
 
 #: apps/openhouse-overlay/ui.cpp:1713
 msgid "Show repeaters in SteamVR"

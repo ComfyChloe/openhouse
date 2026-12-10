@@ -1496,7 +1496,7 @@ msgstr "ВКЛ."
 #: apps/doorman-dongle-manager/ui.cpp:3112
 #, c-format
 msgid "%s\nLast answer %s\nAsked %.0f/s\nAnswered %.0f/s\nTaken %.0f/s%s%s"
-msgstr ""
+msgstr "%s\nПоследний ответ %s\nЗапросов %.0f/с\nОтветов %.0f/с\nПринято %.0f/с%s%s"
 "%s\n"
 "Последний ответ %s\n"
 "Опросов %.0f/с\n"
@@ -1506,7 +1506,7 @@ msgstr ""
 #: apps/doorman-dongle-manager/ui.cpp:3116
 #, c-format
 msgid "\nJoined on its own\nHears the main at %d dBm\nHeard at %d dBm%s"
-msgstr ""
+msgstr "\nПодключился сам\nСлышит основной на %d дБм\nСлышен на %d дБм%s"
 "\n"
 "Подключился самостоятельно\n"
 "Слышит основной на %d дБм\n"

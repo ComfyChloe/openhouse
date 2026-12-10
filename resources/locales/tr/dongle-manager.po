@@ -1493,7 +1493,7 @@ msgstr "AÇIK"
 #: apps/doorman-dongle-manager/ui.cpp:3112
 #, c-format
 msgid "%s\nLast answer %s\nAsked %.0f/s\nAnswered %.0f/s\nTaken %.0f/s%s%s"
-msgstr ""
+msgstr "%s\nSon yanıt %s\nSorulan %.0f/s\nYanıtlanan %.0f/s\nAlınan %.0f/s%s%s"
 "%s\n"
 "Son cevap %s\n"
 "Sorulan %.0f/sn\n"
@@ -1503,7 +1503,7 @@ msgstr ""
 #: apps/doorman-dongle-manager/ui.cpp:3116
 #, c-format
 msgid "\nJoined on its own\nHears the main at %d dBm\nHeard at %d dBm%s"
-msgstr ""
+msgstr "\nKendiliğinden katıldı\nAna donanımı %d dBm duyuyor\n%d dBm duyuluyor%s"
 "\n"
 "Kendiliğinden katıldı\n"
 "Ana dongle'ı %d dBm duyuyor\n"
@@ -1591,7 +1591,7 @@ msgstr "LED"
 #: apps/doorman-dongle-manager/ui.cpp:3325
 #, c-format
 msgid "Channel %d\n%.0f cycles/s\nAsked %.0f/s\nAnswered %.0f/s\nNet 0x%08X"
-msgstr ""
+msgstr "Kanal %d\n%.0f döngü/s\nSorulan %.0f/s\nYanıtlanan %.0f/s\nAğ 0x%08X"
 "Kanal %d\n"
 "%.0f döngü/sn\n"
 "Sorulan %.0f/sn\n"
@@ -1722,7 +1722,7 @@ msgstr "%.0f sn önce okundu"
 #: apps/doorman-dongle-manager/ui.cpp:3784
 #, c-format
 msgid "%d  %s\nSlot width %s\nExchange %s\nLongest %s\nAnswer up to %d B"
-msgstr ""
+msgstr "%d  %s\nYuva genişliği %s\nAlışveriş %s\nEn uzun %s\nYanıt en fazla %d B"
 "%d  %s\n"
 "Slot genişliği %s\n"
 "Alışveriş %s\n"

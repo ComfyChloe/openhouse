@@ -639,7 +639,7 @@ msgstr "켜짐"
 #: apps/openhouse-overlay/ui.cpp:977
 #: apps/openhouse-overlay/ui.cpp:978
 msgid "looking for it..."
-msgstr ""
+msgstr "찾는 중..."
 
 #: apps/openhouse-overlay/ui.cpp:978
 msgid "not found"
@@ -647,19 +647,19 @@ msgstr "찾을 수 없음"
 
 #: apps/openhouse-overlay/ui.cpp:980
 msgid "sent, not confirmed"
-msgstr ""
+msgstr "보냄, 확인 안 됨"
 
 #: apps/openhouse-overlay/ui.cpp:981
 msgid "off sent"
-msgstr ""
+msgstr "끄기 보냄"
 
 #: apps/openhouse-overlay/ui.cpp:982
 msgid "standby sent"
-msgstr ""
+msgstr "대기 보냄"
 
 #: apps/openhouse-overlay/ui.cpp:983
 msgid "no light seen"
-msgstr ""
+msgstr "빛 감지 안 됨"
 
 #: apps/openhouse-overlay/ui.cpp:998
 msgid "No Bluetooth adapter found"
@@ -764,7 +764,7 @@ msgstr "마지막: %s"
 #: apps/openhouse-overlay/ui.cpp:1075
 #: apps/openhouse-overlay/ui.cpp:1076
 msgid "Turn on automatically"
-msgstr ""
+msgstr "자동으로 켜기"
 
 #: apps/openhouse-overlay/ui.cpp:1082
 msgctxt "button"
@@ -1090,19 +1090,19 @@ msgstr "빠른 움직임에서 지연 감소"
 
 #: apps/openhouse-overlay/ui.cpp:1709
 msgid "Hide lost controllers and trackers"
-msgstr ""
+msgstr "추적을 잃은 컨트롤러와 트래커 숨기기"
 
 #: apps/openhouse-overlay/ui.cpp:1709
 msgid "Off keeps them where they were last seen"
-msgstr ""
+msgstr "끄면 마지막으로 보인 위치에 남습니다"
 
 #: apps/openhouse-overlay/ui.cpp:1711
 msgid "Hide after"
-msgstr ""
+msgstr "숨기기까지"
 
 #: apps/openhouse-overlay/ui.cpp:1711
 msgid "Short dropouts don't make them blink out"
-msgstr ""
+msgstr "짧은 끊김에는 깜빡이지 않습니다"
 
 #: apps/openhouse-overlay/ui.cpp:1713
 msgid "Show repeaters in SteamVR"

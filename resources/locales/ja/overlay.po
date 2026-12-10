@@ -1082,19 +1082,19 @@ msgstr "素早い動きでの遅延を減らします"
 
 #: apps/openhouse-overlay/ui.cpp:1709
 msgid "Hide lost controllers and trackers"
-msgstr ""
+msgstr "見失ったコントローラーとトラッカーを隠す"
 
 #: apps/openhouse-overlay/ui.cpp:1709
 msgid "Off keeps them where they were last seen"
-msgstr ""
+msgstr "オフにすると最後に見えた位置に留まります"
 
 #: apps/openhouse-overlay/ui.cpp:1711
 msgid "Hide after"
-msgstr ""
+msgstr "隠すまでの時間"
 
 #: apps/openhouse-overlay/ui.cpp:1711
 msgid "Short dropouts don't make them blink out"
-msgstr ""
+msgstr "短い途切れでは消えません"
 
 #: apps/openhouse-overlay/ui.cpp:1713
 msgid "Show repeaters in SteamVR"

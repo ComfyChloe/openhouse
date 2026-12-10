@@ -631,7 +631,7 @@ msgstr "已点亮"
 #: apps/openhouse-overlay/ui.cpp:977
 #: apps/openhouse-overlay/ui.cpp:978
 msgid "looking for it..."
-msgstr ""
+msgstr "正在查找..."
 
 #: apps/openhouse-overlay/ui.cpp:978
 msgid "not found"
@@ -639,19 +639,19 @@ msgstr "未找到"
 
 #: apps/openhouse-overlay/ui.cpp:980
 msgid "sent, not confirmed"
-msgstr ""
+msgstr "已发送，未确认"
 
 #: apps/openhouse-overlay/ui.cpp:981
 msgid "off sent"
-msgstr ""
+msgstr "已发送关闭"
 
 #: apps/openhouse-overlay/ui.cpp:982
 msgid "standby sent"
-msgstr ""
+msgstr "已发送待机"
 
 #: apps/openhouse-overlay/ui.cpp:983
 msgid "no light seen"
-msgstr ""
+msgstr "未检测到光"
 
 #: apps/openhouse-overlay/ui.cpp:998
 msgid "No Bluetooth adapter found"
@@ -756,7 +756,7 @@ msgstr "最近：%s"
 #: apps/openhouse-overlay/ui.cpp:1075
 #: apps/openhouse-overlay/ui.cpp:1076
 msgid "Turn on automatically"
-msgstr ""
+msgstr "自动开启"
 
 #: apps/openhouse-overlay/ui.cpp:1082
 msgctxt "button"
@@ -1082,19 +1082,19 @@ msgstr "快速移动时更跟手"
 
 #: apps/openhouse-overlay/ui.cpp:1709
 msgid "Hide lost controllers and trackers"
-msgstr ""
+msgstr "隐藏丢失追踪的控制器和追踪器"
 
 #: apps/openhouse-overlay/ui.cpp:1709
 msgid "Off keeps them where they were last seen"
-msgstr ""
+msgstr "关闭时保持在最后看到的位置"
 
 #: apps/openhouse-overlay/ui.cpp:1711
 msgid "Hide after"
-msgstr ""
+msgstr "隐藏延迟"
 
 #: apps/openhouse-overlay/ui.cpp:1711
 msgid "Short dropouts don't make them blink out"
-msgstr ""
+msgstr "短暂丢失时不会闪烁消失"
 
 #: apps/openhouse-overlay/ui.cpp:1713
 msgid "Show repeaters in SteamVR"
