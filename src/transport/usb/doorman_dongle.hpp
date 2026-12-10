@@ -253,6 +253,10 @@ class DoormanDongle {
       bool automatic = false;
       bool left = false;           // the device went away since the restart (so its next radio version is new)
       double backT = -1;           // when it came back after going away (-1: not back yet)
+      // Lost while sending: it waits for the device and continues where the radio got to (ResumeRadioUpdate).
+      bool resume = false;         // waiting to continue (WaitingForDevice)
+      bool resync = false;         // the first block after coming back: the radio's offset is taken from its answer
+      int resumes = 0;
       std::string error;
     } job;
     // IMU sample timestamps out of step (the air codec garbling them): count in a row, and the last.
@@ -279,6 +283,8 @@ class DoormanDongle {
   void OnAirReply(int slot, double now, const uint8_t* f, int n);
   void RunRadioUpdate(int slot, double now);
   void BeginRadioUpdate(int slot, double now);
+  bool WaitToResume(int slot, double now);      // lost while sending: wait, then ResumeRadioUpdate
+  void ResumeRadioUpdate(int slot, double now);
   void AirSend(int slot, double now, const std::string& request);
   void EndRadioUpdate(int slot, double now, RadioUpdateState state, const std::string& error = {});
   void CheckImuStream(int slot, double now, const uint8_t* f);

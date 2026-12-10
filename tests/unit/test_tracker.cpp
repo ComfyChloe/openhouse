@@ -189,13 +189,15 @@ TEST(TrackerCore, OpticalCorrectionUsesAccelerometerClippingWindow) {
     EXPECT_DOUBLE_EQ(tracker.LastOpticalTime(), seed.time + (accepted ? elapsed : 0));
     EXPECT_FALSE(tracker.Filter().frameGateOff);
   };
-  // 28 cm off: over the gate's move 0.125 s after the light (10 cm + 12.5 cm for the gap), under the clipped move (30 cm)
+  // 28 cm off: over the gate's move 0.125 s after the light (10 cm), under the clipped move (30 cm)
   check(0.125, 0x1, true, true);
   check(0.125, 0x8, true, false);   // a clipped gyro isn't a clipped accelerometer
   check(0.125, 0x1, false, false);  // the clipped move is for swings only
-  // Past the clipping window the gap allows it: 0.25 / 0.375 s without light, 35 / 47.5 cm.
-  check(0.250, 0x1, true, true);
-  check(0.375, 0x1, true, true);
+  // Past the clipping window, a short gap doesn't widen the gate (fast swings: kGapGateAfter)...
+  check(0.250, 0x1, true, false);
+  // ...a dark stretch does: 0.6 / 0.75 s without light, 70 / 85 cm.
+  check(0.600, 0x1, true, true);
+  check(0.750, 0x1, true, true);
 }
 
 TEST(TrackerCore, OpticalOnlyRecoveryUsesFilterTime) {

@@ -407,6 +407,11 @@ The light itself was clean (no repeated sensors, no outlying angles).
   flew out of bounds); reacquiring sooner after a dark stretch (never fired: the other
   sweep axis kept being taken); reacquiring when one sweep axis keeps being refused (many
   more resets); 2 m/s growth (no better, fastmotion4 coasting 2.8 -> 3.9 %), 0.5 m/s (too little).
+* **Retuned 2026-12-10:** growth from 0.5 s (was 0.1 s). Against v1.0.5 with the current room copy, 0.1 s cost
+  fast motion: fastmotion3 resets 8 -> 13, fastmotion4 coasting 4.8 -> 6.9 %, fastmotionindex 15 -> 18 (fast swings'
+  short gaps let bad frames through). At 0.5 s the fast-motion set matches v1.0.5 exactly and the reports (Dec 8 + Dec 9
+  sets) go 21 -> 16 resets (0.1 s: 13; 0.4 s: 13 but fastmotion3 10; 0.3 s at 0.5 m/s: 16, more coasting). Earlier
+  numbers above were against an older room copy.
 * Still open: the left controller's event in `rep-151936` resets once (the pose fits
   one sweep axis and the other's frames are refused); a controller shaken hard in the
   dark for 0.7 s can't be held by the IMU alone.

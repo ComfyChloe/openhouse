@@ -1792,17 +1792,60 @@ void DoormanDongle::EndRadioUpdate(int slot, double now, RadioUpdateState state,
   }
 }
 
+// Lost while sending: wait for the device and continue (ResumeRadioUpdate), a few times. A link that drops
+// every 10-20 s never got a whole image through when each drop started it over.
+bool DoormanDongle::WaitToResume(int slot, double now) {
+  Slot& s = slots_[slot];
+  auto& job = s.job;
+  if (job.resumes >= 5 || !job.image) return false;
+  ++job.resumes;
+  job.resume = true;
+  job.resync = false;
+  job.request.clear();
+  job.state = RadioUpdateState::WaitingForDevice;
+  job.sentT = now;
+  char b[120];
+  std::snprintf(b, sizeof b, ": radio update interrupted at %zu of %zu bytes; continuing when it answers again",
+                job.offset, job.padded.size());
+  log_(LogLevel::Info, (s.serial.empty() ? "Doorman Dongle " + serial_ + " slot " + std::to_string(slot) : std::string(s.serial)) + b);
+  return true;
+}
+
+void DoormanDongle::ResumeRadioUpdate(int slot, double now) {
+  Slot& s = slots_[slot];
+  auto& job = s.job;
+  job.resume = false;
+  job.resync = true;   // the radio's answer to this block says where it really is
+  job.tries = 0;
+  if (job.offset >= job.padded.size()) {   // everything was taken: the check
+    job.resync = false;
+    job.state = RadioUpdateState::Checking;
+    AirSend(slot, now, std::string("\xF0[", 2) + radio::Signature(job.image->data));
+    return;
+  }
+  job.state = RadioUpdateState::Sending;
+  const size_t len = std::min<size_t>(48, job.padded.size() - job.offset);
+  std::string req("\xF0Z", 2);
+  for (int b = 0; b < 4; ++b) req += char(job.offset >> (8 * b));
+  req += job.padded.substr(job.offset, len);
+  AirSend(slot, now, req);
+}
+
 void DoormanDongle::BeginRadioUpdate(int slot, double now) {
   Slot& s = slots_[slot];
   std::string error;
   auto image = RadioImageFor(s.radio, &error);
   if (!image) { EndRadioUpdate(slot, now, RadioUpdateState::Failed, error); return; }
+  // Already what it runs (asked for from a version remembered before the device said its own): nothing to send.
+  if (image->version == s.radio) { s.job.image = image; EndRadioUpdate(slot, now, RadioUpdateState::Done); return; }
   s.job.image = image;
   s.job.padded = image->data;
   s.job.padded.resize((s.job.padded.size() + 3) & ~size_t(3), '\xFF');
   s.job.offset = 0;
   s.job.tries = 0;
   s.job.error.clear();
+  s.job.resume = s.job.resync = false;
+  s.job.resumes = 0;
   s.job.state = RadioUpdateState::Sending;
   char b[120];
   std::snprintf(b, sizeof b, ": updating its radio 0x%08X to 0x%08X", unsigned(s.radio), unsigned(image->version));
@@ -1824,8 +1867,14 @@ void DoormanDongle::RunRadioUpdate(int slot, double now) {
   // On its own: a radio that isn't this openhouse's (older or newer), once a minute at most after a failed try.
   if (!want && idle && autoRadioUpdate_ && s.active && RadioOutdated(s.radio) &&
       (job.state != RadioUpdateState::Failed || now - job.endT > 60)) {
-    want = true;
-    job.automatic = true;
+    // Not when the image here is what it already runs (an install with stale radio images): the update
+    // would change nothing, and sending it, again every minute, cost the device its link each time.
+    std::string error;
+    const auto image = RadioImageFor(s.radio, &error);
+    if (!image || image->version != s.radio) {
+      want = true;
+      job.automatic = true;
+    }
   }
   if (radio::Incompatible(s.radio) && s.active && !s.incompatibleLogged) {
     s.incompatibleLogged = true;
@@ -1841,7 +1890,10 @@ void DoormanDongle::RunRadioUpdate(int slot, double now) {
   }
   switch (job.state) {
     case RadioUpdateState::WaitingForDevice:
-      if (s.active && s.radio) BeginRadioUpdate(slot, now);
+      if (s.active && s.radio) {
+        if (job.resume && job.image) ResumeRadioUpdate(slot, now);
+        else BeginRadioUpdate(slot, now);
+      }
       return;
     case RadioUpdateState::Sending:
     case RadioUpdateState::Checking:
@@ -1852,6 +1904,7 @@ void DoormanDongle::RunRadioUpdate(int slot, double now) {
           job.state = RadioUpdateState::TurnOn; job.sentT = now; job.request.clear(); job.left = true;
           return;
         }
+        if (job.state == RadioUpdateState::Sending && WaitToResume(slot, now)) return;
         EndRadioUpdate(slot, now, RadioUpdateState::Failed, "the device went away during the update; its radio is unchanged");
         return;
       }
@@ -1873,6 +1926,7 @@ void DoormanDongle::RunRadioUpdate(int slot, double now) {
             log_(LogLevel::Warn, std::string(s.serial) + ": radio update sent; turn the device on to finish it");
             return;
           }
+          if (job.state == RadioUpdateState::Sending && WaitToResume(slot, now)) return;
           EndRadioUpdate(slot, now, RadioUpdateState::Failed, "the device stopped answering (weak signal?); its radio is unchanged");
           return;
         }
@@ -1917,6 +1971,21 @@ void DoormanDongle::OnAirReply(int slot, double now, const uint8_t* f, int n) {
       if (status) { EndRadioUpdate(slot, now, RadioUpdateState::Failed, "the radio refused to open its update area"); return; }
       break;
     case 'Z': {
+      if (n >= 7 && status == 3) {
+        // Not where it is (back after a drop): the radio says where its staging got to; carry on from there. Safe
+        // whatever was staged: the signature check before installing ('[') turns down any image not wholly this one.
+        const uint32_t at = radio::Rd32(f + 3);
+        if (at % 4 == 0 && at <= job.padded.size()) { job.offset = at; job.resync = false; break; }
+      }
+      if (job.resync && status == 2) {
+        // Its staging closed meanwhile (it restarted): from the start.
+        job.resync = false;
+        job.offset = 0;
+        job.tries = 0;
+        AirSend(slot, now, std::string("\xF0Y", 2));
+        return;
+      }
+      job.resync = false;
       if (status || n < 7) {
         EndRadioUpdate(slot, now, RadioUpdateState::Failed,
                        "sending the firmware failed at byte " + std::to_string(job.offset) + "; its radio is unchanged");

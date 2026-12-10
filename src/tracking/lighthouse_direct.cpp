@@ -573,9 +573,10 @@ bool LighthouseDirect::ApplyOpticalResiduals(const OpticalFrame& frame, const Ba
   // Not stock: the frame gate's 10 cm is what one frame can move a device a few ms after the last. After a dark stretch
   // in fast motion (a controller held against another device and shaken: 0.7 s with almost no light) the IMU alone has
   // carried the pose further off than that, and the gate refused every frame that would have caught it up while the
-  // pose ran away, until the refused-light reset. The allowance grows with the time since the last light taken
-  // (report replays: resets 7 -> 4; fastmotion3 16 -> 10, coasting 2.8 -> 1.7 %; the rest of the suite unchanged or
-  // close: 2 m/s gave no more and cost fastmotion4 coasting, 0.5 m/s did too little).
+  // pose ran away, until the refused-light reset. The allowance grows with the time since the last light taken, once
+  // that is past half a second (against v1.0.5, report replays: resets 21 -> 16; the fast-motion set unchanged.
+  // From 0.1 s it did better on the reports, 13, but fast swings' short gaps got through too: fastmotion3 resets
+  // 8 -> 13, fastmotion4 coasting 4.8 -> 6.9 %. 0.4 s: 13 but fastmotion3 10; 0.3 s at 0.5 m/s: 16, more coasting).
   const double sinceLight = time - lastOpticalTime_;
   if (sinceLight > kGapGateAfter) filter_.frameRejectMove = std::max(filter_.frameRejectMove, DirectFilter::kFrameRejectMove + kGapGateGrowth * sinceLight);
   const uint64_t gatedBefore = filter_.gatedRows;

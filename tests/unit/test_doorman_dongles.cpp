@@ -1993,6 +1993,8 @@ struct FakeRadio {
   bool answersRestart = true;   // 'R' (radios without it are turned off instead)
   std::string staged, committedSig;
   bool open = false, committed = false, restartAsked = false, poweredOff = false;
+  bool silent = false;   // out of reach: answers nothing
+  int opens = 0;         // 'Y' taken
   void Reply(const std::vector<uint8_t>& frame) {
     fake::Handle* h = fake::Open("A" + std::to_string(slot % 4));
     if (h) h->input.push_back(Stream(slot, frame));
@@ -2001,11 +2003,11 @@ struct FakeRadio {
     if (h.path != "A0" || w.size() < 6 || w[1] != 0x21 || w[3] != slot) return;
     const std::vector<uint8_t> f(w.begin() + 5, w.begin() + 5 + w[4]);
     if (f.size() >= 3 && f[0] == 'P' && f[1] == 0x9f) { poweredOff = true; return; }
-    if (f.size() < 2 || f[0] != 0xF0) return;
+    if (f.size() < 2 || f[0] != 0xF0 || silent) return;
     std::vector<uint8_t> r = {0xF0, f[1], 0};
     switch (f[1]) {
       case 'X': r = {0xF0, 'X', uint8_t(version), uint8_t(version >> 8), uint8_t(version >> 16), uint8_t(version >> 24)}; break;
-      case 'Y': open = true; staged.clear(); break;
+      case 'Y': open = true; staged.clear(); ++opens; break;
       case 'Z': {
         uint32_t off = 0;
         std::memcpy(&off, f.data() + 2, 4);
@@ -2124,6 +2126,48 @@ TEST_F(DoormanRadioUpdate, ARadioWithoutRestartIsTurnedOffToInstall) {
   EXPECT_TRUE(radio.poweredOff);
   StepUntil([&] { return Slot1().update == "turnOn"; }, 10);
   EXPECT_EQ(Slot1().update, "turnOn");
+}
+
+// A link that drops every 10-20 s (a Tracker 1.0 with a weak radio) never got a whole image through when each
+// drop started it over: it continues where the radio's staging got to once the device is back.
+TEST_F(DoormanRadioUpdate, ADropWhileSendingContinuesWhereTheRadioGotTo) {
+  radio.version = DML_RADIO_MIN_HTC - 1;
+  Restart(true);
+  Plug("A", L"TESTA");
+  Step();
+  Connect("A", 1, kA1, 0b10);
+  StepUntil([&] { return radio.staged.size() >= 0x200; });
+  ASSERT_GE(radio.staged.size(), 0x200u);
+  radio.silent = true;                 // out of reach, then gone
+  Queue("A0", Live(0));
+  StepUntil([&] { return sink.CountContaining("continuing when it answers again") > 0; }, 60);
+  EXPECT_EQ(sink.CountContaining("continuing when it answers again"), 1u);
+  EXPECT_EQ(sink.CountContaining("radio update failed"), 0u);
+  const size_t had = radio.staged.size();
+  radio.silent = false;                // back
+  Connect("A", 1, kA1, 0b10);
+  StepUntil([&] { return radio.committed; });
+  ASSERT_TRUE(radio.committed);
+  EXPECT_EQ(radio.opens, 1);           // carried on, not started over
+  EXPECT_GE(radio.staged.size(), had);
+  EXPECT_EQ(radio.staged.substr(0, 0x480), TestRadioImage(DML_VERSION_HTC));
+  EXPECT_EQ(radio.committedSig, lh::radio::Signature(TestRadioImage(DML_VERSION_HTC)));
+}
+
+// Asked for (the Firmware Updater decides from the version the dongle remembers, before the device says its own)
+// while the radio already runs this image: nothing is sent.
+TEST_F(DoormanRadioUpdate, AnUpdateToWhatItRunsSendsNothing) {
+  radio.version = DML_VERSION_HTC;
+  Restart(true);
+  Plug("A", L"TESTA");
+  Step();
+  Connect("A", 1, kA1, 0b10);
+  StepUntil([&] { return Slot1().radio != 0; });
+  ASSERT_TRUE(transport->StartRadioUpdate("OHDG-TESTA/1"));
+  StepUntil([&] { return Slot1().update == "done"; }, 60);
+  EXPECT_EQ(Slot1().update, "done");
+  EXPECT_EQ(radio.opens, 0);
+  EXPECT_FALSE(radio.committed);
 }
 
 TEST_F(DoormanRadioUpdate, WithoutAnImageItFailsAndSaysWhy) {
