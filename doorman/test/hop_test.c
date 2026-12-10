@@ -407,7 +407,7 @@ static void test_pair_import(void)
     .name = { [0] = "One", [4] = "Two", [9] = "Three" },
     .radios_magic = RADIO_MAGIC,
     .radio = { [0] = 0x6A00002B, [4] = 0x6A00002A, [9] = 0x6A000029 },
-    .r = { .rmagic = ROLE_MAGIC, .sat_mask = 3, .flags = ROLE_F_NO_AUTO }
+    .r = { .rmagic = ROLE_MAGIC, .sat_mask = 3, .flags = ROLE_F_NO_AUTO | 1u << ROLE_F_LAT_SHIFT }
   };
   for (int k = 0; k < DML_SLOTS; k++) if ((old.used >> k) & 1) dev_id(k, old.id[k]);
   memset(page, 0xFF, page_size);
