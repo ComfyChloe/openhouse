@@ -813,11 +813,7 @@ void UsbTransport::PlanDoormanHomes(const std::vector<std::shared_ptr<DoormanDon
   for (const auto& d : dongles) {
     if (!d->IsOpen()) continue;
     if (d->Repeater().role != 1) d->SetHopTuning(policy.tuning);
-    // A dongle stays in the split for a few seconds after its last device drops: a re-split makes every device
-    // re-hop, and a brief drop that flipped the split back and forth turned loss into more loss.
-    double& busyT = homesBusyT_[d->Serial()];
-    if (!d->Connected().empty()) busyT = now;
-    else if (now - busyT >= 5.0) {
+    if (d->Connected().empty()) {
       d->SetHome(idleHomeFor(d->Serial()));
       d->WatchChannels(false);
       continue;
