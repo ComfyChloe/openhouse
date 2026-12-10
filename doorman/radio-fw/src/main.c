@@ -649,6 +649,19 @@ static void spis_kick(void)
 #ifndef UQ_ANSWERS
 #define UQ_ANSWERS 4                   /* batches: queued up to this many answers' worth (batch_push) */
 #endif
+/* Low latency (air 'Q', set by the dongle): how much backlog the queue keeps when answers are being lost.
+   Off (0) keeps everything above (a lost answer is resent and all queued behind it waits); on (1) keeps less and
+   drops new frames sooner instead, so what does arrive is newer. The resends themselves stay on at every level: a frame
+   already coded can't be dropped without the codec ends losing step. */
+static uint8_t lat_level;
+static const uint16_t lat_uq_cap[2] = { UQ_CAP, 112 };      /* plain path: bytes queued */
+#ifdef DML_IDX
+static const uint8_t lat_answers[2] = { UQ_ANSWERS, 1 };      /* batches: answers' worth queued */
+static const uint8_t lat_light_x2[2] = { 6, 3 };              /* light: cycles x2 the head may wait */
+static const uint16_t lat_light_min_ms[2] = { LIGHT_MAX_AGE_US / 1000u, 8 };   /* ms, and at least this */
+static const uint8_t lat_imu_x2[2] = { 0, 6 };               /* IMU: same, 0 never dropped by age */
+static const uint16_t lat_imu_min_ms[2] = { 0, 20 };
+#endif
 /* A device's link key and its session (ohauth.h): once per slot in a test device (DML_MULTI). */
 typedef struct {
   uint8_t key[16], keyed;              /* the link key */
@@ -829,7 +842,7 @@ static uint8_t cur_ch;
 static uint32_t last_poll_us;
 static uint8_t poll_rssi, poll_missed, poll_crc_err, last_cycle, have_cycle;
 static uint8_t got_addr, heard, poll_ok, poll_ack, answer_join;   /* got_addr: answer pointer set */
-static uint8_t poll_sack;                                 /* the dongle holds our answer after the one it acks */
+static uint8_t poll_sack;                                 /* the dongle holds our answer after the one it acks (1), and the next (2) */
 #else
 static uint8_t last_cycle, have_cycle;
 static uint8_t got_addr, heard, answer_join;
@@ -1011,8 +1024,8 @@ static void batch_push(const uint8_t *f, uint8_t n)
   /* Room for UQ_ANSWERS answers' worth: a burst of light (several bases' sweeps in one cycle), or a few answers
      lost in a row, drains over the next cycles instead of being dropped. One answer carries one batch, so two (what
      this was) dropped frames at 10 devices on 4 LH2 bases with no loss at all. Costs latency only while it drains. */
-  int lim = UQ_ANSWERS * max_resp + 8;
-  if (lim < UQ_CAP) lim = UQ_CAP;
+  int lim = lat_answers[lat_level] * max_resp + 8;
+  if (lim < lat_uq_cap[lat_level]) lim = lat_uq_cap[lat_level];
   if (lim > UQ_BYTES - 80) lim = UQ_BYTES - 80;
 #ifdef DML_MULTI
   if (uq_used() > D->dg_uq_max) D->dg_uq_max = uq_used();
@@ -1022,19 +1035,24 @@ static void batch_push(const uint8_t *f, uint8_t n)
   /* Over the limit, light goes first: an IMU sample may use the whole queue. When a device can't send everything
      (a burst on a full link, answers lost in a row), it loses some hits, not the IMU that carries its tracking
      through. (Replies have their own queue.) */
-  if (f[0] == 'p' && lim < UQ_BYTES - 80) lim = UQ_BYTES - 80;
+  if (f[0] == 'p') lim = lat_level ? lim * 2 : UQ_BYTES - 80;   /* (low latency: twice the light's room) */
+  if (lim > UQ_BYTES - 80) lim = UQ_BYTES - 80;
   if (n > DMB_MAXF || uq_used() + open + n + 4 >= lim) { uq_drops++; return; }
   /* Light is dropped once what waits ahead of it is older than LIGHT_MAX_AGE: with answers being lost, a
      backlog otherwise made every frame behind it (IMU too) that much later at the PC, and a hit that old does
      little for tracking. A good link never gets there, so it loses nothing. The IMU still always goes. */
   const uint32_t tn = now_us();
+  const uint32_t oldest = bq_n ? bq_t[bq_head] : bat_open ? bat_t0 : tn;
   if (f[0] != 'p') {
-    const uint32_t oldest = bq_n ? bq_t[bq_head] : bat_open ? bat_t0 : tn;
     /* three cycles: a clean link's head batch is up to a cycle or two old when it goes (it waits for its
        slot, then for an answer with room), so less dropped light with nothing lost */
-    uint32_t max_age = 3 * period_us;
-    if (max_age < LIGHT_MAX_AGE_US) max_age = LIGHT_MAX_AGE_US;
+    uint32_t max_age = lat_light_x2[lat_level] * period_us / 2u;
+    if (max_age < lat_light_min_ms[lat_level] * 1000u) max_age = lat_light_min_ms[lat_level] * 1000u;
     if (tn - oldest > max_age || bq_n >= BQ_N) { age_drops++; uq_drops++; return; }
+  } else if (lat_level) {                                  /* low latency: the IMU too, past a longer age */
+    uint32_t max_age = lat_imu_x2[lat_level] * period_us / 2u;
+    if (max_age < lat_imu_min_ms[lat_level] * 1000u) max_age = lat_imu_min_ms[lat_level] * 1000u;
+    if (tn - oldest > max_age) { age_drops++; uq_drops++; return; }
   }
   addr_check();
   uint32_t te = now_us();
@@ -1097,7 +1115,7 @@ static void uplink_push(const uint8_t *f, uint8_t n)
 #ifdef DML_IDX
   if (batching) { batch_push(f, n); return; }
 #endif
-  if (uq_used() + n + 1 >= UQ_CAP) { uq_drops++; return; }
+  if (uq_used() + n + 1 >= lat_uq_cap[lat_level]) { uq_drops++; return; }
   static uint8_t enc[80];
   addr_check();
   uint32_t te = now_us();
@@ -1447,6 +1465,7 @@ static void go_joined(uint32_t base, uint8_t slot, uint8_t check, uint8_t batch)
   radio_stop();
   joined = 1; my_slot = slot; net_base = base;
   dmc_reset(&codec); codec.check = check;
+  lat_level = 0;                                           /* as ever until this dongle says otherwise (air 'Q') */
 #ifdef DML_IDX
   dmp_reset(&lh2p); batching = batch; bat_open = 0;
 #else
@@ -1616,9 +1635,13 @@ static void exchange_done(void)                            /* our RESP pb[armed]
     while (on && ((poll_ack - (pb[ob[0]][3] & DML_F_SEQ_MASK)) & 7) < 4) {
       ob[0] = ob[1]; ob[1] = ob[2]; on--;
     }
-    /* the dongle kept the one after the lost one (DML_F_SACK): only the lost one goes again */
-    if (poll_sack && on >= 2 && (pb[ob[1]][3] & DML_F_SEQ_MASK) == ((poll_ack + 2) & DML_F_SEQ_MASK)) {
-      ob[1] = ob[2]; on--;
+    /* the dongle kept the one after the lost one (DML_F_SACK), and maybe the one after that (DML_F_SACK2): only
+       the lost one goes again. Without the second, an answer sent while the lost one's resend was lost too came
+       as a dup and went a third time. */
+    for (int j = 1; j < on; ) {
+      const uint8_t q = (uint8_t)((pb[ob[j]][3] - poll_ack) & DML_F_SEQ_MASK);
+      if (((poll_sack & 1) && q == 2) || ((poll_sack & 2) && q == 3)) { for (int k = j; k + 1 < on; k++) ob[k] = ob[k + 1]; on--; }
+      else j++;
     }
   }
   int pos = -1;
@@ -1659,6 +1682,11 @@ __attribute__((noipa)) static void air_update(const uint8_t *f, uint8_t n)   /* 
     for (int i = 0; i < OPS_N; i++) memcpy(x + 36 + 4 * i, ops_log[(ops_head + i) % OPS_N], 4);   /* oldest first */
     air_reply(x, 36 + 4 * OPS_N); return;
 #endif
+  }
+  case 'Q': {                                              /* low latency: [0 off / 1 on / other: just ask] -> state */
+    if (n > 2 && f[2] <= 1) lat_level = f[2];
+    uint8_t x[3] = { DML_AIR_UPD, 'Q', lat_level };
+    air_reply(x, 3); return;
   }
   case 'L': {                                              /* test load: [kB/s], 0 off */
     load_kbps = n > 2 ? f[2] : 0; load_budget = 0;
@@ -1756,7 +1784,7 @@ __attribute__((noipa)) static void handle_poll(const uint8_t *p, int len)   /* n
   last_cycle = cyc; have_cycle = 1;
   poll_rssi = (uint8_t)NRF_RADIO->RSSISAMPLE;
   poll_ack = p[2] & DML_F_SEQ_MASK;
-  poll_sack = (p[2] & DML_F_SACK) ? 1 : 0;
+  poll_sack = (uint8_t)(((p[2] & DML_F_SACK) ? 1 : 0) | ((p[2] & (DML_F_SACK | DML_F_SACK2)) == (DML_F_SACK | DML_F_SACK2) ? 2 : 0));
   /* The ack names the last RESP the dongle accepted, so it can only name a seq that has already
      gone out. An ack ahead of that had its bits corrupted while the CRC still passed; believing
      it drops buffers the dongle is still waiting for, and the exchange that would have delivered

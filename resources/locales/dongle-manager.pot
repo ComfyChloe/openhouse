@@ -10,66 +10,66 @@ msgstr ""
 msgid "the dongle didn't take the name"
 msgstr ""
 
-#: apps/doorman-dongle-manager/dongle.cpp:852
+#: apps/doorman-dongle-manager/dongle.cpp:861
 msgid "the repeater didn't answer (update its firmware by cable once)"
 msgstr ""
 
-#: apps/doorman-dongle-manager/dongle.cpp:879
+#: apps/doorman-dongle-manager/dongle.cpp:888
 msgid "the new firmware didn't check out; it keeps its firmware"
 msgstr ""
 
-#: apps/doorman-dongle-manager/dongle.cpp:880
+#: apps/doorman-dongle-manager/dongle.cpp:889
 msgid "Done: the repeater restarts with the new firmware"
 msgstr ""
 
-#: apps/doorman-dongle-manager/dongle.cpp:963
+#: apps/doorman-dongle-manager/dongle.cpp:987
 msgid "Pairing stopped"
 msgstr ""
 
-#: apps/doorman-dongle-manager/dongle.cpp:998
+#: apps/doorman-dongle-manager/dongle.cpp:1022
 msgid "Unpaired"
 msgstr ""
 
-#: apps/doorman-dongle-manager/dongle.cpp:1022
+#: apps/doorman-dongle-manager/dongle.cpp:1046
 msgid "Renamed"
 msgstr ""
 
-#: apps/doorman-dongle-manager/dongle.cpp:1030
+#: apps/doorman-dongle-manager/dongle.cpp:1054
 msgid "Every slot unpaired"
 msgstr ""
 
-#: apps/doorman-dongle-manager/dongle.cpp:1030
+#: apps/doorman-dongle-manager/dongle.cpp:1054
 #, c-format
 msgid "Slot %d unpaired"
 msgstr ""
 
-#: apps/doorman-dongle-manager/dongle.cpp:1038
+#: apps/doorman-dongle-manager/dongle.cpp:1062
 #, c-format
 msgid "Power off sent to slot %d"
 msgstr ""
 
-#: apps/doorman-dongle-manager/dongle.cpp:1314
+#: apps/doorman-dongle-manager/dongle.cpp:1338
 msgid "Dongle restarting"
 msgstr ""
 
-#: apps/doorman-dongle-manager/dongle.cpp:1321
+#: apps/doorman-dongle-manager/dongle.cpp:1345
 msgid "Dongle in update mode"
 msgstr ""
 
-#: apps/doorman-dongle-manager/dongle.cpp:1337
+#: apps/doorman-dongle-manager/dongle.cpp:1361
 msgid "writing failed"
 msgstr ""
 
-#: apps/doorman-dongle-manager/dongle.cpp:1341
+#: apps/doorman-dongle-manager/dongle.cpp:1365
 msgid "Done: the dongle restarts with the new firmware"
 msgstr ""
 
-#: apps/doorman-dongle-manager/dongle.cpp:1367
+#: apps/doorman-dongle-manager/dongle.cpp:1391
 msgid "the device didn't answer (is it on?)"
 msgstr ""
 
 #: apps/doorman-dongle-manager/ui.cpp:48
-#: apps/doorman-dongle-manager/ui.cpp:3963
+#: apps/doorman-dongle-manager/ui.cpp:3977
 msgid "none"
 msgstr ""
 
@@ -163,19 +163,19 @@ msgid "Can't use this dongle: %s"
 msgstr ""
 
 #: apps/doorman-dongle-manager/ui.cpp:496
-#: apps/doorman-dongle-manager/ui.cpp:2829
-#: apps/doorman-dongle-manager/ui.cpp:3020
-#: apps/doorman-dongle-manager/ui.cpp:3275
+#: apps/doorman-dongle-manager/ui.cpp:2843
+#: apps/doorman-dongle-manager/ui.cpp:3034
+#: apps/doorman-dongle-manager/ui.cpp:3289
 msgid "MAIN"
 msgstr ""
 
 #: apps/doorman-dongle-manager/ui.cpp:496
-#: apps/doorman-dongle-manager/ui.cpp:3914
+#: apps/doorman-dongle-manager/ui.cpp:3928
 msgid "REPEATER"
 msgstr ""
 
 #: apps/doorman-dongle-manager/ui.cpp:496
-#: apps/doorman-dongle-manager/ui.cpp:2844
+#: apps/doorman-dongle-manager/ui.cpp:2858
 msgid "SPARE"
 msgstr ""
 
@@ -196,8 +196,8 @@ msgid "NO ANSWER"
 msgstr ""
 
 #: apps/doorman-dongle-manager/ui.cpp:537
-#: apps/doorman-dongle-manager/ui.cpp:3086
-#: apps/doorman-dongle-manager/ui.cpp:3192
+#: apps/doorman-dongle-manager/ui.cpp:3100
+#: apps/doorman-dongle-manager/ui.cpp:3206
 msgid "OFF"
 msgstr ""
 
@@ -224,14 +224,14 @@ msgstr ""
 
 #: apps/doorman-dongle-manager/ui.cpp:619
 #: apps/doorman-dongle-manager/ui.cpp:857
-#: apps/doorman-dongle-manager/ui.cpp:3573
+#: apps/doorman-dongle-manager/ui.cpp:3587
 msgid "Timing"
 msgstr ""
 
 #: apps/doorman-dongle-manager/ui.cpp:620
 #: apps/doorman-dongle-manager/ui.cpp:1319
-#: apps/doorman-dongle-manager/ui.cpp:3940
-#: apps/doorman-dongle-manager/ui.cpp:3953
+#: apps/doorman-dongle-manager/ui.cpp:3954
+#: apps/doorman-dongle-manager/ui.cpp:3967
 msgid "Firmware"
 msgstr ""
 
@@ -252,7 +252,7 @@ msgid "Driver not running"
 msgstr ""
 
 #: apps/doorman-dongle-manager/ui.cpp:662
-#: apps/doorman-dongle-manager/ui.cpp:4127
+#: apps/doorman-dongle-manager/ui.cpp:4141
 #, c-format
 msgid "openhouse %s"
 msgstr ""
@@ -391,7 +391,7 @@ msgstr ""
 #: apps/doorman-dongle-manager/ui.cpp:836
 #: apps/doorman-dongle-manager/ui.cpp:1266
 #: apps/doorman-dongle-manager/ui.cpp:1429
-#: apps/doorman-dongle-manager/ui.cpp:2383
+#: apps/doorman-dongle-manager/ui.cpp:2397
 #, c-format
 msgid "%d dBm"
 msgstr ""
@@ -588,34 +588,34 @@ msgid "Open Radio %d"
 msgstr ""
 
 #: apps/doorman-dongle-manager/ui.cpp:1334
-#: apps/doorman-dongle-manager/ui.cpp:3950
+#: apps/doorman-dongle-manager/ui.cpp:3964
 #, c-format
 msgid "%d (%s%s%s)"
 msgstr ""
 
 #: apps/doorman-dongle-manager/ui.cpp:1335
-#: apps/doorman-dongle-manager/ui.cpp:3951
+#: apps/doorman-dongle-manager/ui.cpp:3965
 msgid ", bank A"
 msgstr ""
 
 #: apps/doorman-dongle-manager/ui.cpp:1335
-#: apps/doorman-dongle-manager/ui.cpp:3951
+#: apps/doorman-dongle-manager/ui.cpp:3965
 msgid ", bank B"
 msgstr ""
 
 #: apps/doorman-dongle-manager/ui.cpp:1335
-#: apps/doorman-dongle-manager/ui.cpp:3952
+#: apps/doorman-dongle-manager/ui.cpp:3966
 msgid ", watchdog"
 msgstr ""
 
 #: apps/doorman-dongle-manager/ui.cpp:1345
-#: apps/doorman-dongle-manager/ui.cpp:3981
+#: apps/doorman-dongle-manager/ui.cpp:3995
 msgid "Update it from openhouse-installer: Update Dongles"
 msgstr ""
 
 #: apps/doorman-dongle-manager/ui.cpp:1347
 #: apps/doorman-dongle-manager/ui.cpp:1380
-#: apps/doorman-dongle-manager/ui.cpp:3988
+#: apps/doorman-dongle-manager/ui.cpp:4002
 msgid "Firmware not found next to the app"
 msgstr ""
 
@@ -630,24 +630,24 @@ msgstr ""
 
 #: apps/doorman-dongle-manager/ui.cpp:1351
 #: apps/doorman-dongle-manager/ui.cpp:1353
-#: apps/doorman-dongle-manager/ui.cpp:3991
-#: apps/doorman-dongle-manager/ui.cpp:3993
+#: apps/doorman-dongle-manager/ui.cpp:4005
+#: apps/doorman-dongle-manager/ui.cpp:4007
 msgid "Update?"
 msgstr ""
 
 #: apps/doorman-dongle-manager/ui.cpp:1353
-#: apps/doorman-dongle-manager/ui.cpp:3993
+#: apps/doorman-dongle-manager/ui.cpp:4007
 msgid "Every device drops for a few seconds"
 msgstr ""
 
 #: apps/doorman-dongle-manager/ui.cpp:1385
-#: apps/doorman-dongle-manager/ui.cpp:4050
+#: apps/doorman-dongle-manager/ui.cpp:4064
 #, c-format
 msgid "Writing the firmware... %d%%"
 msgstr ""
 
 #: apps/doorman-dongle-manager/ui.cpp:1391
-#: apps/doorman-dongle-manager/ui.cpp:4048
+#: apps/doorman-dongle-manager/ui.cpp:4062
 msgid "Writing the firmware..."
 msgstr ""
 
@@ -847,8 +847,8 @@ msgstr ""
 
 #: apps/doorman-dongle-manager/ui.cpp:1679
 #: apps/doorman-dongle-manager/ui.cpp:1680
-#: apps/doorman-dongle-manager/ui.cpp:3166
-#: apps/doorman-dongle-manager/ui.cpp:3350
+#: apps/doorman-dongle-manager/ui.cpp:3180
+#: apps/doorman-dongle-manager/ui.cpp:3364
 msgid "off"
 msgstr ""
 
@@ -1252,653 +1252,662 @@ msgstr ""
 msgid "Active on dongle: +%u%%, min %s, cutoff %u%%%s%s"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:2118
+#: apps/doorman-dongle-manager/ui.cpp:2121
+msgid "Tolerate packet unreliability (low latency with potentially missed packets)"
+msgstr ""
+
+#: apps/doorman-dongle-manager/ui.cpp:2127
+#, c-format
+msgid "%d device(s) need a radio update for this"
+msgstr ""
+
+#: apps/doorman-dongle-manager/ui.cpp:2132
 msgid "2.4 GHz RF congestion (dongle scanner)"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:2120
+#: apps/doorman-dongle-manager/ui.cpp:2134
 msgid "Scan RF"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:2122
+#: apps/doorman-dongle-manager/ui.cpp:2136
 msgid "Scan"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:2123
+#: apps/doorman-dongle-manager/ui.cpp:2137
 msgid "Deep RF scan (12x)"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:2128
+#: apps/doorman-dongle-manager/ui.cpp:2142
 msgid "Deep RF scan"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:2131
+#: apps/doorman-dongle-manager/ui.cpp:2145
 msgid "Auto-pick cleanest"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:2140
+#: apps/doorman-dongle-manager/ui.cpp:2154
 #, c-format
 msgid "Picked %d cleanest channels from RF scan (%d blocked)"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:2144
+#: apps/doorman-dongle-manager/ui.cpp:2158
 msgid "Off while 'Split channels four ways' is on: blocking channels makes the radios share again"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:2148
+#: apps/doorman-dongle-manager/ui.cpp:2162
 #, c-format
 msgid "Scanning 2.4 GHz: pass %d / %d..."
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:2150
+#: apps/doorman-dongle-manager/ui.cpp:2164
 msgid "Not scanned yet"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:2152
+#: apps/doorman-dongle-manager/ui.cpp:2166
 #, c-format
 msgid "Scanned %.0f s ago  |  Clean %d, Fair %d, Busy %d, Crowded %d"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:2172
+#: apps/doorman-dongle-manager/ui.cpp:2186
 #, c-format
 msgid "Wi-Fi %d"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:2219
+#: apps/doorman-dongle-manager/ui.cpp:2233
 #, c-format
 msgid "\nPeak: -%d dBm  |  Avg: -%d dBm  |  Busy: %d%%"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:2222
+#: apps/doorman-dongle-manager/ui.cpp:2236
 #, c-format
 msgid "\nRF noise: -%d dBm"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:2229
+#: apps/doorman-dongle-manager/ui.cpp:2243
 msgid "Solid: average, faded: peak"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:2230
+#: apps/doorman-dongle-manager/ui.cpp:2244
 msgid "Blue: on, grey: paused, red: blocked"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:2286
+#: apps/doorman-dongle-manager/ui.cpp:2300
 msgid "FOLLOWING"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:2286
+#: apps/doorman-dongle-manager/ui.cpp:2300
 msgid "SEARCHING"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:2286
+#: apps/doorman-dongle-manager/ui.cpp:2300
 msgid "OFF AT MAIN"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:2286
+#: apps/doorman-dongle-manager/ui.cpp:2300
 msgid "STARTING"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:2568
+#: apps/doorman-dongle-manager/ui.cpp:2582
 #, c-format
 msgid "This dongle firmware has no %s."
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:2570
+#: apps/doorman-dongle-manager/ui.cpp:2584
 msgid "Open firmware page"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:2713
+#: apps/doorman-dongle-manager/ui.cpp:2727
 #, c-format
 msgid "%s on"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:2745
+#: apps/doorman-dongle-manager/ui.cpp:2759
 msgid "Link failed: dongle unplugged"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:2775
+#: apps/doorman-dongle-manager/ui.cpp:2789
 msgid "Back to normal"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:2795
+#: apps/doorman-dongle-manager/ui.cpp:2809
 msgid "repeater role"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:2810
-#: apps/doorman-dongle-manager/ui.cpp:2812
+#: apps/doorman-dongle-manager/ui.cpp:2824
+#: apps/doorman-dongle-manager/ui.cpp:2826
 msgid "Disable repeater mode"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:2810
-#: apps/doorman-dongle-manager/ui.cpp:2812
+#: apps/doorman-dongle-manager/ui.cpp:2824
+#: apps/doorman-dongle-manager/ui.cpp:2826
 msgid "Enable repeater mode"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:2821
-#: apps/doorman-dongle-manager/ui.cpp:2836
+#: apps/doorman-dongle-manager/ui.cpp:2835
+#: apps/doorman-dongle-manager/ui.cpp:2850
 msgid "Link as repeater"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:2822
-#: apps/doorman-dongle-manager/ui.cpp:2849
+#: apps/doorman-dongle-manager/ui.cpp:2836
+#: apps/doorman-dongle-manager/ui.cpp:2863
 msgid "Return to normal##confirm"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:2828
-#: apps/doorman-dongle-manager/ui.cpp:2843
+#: apps/doorman-dongle-manager/ui.cpp:2842
+#: apps/doorman-dongle-manager/ui.cpp:2857
 msgid "Dongle unplugged."
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:2831
+#: apps/doorman-dongle-manager/ui.cpp:2845
 #, c-format
 msgid "%s becomes %s of %s."
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:2832
+#: apps/doorman-dongle-manager/ui.cpp:2846
 msgid "Main is full"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:2834
+#: apps/doorman-dongle-manager/ui.cpp:2848
 #, c-format
 msgid "Its %d paired device stops working with it."
 msgid_plural "Its %d paired devices stop working with it."
 msgstr[0] ""
 msgstr[1] ""
 
-#: apps/doorman-dongle-manager/ui.cpp:2836
+#: apps/doorman-dongle-manager/ui.cpp:2850
 msgid "Link"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:2844
+#: apps/doorman-dongle-manager/ui.cpp:2858
 #, c-format
 msgid "REPEATER %s"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:2846
+#: apps/doorman-dongle-manager/ui.cpp:2860
 #, c-format
 msgid "%s runs on its own again."
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:2847
+#: apps/doorman-dongle-manager/ui.cpp:2861
 #, c-format
 msgid "Then switch %s off on the main."
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:2849
+#: apps/doorman-dongle-manager/ui.cpp:2863
 msgid "Return"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:2857
+#: apps/doorman-dongle-manager/ui.cpp:2871
 msgid "DONGLES"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:2908
+#: apps/doorman-dongle-manager/ui.cpp:2922
 #, c-format
 msgid "%s\nFirmware 0x%04X"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:2933
+#: apps/doorman-dongle-manager/ui.cpp:2947
 msgid "Can't open"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:2943
-#: apps/doorman-dongle-manager/ui.cpp:3916
+#: apps/doorman-dongle-manager/ui.cpp:2957
+#: apps/doorman-dongle-manager/ui.cpp:3930
 msgid "Main unplugged"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3003
+#: apps/doorman-dongle-manager/ui.cpp:3017
 msgid "No repeater"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3007
-#: apps/doorman-dongle-manager/ui.cpp:3264
+#: apps/doorman-dongle-manager/ui.cpp:3021
+#: apps/doorman-dongle-manager/ui.cpp:3278
 msgid "LINK MAP"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3023
+#: apps/doorman-dongle-manager/ui.cpp:3037
 #, c-format
 msgid "Net 0x%08X\nCost %d us  %.0f %%"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3024
+#: apps/doorman-dongle-manager/ui.cpp:3038
 #, c-format
 msgid "Net 0x%08X\nCost %d us"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3077
+#: apps/doorman-dongle-manager/ui.cpp:3091
 msgid "WIRELESS"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3082
+#: apps/doorman-dongle-manager/ui.cpp:3096
 #, c-format
 msgid "Switch failed: %s"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3086
-#: apps/doorman-dongle-manager/ui.cpp:3669
+#: apps/doorman-dongle-manager/ui.cpp:3100
+#: apps/doorman-dongle-manager/ui.cpp:3683
 msgid "ON"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3098
+#: apps/doorman-dongle-manager/ui.cpp:3112
 #, c-format
 msgid "%s\nLast answer %s\nAsked %.0f/s\nAnswered %.0f/s\nTaken %.0f/s%s%s"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3102
+#: apps/doorman-dongle-manager/ui.cpp:3116
 #, c-format
 msgid "\nJoined on its own\nHears the main at %d dBm\nHeard at %d dBm%s"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3104
+#: apps/doorman-dongle-manager/ui.cpp:3118
 msgid "\nNot helping: it hears too little of the devices. Move it"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3105
+#: apps/doorman-dongle-manager/ui.cpp:3119
 msgid "\nStandby: nothing is lost, so it isn't asked"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3126
+#: apps/doorman-dongle-manager/ui.cpp:3140
 msgid "at main"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3127
-#: apps/doorman-dongle-manager/ui.cpp:3843
+#: apps/doorman-dongle-manager/ui.cpp:3141
+#: apps/doorman-dongle-manager/ui.cpp:3857
 msgid "loss"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3128
+#: apps/doorman-dongle-manager/ui.cpp:3142
 msgid "at repeater"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3134
+#: apps/doorman-dongle-manager/ui.cpp:3148
 msgid "No devices paired"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3183
+#: apps/doorman-dongle-manager/ui.cpp:3197
 #, c-format
 msgid "Main alone %.1f %%"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3186
+#: apps/doorman-dongle-manager/ui.cpp:3200
 #, c-format
 msgid "\nWith repeater %.1f %%\nSaved %.0f of %.0f /s"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3192
+#: apps/doorman-dongle-manager/ui.cpp:3206
 #, c-format
 msgid "\nMean %s %.1f %%"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3192
+#: apps/doorman-dongle-manager/ui.cpp:3206
 msgid "ON "
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3229
+#: apps/doorman-dongle-manager/ui.cpp:3243
 msgid "main alone"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3231
+#: apps/doorman-dongle-manager/ui.cpp:3245
 msgid "still lost"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3235
+#: apps/doorman-dongle-manager/ui.cpp:3249
 #, c-format
 msgid "0 to 30 %%"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3251
+#: apps/doorman-dongle-manager/ui.cpp:3265
 msgid "Nothing connected"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3252
+#: apps/doorman-dongle-manager/ui.cpp:3266
 msgid "Nothing connected. Repeater mode is off."
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3275
+#: apps/doorman-dongle-manager/ui.cpp:3289
 msgid "Unplugged"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3277
+#: apps/doorman-dongle-manager/ui.cpp:3291
 #, c-format
 msgid "Net 0x%08X"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3308
-#: apps/doorman-dongle-manager/ui.cpp:3444
+#: apps/doorman-dongle-manager/ui.cpp:3322
+#: apps/doorman-dongle-manager/ui.cpp:3458
 msgid "LED"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3311
+#: apps/doorman-dongle-manager/ui.cpp:3325
 #, c-format
 msgid "Channel %d\n%.0f cycles/s\nAsked %.0f/s\nAnswered %.0f/s\nNet 0x%08X"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3356
+#: apps/doorman-dongle-manager/ui.cpp:3370
 #, c-format
 msgid "%.0f of %.0f /s"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3383
+#: apps/doorman-dongle-manager/ui.cpp:3397
 msgid "PLACE IT"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3418
+#: apps/doorman-dongle-manager/ui.cpp:3432
 msgid "Unplug"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3426
+#: apps/doorman-dongle-manager/ui.cpp:3440
 msgid "Charger"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3439
+#: apps/doorman-dongle-manager/ui.cpp:3453
 msgid "head high"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3440
+#: apps/doorman-dongle-manager/ui.cpp:3454
 msgid "Too far"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3440
+#: apps/doorman-dongle-manager/ui.cpp:3454
 msgid "Across room"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3447
+#: apps/doorman-dongle-manager/ui.cpp:3461
 msgid "Following"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3449
+#: apps/doorman-dongle-manager/ui.cpp:3463
 msgid "Searching"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3451
+#: apps/doorman-dongle-manager/ui.cpp:3465
 msgid "Not a repeater"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3466
+#: apps/doorman-dongle-manager/ui.cpp:3480
 #, c-format
 msgid "%u %03u us"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3467
+#: apps/doorman-dongle-manager/ui.cpp:3481
 #, c-format
 msgid "%u us"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3541
+#: apps/doorman-dongle-manager/ui.cpp:3555
 msgid "join"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3576
+#: apps/doorman-dongle-manager/ui.cpp:3590
 msgid "timing modes"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3597
+#: apps/doorman-dongle-manager/ui.cpp:3611
 msgid "LOADOUT"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3624
-#: apps/doorman-dongle-manager/ui.cpp:3707
+#: apps/doorman-dongle-manager/ui.cpp:3638
+#: apps/doorman-dongle-manager/ui.cpp:3721
 #, c-format
 msgid "Mode %d"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3628
+#: apps/doorman-dongle-manager/ui.cpp:3642
 msgid "This dongle firmware has no timing modes"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3672
+#: apps/doorman-dongle-manager/ui.cpp:3686
 msgid "SWITCHING"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3678
-#: apps/doorman-dongle-manager/ui.cpp:3712
+#: apps/doorman-dongle-manager/ui.cpp:3692
+#: apps/doorman-dongle-manager/ui.cpp:3726
 msgid "Pin removed"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3682
+#: apps/doorman-dongle-manager/ui.cpp:3696
 msgid "Set again whenever this dongle connects"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3697
+#: apps/doorman-dongle-manager/ui.cpp:3711
 msgid "Custom timing, set by another tool."
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3697
+#: apps/doorman-dongle-manager/ui.cpp:3711
 msgid "Custom timing requested by another tool."
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3702
+#: apps/doorman-dongle-manager/ui.cpp:3716
 #, c-format
 msgid "Reset to mode %d"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3709
+#: apps/doorman-dongle-manager/ui.cpp:3723
 #, c-format
 msgid "%s. Pin removed."
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3722
+#: apps/doorman-dongle-manager/ui.cpp:3736
 msgid "LIVE CYCLE"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3737
+#: apps/doorman-dongle-manager/ui.cpp:3751
 msgid "cycles/s"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3739
+#: apps/doorman-dongle-manager/ui.cpp:3753
 msgid "ms"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3753
+#: apps/doorman-dongle-manager/ui.cpp:3767
 #, c-format
 msgid "Read %.0f s ago"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3770
+#: apps/doorman-dongle-manager/ui.cpp:3784
 #, c-format
 msgid "%d  %s\nSlot width %s\nExchange %s\nLongest %s\nAnswer up to %d B"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3777
+#: apps/doorman-dongle-manager/ui.cpp:3791
 #, c-format
 msgid "Join window %s"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3804
+#: apps/doorman-dongle-manager/ui.cpp:3818
 msgid "dongle"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3804
+#: apps/doorman-dongle-manager/ui.cpp:3818
 msgid "device answers"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3804
+#: apps/doorman-dongle-manager/ui.cpp:3818
 msgid "longest"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3804
+#: apps/doorman-dongle-manager/ui.cpp:3818
 msgid "new devices"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3804
+#: apps/doorman-dongle-manager/ui.cpp:3818
 msgid "repeater"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3829
+#: apps/doorman-dongle-manager/ui.cpp:3843
 msgid "DEVICES"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3842
+#: apps/doorman-dongle-manager/ui.cpp:3856
 msgid "signal"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3880
+#: apps/doorman-dongle-manager/ui.cpp:3894
 #, c-format
 msgid "Loss %.1f %%"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3885
+#: apps/doorman-dongle-manager/ui.cpp:3899
 #, c-format
 msgid "\nMode %d average %.1f %%  (%d s)"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3923
+#: apps/doorman-dongle-manager/ui.cpp:3937
 msgid "follows the cycle"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3931
+#: apps/doorman-dongle-manager/ui.cpp:3945
 msgid "Show main's timing"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3933
+#: apps/doorman-dongle-manager/ui.cpp:3947
 msgid "Timing is set on the main."
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3954
+#: apps/doorman-dongle-manager/ui.cpp:3968
 msgid "Up for"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3956
+#: apps/doorman-dongle-manager/ui.cpp:3970
 msgid "Last reset"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3956
+#: apps/doorman-dongle-manager/ui.cpp:3970
 msgid "power on"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3956
+#: apps/doorman-dongle-manager/ui.cpp:3970
 msgid "reset pin"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3956
+#: apps/doorman-dongle-manager/ui.cpp:3970
 msgid "software"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3956
+#: apps/doorman-dongle-manager/ui.cpp:3970
 msgid "watchdog"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3958
+#: apps/doorman-dongle-manager/ui.cpp:3972
 msgid "Join requests heard"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3960
+#: apps/doorman-dongle-manager/ui.cpp:3974
 #, c-format
 msgid "%u (last: type %u at 0x%08X)"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3961
-#: apps/doorman-dongle-manager/ui.cpp:3963
+#: apps/doorman-dongle-manager/ui.cpp:3975
+#: apps/doorman-dongle-manager/ui.cpp:3977
 msgid "Crashes"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3968
+#: apps/doorman-dongle-manager/ui.cpp:3982
 msgid "Restart dongle"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3968
-#: apps/doorman-dongle-manager/ui.cpp:3973
+#: apps/doorman-dongle-manager/ui.cpp:3982
+#: apps/doorman-dongle-manager/ui.cpp:3987
 msgid "Restart?"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3971
-#: apps/doorman-dongle-manager/ui.cpp:3971
+#: apps/doorman-dongle-manager/ui.cpp:3985
+#: apps/doorman-dongle-manager/ui.cpp:3985
 msgid "Clear crash record"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3973
+#: apps/doorman-dongle-manager/ui.cpp:3987
 msgid "Every device drops for a moment"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3973
+#: apps/doorman-dongle-manager/ui.cpp:3987
 msgid "Restart"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3979
+#: apps/doorman-dongle-manager/ui.cpp:3993
 msgid "Waiting for dongle information"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3986
+#: apps/doorman-dongle-manager/ui.cpp:4000
 #, c-format
 msgid "No firmware package for board #%d (SoftDevice)"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3987
+#: apps/doorman-dongle-manager/ui.cpp:4001
 #, c-format
 msgid "No firmware package for board #%d"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3998
+#: apps/doorman-dongle-manager/ui.cpp:4012
 #, c-format
 msgid "Pick %s from %s"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:4000
+#: apps/doorman-dongle-manager/ui.cpp:4014
 msgid "path to the .hex file"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:4000
+#: apps/doorman-dongle-manager/ui.cpp:4014
 msgid "path to the .uf2 file"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:4006
+#: apps/doorman-dongle-manager/ui.cpp:4020
 msgid "Every device drops for about 10 s"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:4044
+#: apps/doorman-dongle-manager/ui.cpp:4058
 #, c-format
 msgid "Can't read %s from %s"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:4063
+#: apps/doorman-dongle-manager/ui.cpp:4077
 msgid "Putting the dongle in update mode..."
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:4069
+#: apps/doorman-dongle-manager/ui.cpp:4083
 msgid "This file isn't built for this dongle."
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:4069
+#: apps/doorman-dongle-manager/ui.cpp:4083
 #, c-format
 msgid "Can't use this file: %s"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:4081
+#: apps/doorman-dongle-manager/ui.cpp:4095
 msgid "The DFU bootloader didn't show up. Press the dongle's RESET button and try again."
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:4085
+#: apps/doorman-dongle-manager/ui.cpp:4099
 #, c-format
 msgid "Sending firmware... %d%%"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:4088
-#: apps/doorman-dongle-manager/ui.cpp:4115
+#: apps/doorman-dongle-manager/ui.cpp:4102
+#: apps/doorman-dongle-manager/ui.cpp:4129
 msgid "Done: the dongle restarts with the new firmware."
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:4104
+#: apps/doorman-dongle-manager/ui.cpp:4118
 msgid "The update drive didn't show up. If it appeared but isn't mounted, mount it and copy the file onto it yourself."
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:4108
+#: apps/doorman-dongle-manager/ui.cpp:4122
 #, c-format
 msgid "Copying onto %s..."
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:4113
+#: apps/doorman-dongle-manager/ui.cpp:4127
 #, c-format
 msgid "Copy failed: %s"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:4123
+#: apps/doorman-dongle-manager/ui.cpp:4137
 msgid "Doorman Dongle Manager"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:4125
+#: apps/doorman-dongle-manager/ui.cpp:4139
 msgid "One device per slot"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:4128
+#: apps/doorman-dongle-manager/ui.cpp:4142
 msgid "Release page"
 msgstr ""

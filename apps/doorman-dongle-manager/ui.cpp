@@ -2113,6 +2113,20 @@ void Ui::Channels(const DongleState& d) {
     ImGui::EndDisabled();
   }
 
+  // Low latency (fw 0x0051+): on, with answers being lost the radios drop late frames
+  // instead of resending a backlog, and never send big answers.
+  if (d.haveLatency) {
+    ImGui::Spacing();
+    bool tolerate = d.lowLatency;
+    if (ImGui::Checkbox(TR("Tolerate packet unreliability (low latency with potentially missed packets)"), &tolerate))
+      if (const auto dongle = Current())
+        dongle->SetLowLatency(tolerate, [this](bool ok, const std::string& msg) { Post(ok ? msg : lh::i18n::Fmt(TR("Failed: %s"), msg.c_str()), ok); });
+    int old = 0;
+    for (int k = 0; k < d.slotCount && k < kSlots; ++k)
+      if (d.slots[k].active && d.latencyRadio[k] == 0xFF) ++old;
+    if (old) ImGui::TextColored(kWarn, TR("%d device(s) need a radio update for this"), old);
+  }
+
   // 2.4 GHz dongle RF congestion scanner & one-click clean channel selection
   ImGui::Spacing();
   ImGui::SeparatorText(TR("2.4 GHz RF congestion (dongle scanner)"));

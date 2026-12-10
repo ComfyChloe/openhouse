@@ -167,6 +167,11 @@ struct DongleState {
   uint16_t homeMask = 0xFFFF;
   bool haveHome = false;
   // firmware adaptive-hopping tuning (cmd 0x30, fw 0x0034+)
+  // low latency (cmd 0x4A, fw 0x0051+): off as ever, on drops late frames instead of queueing them;
+  // per slot, what its radio says it runs (0xFF: not known, an older radio)
+  bool haveLatency = false;
+  bool lowLatency = false;
+  std::array<uint8_t, kSlots> latencyRadio{};
   bool haveHopTuning = false;
   lh::DoormanChannelPolicy::HopTuning hopTuning;
   std::array<uint8_t, kHops> hopChannel{}, hopLoss{};
@@ -316,6 +321,8 @@ class Dongle {
   void SetRepeaters(uint8_t mask, bool save, Done done);
   // Repeater mode on or off (0x31, kept on the dongle). Off: never a repeater, and one now goes back to normal.
   void SetRepeaterMode(bool on, Done done);
+  // Low latency (0x4A, kept on the dongle): on, the radios drop frames rather than deliver them late.
+  void SetLowLatency(bool on, Done done);
   // A repeater of this main, over the air (cmd 0x43, firmware 0x0035+ on both): its board and running bank, then
   // the firmware for its other bank, and it restarts into it. image(board, softdevice, bank) gives that firmware.
   void RepeaterBankUpdate(int satId, std::function<std::vector<uint8_t>(int board, bool softdevice, int bank)> image,
@@ -323,6 +330,7 @@ class Dongle {
 
  private:
   struct Reply { int status = -1; std::array<uint8_t, 61> data{}; };
+  bool fake_ = false;                  // (testing) a stand-in: settings change its state only
   void Run();
   bool OpenControl();
   void OpenNextStream();

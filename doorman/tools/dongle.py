@@ -373,6 +373,10 @@ def main():
         print("pairing open" + (f" for slot {slot}" if slot >= 0 else "") + (", any unknown device" if anyd else ""))
     elif c == "forget": cmd(open_dev(), 0x26, bytes([0xFF if len(a) < 2 or a[1] == "all" else int(a[1])])); slots()
     elif c == "channels": channels()
+    elif c == "latency":                          # low latency 0 off / 1 on (fw 0x0051+), no arg: read
+        st, d = cmd(open_dev(), 0x4A, bytes([int(a[1]) if len(a) > 1 else 0xFF]))
+        if st: sys.exit("refused (0 or 1; firmware 0x0051+)")
+        print(f"low latency {'on' if d[0] else 'off'}  radios:", " ".join("-" if v == 0xFF else str(v) for v in d[1:11]))
     elif c == "home":
         h = open_dev(); want = int(a[1], 0) if len(a) > 1 else 0
         st, d = cmd(h, 0x36, struct.pack("<H", want))

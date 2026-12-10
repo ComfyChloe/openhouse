@@ -101,6 +101,8 @@ enum { DML_POLL = 0x01, DML_RESP = 0x02, DML_JOIN = 0x03, DML_JREQ = 0x04 };
 #define DML_F_DOWN         0x10
 #define DML_F_SACK         0x20               /* POLL: the dongle already holds the answer after the one it acks (seq ack+2);
                                                  resend only the missing one */
+#define DML_F_SACK2        0x40               /* POLL, with DML_F_SACK: it holds the one after that too (seq ack+3); radios
+                                                 0x6A000035 / 0x0A000028+ don't resend it, older ones do (a dup) */
 #define DML_F_MORE         0x10               /* RESP: more queued than this answer held */
 #define DML_JF_PAIR        0x01               /* JOIN: pairing open; JREQ: pairing mode */
 #define DML_JF_CHECK       0x02               /* JREQ: can add the codec CRC-8; JOIN: do (for the assigned id) */

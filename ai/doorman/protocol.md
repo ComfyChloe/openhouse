@@ -305,6 +305,7 @@ and `doorman_link.py`. Older two-interface firmware isn't supported.
 | 0x46 | pairing list entry (0x003B+) `[index]` -> `[max 64][count][used][slot or 0xFF][on][id x8][radio u32][name len][UTF-8]` |
 | 0x48 | forget a list entry (0x003B+) `[index]`: its slot (if it has one) is freed |
 | 0x49 | set a list entry's name (0x003B+) `[index][len][UTF-8, up to 43 B]` |
+| 0x4A | low latency (0x0051+) `[0 off / 1 on, 0xFF reads]` -> `[state][each slot's radio state, 0xFF unknown]`; RAM at once, flash once nothing is connected (role flags bits 2-3, nonzero = on) |
 
 Pairing list (dongle 0x003B+): up to 64 devices paired, the 10 slots each bound to one. A device keeps its slot. A
 paired device without one (a spare) takes a free slot, else the slot whose device has been off longest (3 s at
@@ -431,3 +432,26 @@ cmd 0x43 (0x0035): a command for repeater [id] `[id][n][n bytes: cmd seq args]` 
 seqs as `[seq][n][bytes]`; the repeater runs it in its main loop (only 0x01 and the bank commands 0x40-0x42) and
 answers in an SREP record `[0x7E][n+1][seq][reply]`. Used for wireless repeater updates; a repeater also on USB is
 updated over USB.
+
+## Low latency (dongle 0x0051, radios 0x6A000035 / 0x0A000028)
+
+Air `0xF0 'Q' [0 off / 1 on / other: just ask]` -> `[state]`. The dongle sends it alongside the late-answers switch,
+and again after a rejoin (a joining radio starts off). Resends (go-back, selective ack) stay on either way. The dongle
+manager's "Tolerate packet unreliability" checkbox (off by default) sets it.
+
+| | off | on |
+|---|---|---|
+| radio queue, plain path | 384 B | 112 B |
+| radio queue, batches | 4 answers | 1 |
+| light dropped when the head waits | 3 cycles / 25 ms | 1.5 / 8 ms |
+| IMU dropped when the head waits | never | 3 cycles / 20 ms |
+| late answers (Index radios) | cycles >= 8 ms | always (not while relaying) |
+| large answers when saturated | yes | no |
+
+Measured (Index controller, still, in view; IMU delay p99 over the fastest sample, 2 x 30 s each): 0 % loss
+12 -> 4 ms, 20 % loss 31 -> 38 ms (no gain: the resends themselves), 30 % loss 156 -> 67 ms (the queue no longer
+backs up); on drops ~5 % of IMU samples by age. A Tracker 1.0's queue never backs up: no difference there.
+
+Not done: skipping a lost answer instead of resending it. Every batch is coded against the state the ones before
+it left (IMU history, LH2 rotations), so a skipped answer makes the next one and everything queued behind it
+undecodable; it would cost 2-3 answers of data per loss and the LH2 predictor's history, to save about a cycle.

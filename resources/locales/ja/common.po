@@ -5,19 +5,19 @@ msgstr ""
 "X-Language-Name: 日本語\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: apps/doorman-dongle-manager/dongle.cpp:951
-#: apps/doorman-dongle-manager/dongle.cpp:963
-#: apps/doorman-dongle-manager/dongle.cpp:998
+#: apps/doorman-dongle-manager/dongle.cpp:975
+#: apps/doorman-dongle-manager/dongle.cpp:987
 #: apps/doorman-dongle-manager/dongle.cpp:1022
+#: apps/doorman-dongle-manager/dongle.cpp:1046
 msgid "the dongle didn't answer"
 msgstr "ドングルから応答がありません"
 
-#: apps/doorman-dongle-manager/dongle.cpp:1333
+#: apps/doorman-dongle-manager/dongle.cpp:1357
 #: apps/openhouse-installer/radio.cpp:834
 msgid "the dongle didn't start the update"
 msgstr "ドングルの更新が開始されませんでした"
 
-#: apps/doorman-dongle-manager/dongle.cpp:1340
+#: apps/doorman-dongle-manager/dongle.cpp:1364
 #: apps/openhouse-installer/radio.cpp:841
 msgid "the new firmware didn't check out"
 msgstr "新しいファームウェアを検証できませんでした"
@@ -82,13 +82,13 @@ msgid "Radio"
 msgstr "無線"
 
 #: apps/doorman-dongle-manager/ui.cpp:619
-#: apps/doorman-dongle-manager/ui.cpp:2791
+#: apps/doorman-dongle-manager/ui.cpp:2805
 #: apps/openhouse-overlay/ui.cpp:1389
 msgid "Repeater"
 msgstr "リピーター"
 
 #: apps/doorman-dongle-manager/ui.cpp:620
-#: apps/doorman-dongle-manager/ui.cpp:4122
+#: apps/doorman-dongle-manager/ui.cpp:4136
 #: apps/openhouse-overlay/ui.cpp:323
 #: apps/openhouse-overlay/ui.cpp:1754
 msgid "About"
@@ -144,7 +144,7 @@ msgid "Off"
 msgstr "オフ"
 
 #: apps/doorman-dongle-manager/ui.cpp:891
-#: apps/doorman-dongle-manager/ui.cpp:3343
+#: apps/doorman-dongle-manager/ui.cpp:3357
 #: apps/openhouse-installer/ui.cpp:3154
 #: apps/openhouse-installer/ui.cpp:3178
 #, c-format
@@ -198,15 +198,15 @@ msgid "Devices"
 msgstr "デバイス"
 
 #: apps/doorman-dongle-manager/ui.cpp:1343
-#: apps/doorman-dongle-manager/ui.cpp:2557
-#: apps/doorman-dongle-manager/ui.cpp:2560
-#: apps/doorman-dongle-manager/ui.cpp:3976
+#: apps/doorman-dongle-manager/ui.cpp:2571
+#: apps/doorman-dongle-manager/ui.cpp:2574
+#: apps/doorman-dongle-manager/ui.cpp:3990
 msgid "Update"
 msgstr "更新"
 
 #: apps/doorman-dongle-manager/ui.cpp:1350
-#: apps/doorman-dongle-manager/ui.cpp:3991
-#: apps/doorman-dongle-manager/ui.cpp:4004
+#: apps/doorman-dongle-manager/ui.cpp:4005
+#: apps/doorman-dongle-manager/ui.cpp:4018
 #: apps/openhouse-updater/ui.cpp:779
 msgid "Updating..."
 msgstr "更新中…"
@@ -219,8 +219,8 @@ msgid "Updated"
 msgstr "更新済み"
 
 #: apps/doorman-dongle-manager/ui.cpp:1387
-#: apps/doorman-dongle-manager/ui.cpp:4051
-#: apps/doorman-dongle-manager/ui.cpp:4088
+#: apps/doorman-dongle-manager/ui.cpp:4065
+#: apps/doorman-dongle-manager/ui.cpp:4102
 #: apps/openhouse-updater/ui.cpp:820
 #, c-format
 msgid "Update failed: %s"
@@ -239,39 +239,39 @@ msgstr "未接続"
 msgid "Channel"
 msgstr "チャンネル"
 
-#: apps/doorman-dongle-manager/ui.cpp:2814
+#: apps/doorman-dongle-manager/ui.cpp:2123
+#: apps/doorman-dongle-manager/ui.cpp:2828
 #: apps/openhouse-installer/ui.cpp:1386
 #: apps/openhouse-installer/ui.cpp:1832
-#: apps/openhouse-installer/ui.cpp:2035
 #, c-format
 msgid "Failed: %s"
 msgstr "失敗しました：%s"
 
-#: apps/doorman-dongle-manager/ui.cpp:3077
+#: apps/doorman-dongle-manager/ui.cpp:3091
 #: apps/openhouse-installer/ui.cpp:98
 msgid "USB"
 msgstr "USB"
 
-#: apps/doorman-dongle-manager/ui.cpp:3240
-#: apps/doorman-dongle-manager/ui.cpp:3376
+#: apps/doorman-dongle-manager/ui.cpp:3254
+#: apps/doorman-dongle-manager/ui.cpp:3390
 #: apps/openhouse-overlay/ui.cpp:1141
 msgid "Placement"
 msgstr "配置"
 
-#: apps/doorman-dongle-manager/ui.cpp:3679
+#: apps/doorman-dongle-manager/ui.cpp:3693
 #: src/common/i18n.hpp:29
 #, c-format
 msgid "Mode %d pinned"
 msgstr "モード %d 固定"
 
-#: apps/doorman-dongle-manager/ui.cpp:3709
+#: apps/doorman-dongle-manager/ui.cpp:3723
 #: apps/openhouse-overlay/ui.cpp:256
 #: apps/openhouse-overlay/ui.cpp:1070
 #, c-format
 msgid "%s failed: %s"
 msgstr "%s に失敗しました：%s"
 
-#: apps/doorman-dongle-manager/ui.cpp:3949
+#: apps/doorman-dongle-manager/ui.cpp:3963
 #: apps/openhouse-installer/ui.cpp:1847
 #: apps/openhouse-installer/ui.cpp:3154
 #: apps/openhouse-installer/ui.cpp:3214

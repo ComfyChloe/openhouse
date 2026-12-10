@@ -67,7 +67,7 @@ Dongle::Dongle(std::array<std::string, kInterfaces> paths, std::string serial)
   thread_ = std::thread([this] { Run(); });
 }
 
-Dongle::Dongle(DongleState fake) : serial_(fake.serial), state_(std::move(fake)) {}
+Dongle::Dongle(DongleState fake) : serial_(fake.serial), state_(std::move(fake)) { fake_ = true; }
 
 Dongle::~Dongle() {
   stop_ = true;
@@ -493,6 +493,15 @@ void Dongle::Poll(double now) {
         state_.haveHopTuning = true;
       }
     }
+    if (fwNow >= 0x0051) {
+      const uint8_t rd = 0xFF;
+      if (Command(0x4A, &rd, 1, &r) && r.status == 0) {
+        std::lock_guard lock(mutex_);
+        state_.lowLatency = r.data[0] != 0;
+        for (int k = 0; k < kSlots; ++k) state_.latencyRadio[k] = r.data[1 + k];
+        state_.haveLatency = true;
+      }
+    }
     if (!probed_) ProbeFeatures();
     const uint8_t keep = 0xFF;
     if (Command(kLink, &keep, 1, &r)) { std::lock_guard lock(mutex_); state_.linkOn = r.data[0]; }
@@ -892,6 +901,21 @@ void Dongle::SetRepeaterMode(bool on, Done done) {
       nextRepeater_ = 0;   // its role again at once
     }
     if (done) done(true, on ? "Repeater mode on" : "Repeater mode off");
+  });
+}
+
+void Dongle::SetLowLatency(bool on, Done done) {
+  if (fake_) {
+    { std::lock_guard lock(mutex_); state_.lowLatency = on; }
+    if (done) done(true, "Saved");
+    return;
+  }
+  Queue([=, this] {
+    const uint8_t a = on ? 1 : 0;
+    Reply r;
+    if (!Command(0x4A, &a, 1, &r) || r.status != 0) { if (done) done(false, "the dongle refused it (update its firmware)"); return; }
+    { std::lock_guard lock(mutex_); state_.lowLatency = r.data[0] != 0; }
+    if (done) done(true, "Saved");
   });
 }
 
@@ -1461,7 +1485,10 @@ DongleManager::DongleManager() {
       DongleState st;
       st.serial = "OHDG-FAKE00" + std::to_string(k);
       st.open = true;
-      st.firmware = 0x0040;
+      st.firmware = 0x0051;
+      st.haveLatency = true;
+      st.latencyRadio.fill(0);
+      st.latencyRadio[2] = 0xFF;   // one device on an older radio
       st.board = plain ? 0 : 24;
       st.softdeviceVariant = true;
       st.bank = 1 + (k & 1);

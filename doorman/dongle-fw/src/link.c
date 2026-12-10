@@ -69,6 +69,8 @@ typedef struct {
 } role_store_t;
 #define ROLE_F_NO_AUTO 0x01u                 /* repeater mode disabled (cmd 0x31): never a repeater on its own */
 #define ROLE_F_DEFAULTED 0x02u               /* a NekoVR radio's default (repeater mode off) was applied once */
+#define ROLE_F_LAT_SHIFT 2                   /* bits 2-3: low latency on (nonzero; cmd 0x4A, air 'Q'); 0 as ever */
+#define ROLE_F_LAT_MASK  0x0Cu
 typedef struct {
   uint32_t magic, used; uint8_t id[DML_SLOTS][8]; uint32_t names_magic; char name[DML_SLOTS][64];
   uint32_t radios_magic; uint32_t radio[DML_SLOTS];
@@ -237,7 +239,10 @@ typedef struct {
      on in order) and announced in the POLL (DML_F_SACK), so the radio resends only the lost one. Go-back alone cost
      two cycles and a wasted answer per loss. */
   uint8_t held, held_seq, held_n, held_buf[DML_MAXLEN];
+  uint8_t held2, held2_n, held2_buf[DML_MAXLEN];   /* the one after the kept one (seq held_seq + 1, DML_F_SACK2) */
   uint8_t late_state;                   /* its radio's late answers as it last said (0xFF: not known yet) */
+  uint8_t lat_state;                    /* its radio's low latency state as it last said (0xFF: not known yet) */
+  uint32_t lat_ask_ms;                  /* when the level was last sent to it (0: nothing waiting) */
   uint8_t ver_asked;                    /* its radio was asked for its version (air 'X') since it joined */
   uint32_t late_ask_ms;                 /* when late answers were last sent to it (0: nothing waiting) */
   uint32_t held_used, held_set;
@@ -522,6 +527,7 @@ static void deliver(slot_t *s, const uint8_t *f, int gl)
     if (k >= 0 && k < DML_SLOTS && pairs.radio[k]) { pairs.radio[k] = 0; pairs_dirty = 1; }
   }
   if (f[0] == 0xF0 && f[1] == 'A' && gl >= 3) { s->late_state = f[2] ? 1 : 0; s->late_ask_ms = 0; }   /* late answers: its state */
+  if (f[0] == 0xF0 && f[1] == 'Q' && gl >= 3) { s->lat_state = f[2]; s->lat_ask_ms = 0; }   /* latency level: its state */
   if (f[0] == 0xF0 && f[1] == 'N' && (gl == OHAUTH_N_LEN || gl == OHAUTH_N_LEN + 8)) {   /* link keys: handled in au_tick */
     memcpy(s->au_n, f, (size_t)gl); s->au_n_len = (uint8_t)gl; s->au_n_due = 1; return;
   }
@@ -757,7 +763,8 @@ static int poll_build(slot_t *s, uint8_t *b, uint8_t i, uint8_t ch, int down_max
   uint8_t *p = b + 1;
   int len = DML_POLL_HDR;
   p[0] = DML_POLL; p[1] = i;
-  p[2] = (uint8_t)((s->last_seq & DML_F_SEQ_MASK) | (s->dseq ? DML_F_DSEQ : 0) | (s->held ? DML_F_SACK : 0));
+  p[2] = (uint8_t)((s->last_seq & DML_F_SEQ_MASK) | (s->dseq ? DML_F_DSEQ : 0) | (s->held ? DML_F_SACK : 0) |
+                   (s->held && s->held2 ? DML_F_SACK2 : 0));
   p[3] = cycle; p[4] = (uint8_t)next_mask; p[5] = (uint8_t)(next_mask >> 8);
   p[6] = (uint8_t)(period_us >= PERIOD_MAX_US ? 255 : period_us / 50); p[7] = max_resp;
   /* Link keys: a device that has a key takes only tagged downlink (and the exchange's frames without). Right after
@@ -794,6 +801,10 @@ static void answer_state(slot_t *s, uint8_t i, const uint8_t *r, uint8_t rd);
    poll_build. Counts a POLL that got no valid answer, or takes the answer. 1: it answered. */
 static int poll_end(slot_t *s, uint8_t i, const uint8_t *b, int n, int hop)
 {
+  if (test_drop_pct && n > 0) {                             /* test: lost as if in the air (the device resends); */
+    test_rng = test_rng * 1664525u + 1013904223u;           /* here, so every timing mode's POLLs take it */
+    if ((test_rng >> 16) % 100u < test_drop_pct) n = -2;
+  }
   const uint8_t *r = b + 1;
   if (n < DML_RESP_HDR || r[0] != DML_RESP || r[1] != i) {
     if (n == -3) s->crc_err++; else s->timeouts++;
@@ -812,10 +823,6 @@ static int poll_slot(slot_t *s, uint8_t i, uint8_t ch, uint32_t t_tx)   /* 1: it
   const int hop = poll_build(s, pkt_tx, i, ch, 255);
   s->poll_t = t_tx;
   int n = txrx(ch, net_base, (uint8_t)(DML_SLOT_PREFIX + i), 400, NULL);
-  if (test_drop_pct && n > 0) {                             /* test: lost as if in the air (the device resends) */
-    test_rng = test_rng * 1664525u + 1013904223u;
-    if ((test_rng >> 16) % 100u < test_drop_pct) n = -2;
-  }
   return poll_end(s, i, pkt_rx, n, hop);
 }
 /* Takes a valid answer (type and slot already checked) from slot i, heard directly or relayed by a repeater.
@@ -830,6 +837,12 @@ static void answer_take(slot_t *s, uint8_t i, const uint8_t *r, int n, uint8_t r
     if (!s->held && seq == ((s->last_seq + 2) & DML_F_SEQ_MASK) && n - DML_RESP_HDR <= DML_MAXLEN) {   /* the one after a lost one */
       s->held = 1; s->held_seq = seq; s->held_n = (uint8_t)(n - DML_RESP_HDR); s->held_set++;
       memcpy(s->held_buf, r + DML_RESP_HDR, s->held_n);
+      s->dup_run = 0;
+      return;
+    }
+    if (s->held && !s->held2 && seq == ((s->held_seq + 1) & DML_F_SEQ_MASK) && n - DML_RESP_HDR <= DML_MAXLEN) {
+      s->held2 = 1; s->held2_n = (uint8_t)(n - DML_RESP_HDR); s->held_set++;   /* the lost one's resend was lost too */
+      memcpy(s->held2_buf, r + DML_RESP_HDR, s->held2_n);
       s->dup_run = 0;
       return;
     }
@@ -858,8 +871,14 @@ static void answer_take(slot_t *s, uint8_t i, const uint8_t *r, int n, uint8_t r
       s->last_seq = s->held_seq; s->air_bytes += s->held_n; s->held_used++;
       memcpy(s->pend, s->held_buf, s->held_n);
       s->pend_n = s->held_n; s->pend_k = 0;
+      if (s->held2) {                                      /* and the one after it */
+        while (decode_step(s)) {}
+        s->last_seq = (uint8_t)((s->held_seq + 1) & DML_F_SEQ_MASK); s->air_bytes += s->held2_n; s->held_used++;
+        memcpy(s->pend, s->held2_buf, s->held2_n);
+        s->pend_n = s->held2_n; s->pend_k = 0;
+      }
     }
-    s->held = 0;                                           /* (otherwise stale: the radio went back further) */
+    s->held = 0; s->held2 = 0;                                           /* (otherwise stale: the radio went back further) */
   }
   if (!defer_decode) while (decode_step(s)) {}
 }
@@ -1062,6 +1081,20 @@ static void load_tick(void)
 #define LATE_OFF_US    7000u           /* off below this one */
 #define LATE_HOLD_MS   2000u           /* past a threshold this long before switching */
 #define LATE_RETRY_MS  500u            /* no reply from the radio: sent again */
+/* Low latency (cmd 0x4A, kept in flash): radios from these versions keep a shorter backlog when it's on and
+   answers are lost (radio main.c lat_level), dropping frames instead of delivering them late. Sent alongside the
+   late-answers switch, and again to a radio that rejoins. */
+#define LAT_RADIO_IDX  0x6A000035u
+#define LAT_RADIO_HTC  0x0A000028u
+/* In RAM at once; into flash (pairs.r.flags) only once no device is connected, as the repeater mask: a page erase
+   stops the CPU long enough for connected devices to lose the hopping. 0xFF: not loaded yet. */
+static uint8_t lat_level = 0xFF;
+static void lat_save(void)
+{
+  if (lat_level > 1) return;
+  const uint8_t f = (uint8_t)((pairs.r.flags & ~ROLE_F_LAT_MASK) | lat_level << ROLE_F_LAT_SHIFT);
+  if (f != pairs.r.flags) { pairs.r.flags = f; pairs_save(); }
+}
 static uint32_t plan;                        /* (the cycle's planned slots, below) */
 static uint8_t late_want;                    /* late answers on (1) or off (0) for every Index-family radio */
 static uint32_t late_cross_ms;               /* when the cycle went past the threshold to switch (0: it hasn't) */
@@ -1087,11 +1120,14 @@ static void guest_tick(void)
 /* Once a cycle: decides from the cycle's length (forbid: off regardless) and tells the planned slots' radios. */
 static void late_tick(uint32_t period, int forbid)
 {
-  const int want = forbid ? 0 : late_want ? period >= LATE_OFF_US : period >= LATE_ON_US;
+  /* Low latency takes the loss for the fresher data: late answers always. */
+  const uint32_t on_us = lat_level == 1 ? 0u : LATE_ON_US;
+  const uint32_t off_us = lat_level == 1 ? 0u : LATE_OFF_US;
+  const int want = forbid ? 0 : late_want ? period >= off_us : period >= on_us;
   if (want == late_want) late_cross_ms = 0;
   else if (forbid) { late_want = 0; late_cross_ms = 0; }
   else if (!late_cross_ms) late_cross_ms = ms_ticks | 1u;
-  else if (ms_ticks - late_cross_ms >= LATE_HOLD_MS) { late_want = (uint8_t)want; late_cross_ms = 0; }
+  else if (ms_ticks - late_cross_ms >= LATE_HOLD_MS || lat_level == 1) { late_want = (uint8_t)want; late_cross_ms = 0; }
   for (uint8_t k = 0; k < DML_SLOTS; k++) {
     slot_t *s = &sl[k];
     if (!((plan >> k) & 1) || !s->active || slot_skipping(s)) continue;
@@ -1100,6 +1136,11 @@ static void late_tick(uint32_t period, int forbid)
       static const uint8_t ask[2] = { DML_AIR_UPD, 'X' };
       if (!s->ver_asked && down_push(s, ask, 2)) s->ver_asked = 1;
       continue;
+    }
+    if (v >= (v >> 24 == 0x6Au ? LAT_RADIO_IDX : LAT_RADIO_HTC) && s->lat_state != lat_level &&
+        (!s->lat_ask_ms || ms_ticks - s->lat_ask_ms >= LATE_RETRY_MS)) {
+      const uint8_t q[3] = { DML_AIR_UPD, 'Q', lat_level };
+      if (down_push(s, q, 3)) s->lat_ask_ms = ms_ticks | 1u;
     }
     if (v >> 24 != 0x6Au || v < 0x6A000029u || s->late_state == late_want) continue;
     if (s->late_ask_ms && ms_ticks - s->late_ask_ms < LATE_RETRY_MS) continue;
@@ -1120,8 +1161,9 @@ static void slot_reset(uint8_t i)
   memset(s->ident, 0, sizeof s->ident);
   s->up_head = s->up_tail; s->frag_left = 0; s->pk_rest = 0; s->down_sent = 0;
   s->pend_n = s->pend_k = 0;                               /* the old device's answer isn't for the new codec */
-  s->held = 0;
+  s->held = 0; s->held2 = 0;
   s->late_state = 0xFF; s->ver_asked = 0; s->late_ask_ms = 0;   /* told again: a radio that rebooted has them on */
+  s->lat_state = 0xFF; s->lat_ask_ms = 0;                  /* (a joining radio is back at off) */
   s->g_have = 0; s->g_miss = 0; s->g_per[1] = 0;           /* joined afresh from a beacon: no old hop state */
   s->au_have = 0; s->au_on = 0; s->au_dev_keyed = 0; s->au_kx = 0; s->au_n_due = 0;   /* a new session */
   s->au_ctr = 0; s->au_bctr = 0; s->au_w_end = 0; s->au_pend = 0; s->au_proved = 0;
@@ -1932,7 +1974,7 @@ static uint16_t need_one(uint8_t sid, uint16_t want, uint16_t listen, uint32_t t
     /* The expected seq (it goes on, and so does a held one after it), or the one after it (kept, as a selective
        ack: the POLL then asks the device for the missing one only). Anything else is old. */
     const uint8_t d = (uint8_t)((rp[2] - s->last_seq) & DML_F_SEQ_MASK);
-    if (d != 1 && !(d == 2 && !s->held)) continue;
+    if (d != 1 && !(d == 2 && !s->held) && !(d == 3 && s->held && !s->held2)) continue;
     rly[i].relayed++;
     while (decode_step(s)) {}                                /* its previous answer first, to keep frames in order */
     if (slot_skipping(s)) continue;                          /* that answer made the slot rejoin: drop this one */
@@ -2460,7 +2502,7 @@ void link_init(void)
   NVIC_ClearPendingIRQ(RADIO_IRQn); NVIC_EnableIRQ(RADIO_IRQn);   /* a main never sets INTEN: no interrupts */
   NRF_PPI->CHENSET = 1u << PPI_ADDR | 1u << PPI_TXRDY | 1u << PPI_ENDCNT;
   pairs_load(); sat_on = pairs.r.sat_mask;
-  for (int i = 0; i < DML_SLOTS; i++) { sl[i].last_seq = 7; sl[i].dseq = 0; }
+  for (int i = 0; i < DML_SLOTS; i++) { sl[i].last_seq = 7; sl[i].dseq = 0; sl[i].lat_state = 0xFF; }
 }
 
 /* A main with no devices: listens on the join channel for a JOIN from another main that has some. */
@@ -2697,6 +2739,7 @@ void link_poll(void)
   }
   if (ms_ticks - sizing_ms >= 2000) { sizing_ms = ms_ticks; sizing_eval(&sizing); }
   max_resp = (uint8_t)sizing_resp(&sizing, n);   /* sizing.h: the size for this many devices, or large answers while saturated */
+  if (lat_level == 1) max_resp = (uint8_t)sizing_base(n);   /* low latency: never the large answers (up to ~2.4 ms more cycle) */
   /* The cycle goes out as one byte of 50 us (POLL p[6], JOIN p[18]): 12.75 ms at most. Nine or ten devices with
      large answers made it longer, the byte wrapped, and every device hopped on a wrong clock and missed polls.
      So with many devices the answers stay short enough for it: 10 -> 188 B, 9 -> 222 B, 8 or fewer unchanged. */
@@ -2768,7 +2811,8 @@ void link_poll(void)
     if (sl[k].active && !sl[k].batch && period_us < SLOW_RADIO_US) { period_us = SLOW_RADIO_US; break; }
   if (sync) period_us = sy_period();                        /* fixed: the window every cycle */
   /* no device connected: safe to save */
-  if (!plan) sat_save();
+  if (lat_level > 1) lat_level = (pairs.r.flags & ROLE_F_LAT_MASK) ? 1 : 0;   /* loaded by now */
+  if (!plan) { sat_save(); lat_save(); }
   if (sat && sync) {                                        /* in step: the shared room, the cycle fixed */
     sat_r = sy_r8 * 8u; sat_len = period_us; sat_next_ok = 0;
   } else if (sat) {                                         /* repeaters in use: room for NEEDs and SREPs */
@@ -3135,6 +3179,14 @@ int link_cmd(const uint8_t *in, uint8_t *d, uint8_t *st)    /* 0x20..0x3F, 0x43,
       if (!in[2]) auto_rep = 0;                             /* link_poll switches back to a dongle */
     }
     d[0] = (pairs.r.flags & ROLE_F_NO_AUTO) ? 0 : 1;
+    return 1;
+  case 0x4A:                                                /* low latency: [0 off / 1 on, 0xFF keeps] -> state, per slot state */
+    if (in[2] != 0xFF) {
+      if (in[2] > 1) { *st = 2; return 1; }
+      lat_level = in[2];                                    /* saved once nothing is connected (lat_save) */
+    }
+    d[0] = lat_level <= 1 ? lat_level : (pairs.r.flags & ROLE_F_LAT_MASK) ? 1 : 0;
+    for (int k = 0; k < DML_SLOTS; k++) d[1 + k] = sl[k].lat_state;   /* 0xFF: not known (old radio, or not yet) */
     return 1;
   case 0x33:                                                /* make a slot's radio rejoin: [slot] */
     /* Not polled past the radio's 1 s "dongle gone" timeout, as after a long dup run. The
