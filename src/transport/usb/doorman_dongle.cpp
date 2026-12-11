@@ -1195,6 +1195,7 @@ void DoormanDongle::OnFrame(int slot, double t, const uint8_t* f, int n, bool la
   }
   if (f[0] == 0xF0 && n >= 6 && f[1] == 'X') { OnRadioStatus(slot, f, n); return; }   // older radios: version only
   if (f[0] == 0xF0 && n >= 3 && (f[1] == 'Y' || f[1] == 'Z' || f[1] == '[' || f[1] == 'R')) { OnAirReply(slot, t, f, n); return; }
+  if (f[0] == 0xF0 && n >= 2 && (f[1] == 'Q' || f[1] == 'A')) return;   // low-latency / late-answers acks: the dongle tracks them (lat_state / late_state)
   // A radio too old for this dongle's air codec: its device is listed but not tracked (its data
   // can't be trusted) until the radio is updated.
   if (radio::Incompatible(s.radio) && (f[0] == 'p' || f[0] == 'q' || f[0] == 's')) return;
