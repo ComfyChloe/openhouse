@@ -276,9 +276,12 @@ TEST(NekoVrHubTest, PortFromTheReceiverHubOnly) {
   // Windows: the hub's instance id, the radio's location path.
   EXPECT_EQ(ParseNekoVrHubPort("USB\\VID_1A86&PID_8091\\5&2A3B1C&0&3", "PCIROOT(0)#PCI(1400)#USBROOT(0)#USB(2)#USB(3)"), 3);
   EXPECT_EQ(ParseNekoVrHubPort("usb\\vid_1a86&pid_809e\\5&1&0&2", "PCIROOT(0)#PCI(1400)#USBROOT(0)#USB(2)#USB(7)"), 7);
+  // A Terminus FE 2.1 7-radio receiver (a user's, from their USB device dump).
+  EXPECT_EQ(ParseNekoVrHubPort("USB\\VID_1A40&PID_0201\\6&1abbe2eb&0&2", "PCIROOT(0)#PCI(0801)#PCI(0003)#USBROOT(0)#USB(2)#USB(6)"), 6);
   // Linux: the parent's idVendor:idProduct, the radio's sysfs dir (dots in the PCI part don't count).
   EXPECT_EQ(ParseNekoVrHubPort("1a86:8091", "/sys/devices/pci0000:00/0000:00:14.0/usb1/1-2/1-2.4"), 4);
   EXPECT_EQ(ParseNekoVrHubPort("1a86:809e", "/sys/devices/pci0000:00/0000:00:14.0/usb1/1-2/1-2.1/1-2.1.6"), 6);
+  EXPECT_EQ(ParseNekoVrHubPort("1a40:0201", "/sys/devices/pci0000:00/0000:00:14.0/usb1/1-2/1-2.3"), 3);
   // Any other parent: not a NekoVR radio.
   EXPECT_EQ(ParseNekoVrHubPort("USB\\VID_05E3&PID_0610\\5&1&0&2", "PCIROOT(0)#USBROOT(0)#USB(2)#USB(3)"), 0);
   EXPECT_EQ(ParseNekoVrHubPort("1d6b:0002", "/sys/devices/pci0000:00/0000:00:14.0/usb1/1-2"), 0);
