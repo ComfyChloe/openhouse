@@ -29,6 +29,11 @@
 // One helper at a time on the Bluetooth: one that starts while the last one (the previous SteamVR's, still
 // putting its stations to standby) runs waits for it, kPreviousWait at most, before touching the adapter.
 //
+// A background process nothing else keeps an eye on: its commit is kept under kMemoryLimit, and past it it says
+// so and exits, the driver starting a fresh one. (Lighthouse 2.1.0's btleplug 0.12.0 leaked on Windows per scan
+// and per adapter lookup; 96.6 GiB committed in one session took the whole desktop session down with it.
+// OPENHOUSE_BASESTATIONS_MEMORY_LIMIT_MB sets the ceiling.)
+//
 //   openhouse-basestations --once on|off|standby SERIAL...   (testing): scan, set, exit
 #include <algorithm>
 #include <atomic>
@@ -36,6 +41,7 @@
 #include <condition_variable>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <deque>
 #include <filesystem>
@@ -55,6 +61,7 @@
 #ifdef _WIN32
 #include <fcntl.h>
 #include <io.h>
+#include <psapi.h>
 #else
 #include <dlfcn.h>
 #include <fcntl.h>
@@ -262,6 +269,45 @@ std::string Upper(std::string s) {
   for (auto& c : s) c = char(std::toupper(static_cast<unsigned char>(c)));
   return s;
 }
+
+// ---- memory ----
+// What this process has charged, and its handles. Linux: /proc/self/statm's first field, the program's whole
+// size in pages (its commit is the closest to that). 0: couldn't be read.
+struct Usage {
+  uint64_t commit = 0;
+  uint32_t handles = 0;
+};
+Usage MemoryUsage() {
+  Usage u;
+#ifdef _WIN32
+  PROCESS_MEMORY_COUNTERS_EX c{};
+  if (K32GetProcessMemoryInfo(GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&c), sizeof c))
+    u.commit = uint64_t(c.PagefileUsage);
+  DWORD handles = 0;
+  if (GetProcessHandleCount(GetCurrentProcess(), &handles)) u.handles = handles;
+#else
+  FILE* f = std::fopen("/proc/self/statm", "r");
+  if (f) {
+    unsigned long pages = 0;
+    if (std::fscanf(f, "%lu", &pages) == 1) u.commit = uint64_t(pages) * uint64_t(sysconf(_SC_PAGESIZE));
+    std::fclose(f);
+  }
+#endif
+  return u;
+}
+// The ceiling, 1 GiB: a working helper sits at 5-15 MB, so a hundred times that is a leak, not a working set.
+// A leak at the rate seen (about 6 MB/s) reaches it in under four minutes, well before the system is in trouble.
+constexpr uint64_t kMemoryLimit = 1024ull * 1024 * 1024;
+uint64_t MemoryLimit() {
+  const std::string mb = lh::platform::Env("OPENHOUSE_BASESTATIONS_MEMORY_LIMIT_MB");
+  if (!mb.empty()) {
+    char* end = nullptr;
+    const unsigned long long v = std::strtoull(mb.c_str(), &end, 10);
+    if (end && *end == '\0' && v > 0) return uint64_t(v) * 1024ull * 1024ull;
+  }
+  return kMemoryLimit;
+}
+std::string Megabytes(uint64_t bytes) { return std::to_string(bytes / (1024ull * 1024ull)) + " MB"; }
 
 #ifndef _WIN32
 // BlueZ keeps every device it has ever seen, and the library lists them all; only the ones heard during this
@@ -538,6 +584,10 @@ class Manager {
   // One pass: the adapter, a scan when due, the waiting commands. Never throws out of here.
   bool Step() {
     const auto now = Clock::now();
+    if (now >= memoryCheck_) {
+      memoryCheck_ = now + std::chrono::seconds(60);
+      if (!MemoryOk(now)) return false;
+    }
     if (waiting_) {
       if (now >= nextLockTry_) {
         nextLockTry_ = now + std::chrono::milliseconds(500);
@@ -648,6 +698,24 @@ class Manager {
       return false;
     }
     return true;
+  }
+
+  // At the start and every half hour, a line with the commit and handles, so a leak shows as a slope in the
+  // driver's log; past the ceiling a line saying so, and false: the process ends as it would with the driver
+  // gone, and the driver starts another one. (Out of memory is no state for this helper to be useful in, and
+  // the alternative is the session.)
+  bool MemoryOk(Clock::time_point now) {
+    const Usage u = MemoryUsage();
+    if (!u.commit) return true;
+    if (now >= memoryLog_) {
+      memoryLog_ = now + std::chrono::minutes(30);
+      Log("info", "memory: " + Megabytes(u.commit) +
+                      (u.handles ? ", " + std::to_string(u.handles) + " handles" : std::string()));
+    }
+    if (u.commit < limit_) return true;
+    Log("warn", "memory: " + Megabytes(u.commit) + " committed, past its " + Megabytes(limit_) +
+                    " ceiling (a leak in the Bluetooth library); exiting, the driver starts a fresh helper");
+    return false;
   }
 
   // While waiting for the previous helper: a config is taken now (and off the queue, not taken again later; its
@@ -1089,6 +1157,8 @@ class Manager {
   }
 #endif
   Clock::time_point adapterCheck_{}, scanDue_{}, nextStatus_{};
+  const uint64_t limit_ = MemoryLimit();
+  Clock::time_point memoryCheck_{}, memoryLog_{};   // the ceiling, and the half-hour line
   InstanceLock* lock_ = nullptr;
   bool waiting_ = false;   // for the previous helper (WaitForPrevious)
   Clock::time_point waitSince_{}, nextLockTry_{};
