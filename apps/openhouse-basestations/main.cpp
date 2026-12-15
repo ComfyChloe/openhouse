@@ -308,6 +308,9 @@ uint64_t MemoryLimit() {
   return kMemoryLimit;
 }
 std::string Megabytes(uint64_t bytes) { return std::to_string(bytes / (1024ull * 1024ull)) + " MB"; }
+// What counts as a leak between two half-hour samples: 8 MB is a doubling of a working helper (5-15 MB), and far
+// more than the fixed library drifts (a few MB an hour); the leaky one grew about 60 MB an hour here.
+constexpr uint64_t kMemoryGrowth = 8ull * 1024 * 1024;
 
 #ifndef _WIN32
 // BlueZ keeps every device it has ever seen, and the library lists them all; only the ones heard during this
@@ -708,9 +711,19 @@ class Manager {
     const Usage u = MemoryUsage();
     if (!u.commit) return true;
     if (now >= memoryLog_) {
+      const auto minutes = memoryLast_ == Clock::time_point{}
+                               ? 0
+                               : std::chrono::duration_cast<std::chrono::minutes>(now - memoryLast_).count();
+      memoryLast_ = now;
       memoryLog_ = now + std::chrono::minutes(30);
       Log("info", "memory: " + Megabytes(u.commit) +
                       (u.handles ? ", " + std::to_string(u.handles) + " handles" : std::string()));
+      // Between two samples: the library leaking names itself in the log long before the ceiling is anywhere near.
+      if (minutes > 0 && memorySeen_ && u.commit > memorySeen_ + kMemoryGrowth)
+        Log("warn", "memory: grew " + Megabytes(u.commit - memorySeen_) + " in " + std::to_string(minutes) + " minute" +
+                        (minutes == 1 ? "" : "s") + "; the Bluetooth library is leaking (ceiling " + Megabytes(limit_) +
+                        ")");
+      memorySeen_ = u.commit;
     }
     if (u.commit < limit_) return true;
     Log("warn", "memory: " + Megabytes(u.commit) + " committed, past its " + Megabytes(limit_) +
@@ -1159,6 +1172,8 @@ class Manager {
   Clock::time_point adapterCheck_{}, scanDue_{}, nextStatus_{};
   const uint64_t limit_ = MemoryLimit();
   Clock::time_point memoryCheck_{}, memoryLog_{};   // the ceiling, and the half-hour line
+  Clock::time_point memoryLast_{};                  // when the last line was written
+  uint64_t memorySeen_ = 0;                         // its commit, for the growth between two of them
   InstanceLock* lock_ = nullptr;
   bool waiting_ = false;   // for the previous helper (WaitForPrevious)
   Clock::time_point waitSince_{}, nextLockTry_{};
